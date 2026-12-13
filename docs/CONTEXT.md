@@ -132,7 +132,34 @@ npm run build
 After adding routes, run `npx next typegen` before `npm run typecheck`, or the typed `PageProps`
 helpers will not know the new paths.
 
-## 8. Known problems / notes for the next session
+## 8. How a phase ends
+
+One tag per phase, so the repo shows which commit finished which phase. Phase 3 is the first
+phase with its own tag (`phase-3-done`). Phases 1 and 2 share the first project commit, so they
+have no tag of their own.
+
+During a phase, commit small steps. One commit per working piece, not one big commit at the end:
+
+```bash
+git add -A
+git commit -m "moderation: add the review queue"
+```
+
+At the end of a phase, after the report is written and `docs/CONTEXT.md` is updated:
+
+```bash
+npm run phase:finish -- 4 "search and detail"
+```
+
+The script does four things in order: runs lint, type-check, tests and build; commits whatever is
+left with the message `phase 4: search and detail`; creates the annotated tag `phase-4-done`; and
+pushes the branch and the tag to GitHub. If any check fails, it stops and changes nothing. If the
+tag already exists, it stops before running the checks.
+
+`--no-push` commits and tags locally. `--skip-checks` skips the checks and is only for trying the
+script. Never tag a phase twice: the tag is the promise that the phase passed its exit check.
+
+## 9. Known problems / notes for the next session
 
 - Docker Desktop must be running. The Postgres data volume is kept between runs.
 - `minio/minio` images are no longer published, so the storage service is SeaweedFS. Any S3-compatible

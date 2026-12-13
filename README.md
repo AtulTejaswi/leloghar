@@ -46,6 +46,18 @@ npm run test
 npm run build
 ```
 
+## End of a phase
+
+Each finished phase gets one commit and one tag, so the repo shows where a phase ended.
+Commit small steps while you work, then run this once at the end:
+
+```bash
+npm run phase:finish -- 4 "search and detail"
+```
+
+It runs the checks, commits what is left, tags the commit `phase-4-done` and pushes both. It
+stops without changing anything when a check fails or the tag already exists.
+
 Tests use the same database. They create users with a `test-` prefix and delete them after the run.
 
 ## Sign-up codes in development
