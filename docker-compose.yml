@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: leloghar-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lelo
+      POSTGRES_PASSWORD: lelo
+      POSTGRES_DB: leloghar
+    ports:
+      - "5433:5432"
+    volumes:
+      - leloghar-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lelo -d leloghar"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Local S3-compatible storage for listing photos.
+  # MinIO images are no longer published, so we use SeaweedFS, which speaks the same S3 API.
+  # Production uses Cloudflare R2 or AWS S3 by changing the S3_* environment variables.
+  s3:
+    image: chrislusf/seaweedfs:latest
+    container_name: leloghar-s3
+    restart: unless-stopped
+    command: server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+    environment:
+      WEED_S3_ALLOW_EMPTY_FOLDER: "true"
+    volumes:
+      - ./docker/seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
+      - leloghar-s3:/data
+    ports:
+      - "8333:8333"
+
+volumes:
+  leloghar-pgdata:
+  leloghar-s3:

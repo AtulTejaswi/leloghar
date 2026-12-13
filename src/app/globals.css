@@ -1,26 +1,56 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Design tokens from SRS Section 6.2.
+ * One muted brand colour, warm neutral greys, one red, one amber.
+ * 4 px radius on inputs and buttons, 6 px on cards. Borders, not shadows.
+ */
+@theme {
+  --color-brand: #0f5c54;
+  --color-brand-dark: #0b4640;
+  --color-brand-soft: #e8f0ee;
+
+  --color-page: #faf9f7;
+  --color-surface: #ffffff;
+
+  --color-ink: #23201c;
+  --color-ink-soft: #5c574f;
+  --color-ink-faint: #8a8478;
+
+  --color-line: #ddd8cf;
+  --color-line-soft: #ece8e1;
+
+  --color-danger: #b3261e;
+  --color-warn: #8a5a00;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+
+  --font-sans: var(--font-noto-sans), ui-sans-serif, system-ui, sans-serif;
+
+  --spacing-page: 1200px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    background-color: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  /* Visible focus ring everywhere. Accessibility is not optional. */
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
 }

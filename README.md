@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Leloghar
 
-## Getting Started
+A property marketplace for Pune: post a listing, search homes, send enquiries.
+Every new listing is checked by a person before it goes live.
 
-First, run the development server:
+Built with Next.js (App Router) + TypeScript, Tailwind CSS, PostgreSQL + Prisma, and S3-compatible
+photo storage.
+
+## What is built
+
+- **Phase 1, accounts:** sign-up with email or mobile, OTP verification, login, logout, password reset,
+  profile, agent application, rate limits and lockout.
+- **Phase 2, listings:** six-step listing form with autosave, photo upload with resizing, nine-state
+  lifecycle, owner actions (submit, pause, resume, close, renew, delete draft), preview page.
+- **Phase 3, moderation:** admin area with an authenticator-app second factor, review queue, approve /
+  request changes / reject with a reason, suspend and restore, user reports, agent requests, taxonomy
+  screens, an append-only audit log and a status history for every listing.
+
+See `docs/CONTEXT.md` for the full status.
+
+## Setup
+
+You need Node 22 or newer and Docker Desktop running.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env      # then edit AUTH_SECRET
+docker compose up -d      # Postgres on 127.0.0.1:5433, photo storage on 127.0.0.1:8333
+npm install
+npm run storage:setup     # create the photo bucket
+npx prisma migrate dev    # create the tables
+npm run db:seed           # Pune: 25 localities, property types, amenities
+npm run admin:create -- admin@example.com "Review Team"   # prints a password once
+npm run dev               # http://127.0.0.1:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Local photo storage is SeaweedFS, which speaks the S3 API. MinIO images are no longer published.
+For production set `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` to your
+Cloudflare R2 or AWS S3 values. No code changes are needed.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Checks
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run lint
+npm run typecheck
+npm run test
+npm run build
+```
 
-## Learn More
+Tests use the same database. They create users with a `test-` prefix and delete them after the run.
 
-To learn more about Next.js, take a look at the following resources:
+## Sign-up codes in development
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`OTP_PROVIDER=console` means no SMS or email is sent. The 6-digit code is printed in the terminal
+that runs `npm run dev`:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+[OTP:console] to=you@example.com channel=EMAIL purpose=SIGNUP code=482913 (valid 10 min)
+```
 
-## Deploy on Vercel
+## The admin area
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Only an `ADMIN` account can open `/admin`, and it must also enter a 6-digit code from an
+authenticator app. Use `npm run admin:create` for the first admin: the sign-up form cannot grant the
+role. The first visit to `/admin` shows the setup: add the key to an app, confirm one code, and write
+down the 8 backup codes. If the phone is lost, an admin can enrol again after someone deletes the
+`admin_credentials` row for that account.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Where to read next
+
+- `docs/SRS.md` — the requirements, with IDs and phases.
+- `docs/PLAYBOOK.md` — the phase plan and the report template.
+- `docs/CONTEXT.md` — progress, decisions, file map, known gaps.
+- `docs/phase-1-report.md`, `docs/phase-2-report.md`, `docs/phase-3-report.md` — how accounts,
+  listings and moderation work, step by step.
+- `docs/glossary.md` — every term in one line.

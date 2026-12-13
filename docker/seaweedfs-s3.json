@@ -1,0 +1,11 @@
+{
+  "identities": [
+    {
+      "name": "leloghar-dev",
+      "credentials": [
+        { "accessKey": "lelominio", "secretKey": "lelominio-secret" }
+      ],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}
