@@ -1,41 +1,37 @@
+"use server";
+
+import { redirect } from "next/navigation";
 import { db } from "@/server/db";
-import { auth } from "@/server/admin";
+import { requireAdmin } from "@/server/admin/require";
 
-export async function createPlan(data: {
-  name: string;
-  pricePaise: number;
-  billingCycle: "MONTHLY" | "YEARLY";
-  sortOrder: number;
-  isActive: boolean;
-}) {
-  const session = await auth();
+/**
+ * Plan records for the paid features that arrive in Phase 7.
+ * No money moves here: the gateway route refuses until it is integrated.
+ */
+export async function createPlanAction(formData: FormData): Promise<void> {
+  await requireAdmin();
 
-  if (!session?.user?.id) {
-    return { success: false, error: "Unauthorized" };
+  const name = String(formData.get("name") ?? "").trim();
+  const pricePaise = Number(formData.get("pricePaise"));
+  const billingCycle = formData.get("billingCycle") === "YEARLY" ? "YEARLY" : "MONTHLY";
+  const sortOrder = Number(formData.get("sortOrder") ?? 0);
+
+  if (name.length < 2 || !Number.isInteger(pricePaise) || pricePaise < 0) {
+    redirect("/admin/plans?err=Write+a+name+and+a+price+in+paise.");
   }
 
-  if (session.user.role !== "ADMIN") {
-    return { success: false, error: "Admin only" };
-  }
+  const exists = await db.plan.findFirst({ where: { name }, select: { id: true } });
+  if (exists) redirect("/admin/plans?err=That+plan+already+exists.");
 
-  // Check if plan name already exists
-  const existingPlan = await db.plan.findFirst({
-    where: { name: data.name },
-  });
-
-  if (existingPlan) {
-    return { success: false, error: "Plan name already exists" };
-  }
-
-  const plan = await db.plan.create({
+  await db.plan.create({
     data: {
-      name: data.name,
-      pricePaise: data.pricePaise,
-      billingCycle: data.billingCycle,
-      sortOrder: data.sortOrder,
-      isActive: data.isActive,
+      name,
+      pricePaise,
+      billingCycle,
+      sortOrder: Number.isInteger(sortOrder) ? sortOrder : 0,
+      isActive: true,
     },
   });
 
-  return { success: true, plan };
+  redirect("/admin/plans?ok=1");
 }

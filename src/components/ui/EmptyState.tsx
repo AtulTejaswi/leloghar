@@ -4,14 +4,17 @@ export function EmptyState({
   title,
   description,
   action,
+  icon,
 }: {
   title: string;
   description?: string;
   action?: ReactNode;
+  icon?: ReactNode;
 }) {
   return (
-    <div className="rounded-md border border-dashed border-line bg-surface px-4 py-8">
-      <p className="text-[15px] font-medium text-ink">{title}</p>
+    <div className="rounded-[var(--radius-md)] border border-dashed border-line bg-surface/70 px-5 py-8">
+      {icon ? <div className="mb-2 text-ink-faint">{icon}</div> : null}
+      <p className="font-display text-xl text-ink">{title}</p>
       {description ? <p className="mt-1 max-w-md text-sm text-ink-soft">{description}</p> : null}
       {action ? <div className="mt-3">{action}</div> : null}
     </div>

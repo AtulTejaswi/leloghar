@@ -19,6 +19,7 @@ export function Select({
   ...props
 }: SelectProps) {
   const fieldId = id ?? props.name ?? label.toLowerCase().replace(/\s+/g, "-");
+  const describedBy = error ? `${fieldId}-error` : hint ? `${fieldId}-hint` : undefined;
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -28,7 +29,8 @@ export function Select({
       <select
         id={fieldId}
         aria-invalid={error ? true : undefined}
-        className={`h-10 w-full rounded-sm border bg-surface px-2 text-[15px] text-ink ${
+        aria-describedby={describedBy}
+        className={`h-11 w-full rounded-[var(--radius-sm)] border bg-surface px-2 text-[15px] text-ink ${
           error ? "border-danger" : "border-line"
         } ${className}`}
         {...props}
@@ -40,8 +42,16 @@ export function Select({
           </option>
         ))}
       </select>
-      {hint && !error ? <p className="text-[13px] text-ink-soft">{hint}</p> : null}
-      {error ? <p className="text-[13px] text-danger">{error}</p> : null}
+      {hint && !error ? (
+        <p id={`${fieldId}-hint`} className="text-[13px] text-ink-soft">
+          {hint}
+        </p>
+      ) : null}
+      {error ? (
+        <p id={`${fieldId}-error`} className="text-[13px] text-danger">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

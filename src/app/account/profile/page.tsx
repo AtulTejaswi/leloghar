@@ -30,7 +30,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/account/
   return (
     <div className="flex max-w-[640px] flex-col gap-6 py-4">
       <div>
-        <h1 className="text-2xl">Your profile</h1>
+        <h2 className="text-2xl">Your profile</h2>
         <p className="mt-1 text-sm text-ink-soft">Details here appear on the enquiries you send.</p>
       </div>
 

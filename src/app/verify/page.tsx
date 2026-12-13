@@ -26,9 +26,9 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
 
   if (verified) {
     return (
-      <div className="max-w-[480px] py-4">
-        <h1 className="text-2xl">Your account is verified</h1>
-        <p className="mt-1 mb-6 text-sm text-ink-soft">Nothing else to do here.</p>
+      <div className="mx-auto flex max-w-[480px] flex-col gap-3 py-8">
+        <h1 className="text-3xl">Your account is verified</h1>
+        <p className="text-sm text-ink-soft">Nothing else to do here.</p>
         <Link href="/account/profile" className="text-sm font-medium text-brand hover:underline">
           Go to your profile
         </Link>
@@ -37,27 +37,27 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
   }
 
   return (
-    <div className="max-w-[480px] py-4">
-      <h1 className="text-2xl">Check your {isEmail ? "email" : "phone"}</h1>
-      <p className="mt-1 mb-6 text-sm text-ink-soft">
-        We sent a 6-digit code to {destination}.
-      </p>
+    <div className="mx-auto flex max-w-[480px] flex-col gap-3 py-6">
+      <h1 className="text-3xl">Check your {isEmail ? "email" : "phone"}</h1>
+      <p className="text-sm text-ink-soft">We sent a 6-digit code to {destination}.</p>
 
       {params.resent ? (
-        <p className="mb-4 rounded-sm border border-brand/30 bg-brand-soft px-3 py-2 text-sm text-brand-dark">
+        <p role="status" className="rounded-[var(--radius-sm)] border border-brand/30 bg-brand-soft px-3 py-2 text-sm text-brand-dark">
           A new code is on its way.
         </p>
       ) : null}
 
       {params.phoneChanged ? (
-        <p className="mb-4 rounded-sm border border-warn/30 bg-[#fdf6e6] px-3 py-2 text-sm text-warn">
+        <p className="rounded-[var(--radius-sm)] border border-[#e3c58b] bg-accent-soft px-3 py-2 text-sm text-accent-dark">
           You changed your number. Verify it to receive enquiries.
         </p>
       ) : null}
 
-      <VerifyForm />
+      <div className="mt-2">
+        <VerifyForm />
+      </div>
 
-      <div className="mt-6 border-t border-line pt-4 text-sm text-ink-soft">
+      <div className="mt-4 border-t border-line pt-4 text-sm text-ink-soft">
         <p>No code yet? Check spam, or send a new one.</p>
         <form action={resendOtpAction} className="mt-2">
           <Button type="submit" variant="secondary" size="sm">

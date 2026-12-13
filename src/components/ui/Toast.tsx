@@ -14,7 +14,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback((message: string, tone: ToastTone = "info") => {
     const id = Date.now() + Math.random();
     setToasts((current) => [...current, { id, message, tone }]);
-    setTimeout(() => setToasts((current) => current.filter((t) => t.id !== id)), 4000);
+    setTimeout(() => setToasts((current) => current.filter((toast) => toast.id !== id)), 4000);
   }, []);
 
   const value = useMemo(() => ({ show }), [show]);
@@ -22,15 +22,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div aria-live="polite" className="fixed bottom-4 left-4 z-50 flex flex-col gap-2">
+      <div aria-live="polite" className="fixed bottom-4 left-4 z-50 flex max-w-sm flex-col gap-2">
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`rounded-sm border px-3 py-2 text-sm shadow-lg ${
+            className={`rounded-[var(--radius-sm)] border px-3 py-2 text-sm shadow-[var(--shadow-lift)] ${
               toast.tone === "error"
-                ? "border-danger bg-surface text-danger"
+                ? "border-danger/40 bg-surface text-danger"
                 : toast.tone === "success"
-                  ? "border-brand bg-surface text-brand-dark"
+                  ? "border-brand/30 bg-surface text-brand-dark"
                   : "border-line bg-surface text-ink"
             }`}
           >

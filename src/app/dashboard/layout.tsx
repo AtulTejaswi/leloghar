@@ -1,19 +1,38 @@
 import Link from "next/link";
 import { requireUser } from "@/server/auth/require";
 
-/** The owner's own area. Every page under here calls requireUser() itself too. */
+const item =
+  "rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft transition-colors hover:bg-brand-soft hover:text-brand-dark";
+
+/** Owner area: sidebar on desktop, a tab row on a phone. */
 export default async function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   const user = await requireUser();
 
   return (
-    <div className="flex flex-col gap-4 py-2">
-      <nav aria-label="Owner area" className="flex flex-wrap items-center gap-4 border-b border-line pb-2 text-sm">
-        <Link href="/dashboard/listings" className="font-medium text-ink hover:text-brand">
-          My listings
-        </Link>
-        <span className="text-ink-faint">{user.name}</span>
-      </nav>
-      {children}
+    <div className="grid gap-6 py-2 lg:grid-cols-[220px_minmax(0,1fr)]">
+      <aside className="lg:sticky lg:top-24 lg:self-start">
+        <div className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-line bg-surface p-3">
+          <div className="hidden border-b border-line pb-3 lg:block">
+            <p className="text-sm font-medium">{user.name}</p>
+            <p className="text-[12px] text-ink-soft">Owner area</p>
+          </div>
+          <nav aria-label="Owner area" className="flex flex-wrap gap-1 lg:flex-col">
+            <Link href="/dashboard" className={item}>
+              Overview
+            </Link>
+            <Link href="/dashboard/listings" className={item}>
+              My listings
+            </Link>
+            <Link href="/dashboard/leads" className={item}>
+              Enquiries
+            </Link>
+            <Link href="/account/profile" className={item}>
+              Profile
+            </Link>
+          </nav>
+        </div>
+      </aside>
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }

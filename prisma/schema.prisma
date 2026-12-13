@@ -112,8 +112,19 @@ model Session {
   lastUsedAt DateTime @default(now())
   ip         String?
   userAgent  String?
+  /// Phase 3: set once an admin passes the authenticator-app code in this session.
+  secondFactorAt DateTime?
 
   @@index([userId])
+}
+
+/// Generic sliding-window counter for rate limits (login, OTP, sign-up, reports).
+model RateLimitHit {
+  id        String   @id @default(cuid())
+  bucket    String
+  createdAt DateTime @default(now())
+
+  @@index([bucket, createdAt])
 }
 
 enum OtpPurpose {
@@ -523,6 +534,7 @@ model Entitlement {
   expiresAt      DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+  invoices       Invoice[]      @relation("InvoiceEntitlement")
 
   @@index([userId])
   @@index([isActive])

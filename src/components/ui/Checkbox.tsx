@@ -14,10 +14,11 @@ export function Checkbox({ label, error, id, className = "", ...props }: Checkbo
         <input
           id={fieldId}
           type="checkbox"
-          className={`mt-1 size-4 shrink-0 rounded-sm border accent-brand ${className}`}
+          className={`mt-1 size-4 shrink-0 rounded-[3px] border-line accent-brand ${className}`}
+          aria-invalid={error ? true : undefined}
           {...props}
         />
-        <label htmlFor={fieldId} className="text-sm text-ink">
+        <label htmlFor={fieldId} className="text-sm leading-relaxed text-ink">
           {label}
         </label>
       </div>

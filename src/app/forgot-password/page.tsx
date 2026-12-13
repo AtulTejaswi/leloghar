@@ -1,16 +1,25 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { AuthShell } from "@/components/auth/AuthShell";
 import { ForgotForm } from "./forgot-form";
 
 export const metadata: Metadata = { title: "Forgot password" };
 
 export default function ForgotPasswordPage() {
   return (
-    <div className="max-w-[480px] py-4">
-      <h1 className="text-2xl">Forgot password</h1>
-      <p className="mt-1 mb-6 text-sm text-ink-soft">
-        Enter your email or mobile number. If we have it, we send a code.
-      </p>
+    <AuthShell
+      title="Forgot password"
+      intro="Enter your email or mobile number. If we have it, we send a code."
+      footer={
+        <p className="text-sm text-ink-soft">
+          Remembered it?{" "}
+          <Link href="/login" className="font-medium text-brand hover:underline">
+            Log in
+          </Link>
+        </p>
+      }
+    >
       <ForgotForm />
-    </div>
+    </AuthShell>
   );
 }

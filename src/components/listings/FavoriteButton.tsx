@@ -1,85 +1,55 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { cn } from "@/lib/utils";
+import { useState } from "react";
+import { Heart } from "lucide-react";
+import { useToast } from "@/components/ui";
 
-type FavoriteButtonProps = {
+/** Save a home (USER-01). The API reads the user from the session cookie. */
+export function FavoriteButton({
+  listingId,
+  isFavorited = false,
+}: {
   listingId: string;
-  isFavorited: boolean;
-  onToggle: (favorited: boolean) => void;
-};
+  isFavorited?: boolean;
+}) {
+  const [saved, setSaved] = useState(isFavorited);
+  const [busy, setBusy] = useState(false);
+  const { show } = useToast();
 
-export function FavoriteButton({ listingId, isFavorited, onToggle }: FavoriteButtonProps) {
-  const [isHovering, setIsHovering] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    // Initialize favories state from server on mount
-    // In a full implementation, this would fetch from the server
-    // using the toggleFavorite server action
-  }, [listingId]);
-
-  const handleToggle = async () => {
-    setIsSubmitting(true);
+  async function toggle() {
+    setBusy(true);
     try {
-      // Call the server action to toggle favorite
-      const response = await fetch("/api/favorites/toggle", {
+      const response = await fetch("/api/favorites", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ listingId }),
       });
-      
-      const result = await response.json();
-      
-      if (result.success) {
-        onToggle(result.favorited);
-      } else {
-        alert("Failed to update favorites. Please try again.");
+      const result = (await response.json()) as { success?: boolean; favorited?: boolean; error?: string };
+      if (!response.ok || !result.success) {
+        show(result.error ?? "Could not save this home.", "error");
+        return;
       }
-    } catch (error) {
-      alert("Error updating favorites. Please try again.");
+      setSaved(Boolean(result.favorited));
+      show(result.favorited ? "Saved to your home." : "Removed from saved homes.", "success");
+    } catch {
+      show("Could not save this home. Check your connection.", "error");
     } finally {
-      setIsSubmitting(false);
+      setBusy(false);
     }
-  };
+  }
 
   return (
     <button
-      onMouseEnter={() => setIsHovering(true)}
-      onMouseLeave={() => setIsHovering(false)}
-      onClick={handleToggle}
-      disabled={isSubmitting}
-      className={cn(
-        "hover:text-brand transition-colors",
-        isHovering && "text-brand/90",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50",
-        isFavorited
-          ? "text-red-500 fill-red-500"
-          : "text-ink/60 fill-current",
-        "transition-colors duration-200"
-      )}
-      aria-label={isFavorited ? "Remove from favorites" : "Add to favorites"}
+      type="button"
+      onClick={toggle}
+      disabled={busy}
+      aria-pressed={saved}
+      aria-label={saved ? "Remove from saved homes" : "Save this home"}
+      className={`inline-flex size-9 items-center justify-center rounded-full border border-line bg-surface/90 text-ink shadow-[var(--shadow-card)] transition-colors hover:border-brand hover:text-brand disabled:opacity-60 ${
+        saved ? "text-clay" : ""
+      }`}
     >
-      {isSubmitting && (
-        <svg className="h-5 w-5 animate-spin text-current" viewBox="0 0 24 24">
-          <circle
-            cx="12"
-            cy="12"
-            r="10"
-            fill="none"
-            strokeWidth="3"
-          />
-        </svg>
-      )}
-      {!isSubmitting && isFavorited ? (
-        <Heart className="h-5 w-5" />
-      ) : (!isSubmitting && !isFavorited ? (
-        <HeartBroken className="h-5 w-5" />
-      ) : (
-        <div className="h-5 w-5" />
-      ))}%
+      <Heart className="size-4" aria-hidden fill={saved ? "currentColor" : "none"} strokeWidth={1.75} />
     </button>
   );
 }

@@ -25,7 +25,7 @@ export function Input({ label, hint, error, trailing, id, className = "", ...pro
         id={fieldId}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className={`h-10 w-full rounded-sm border bg-surface px-3 text-[15px] text-ink placeholder:text-ink-faint ${
+        className={`h-11 w-full rounded-[var(--radius-sm)] border bg-surface px-3 text-[15px] text-ink placeholder:text-ink-faint ${
           error ? "border-danger" : "border-line"
         } ${className}`}
         {...props}

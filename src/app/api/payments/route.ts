@@ -1,40 +1,13 @@
-import { createPayment, verifyWebhookSignature, processWebhookEvent } from "@/app/actions/payments";
 import { NextResponse } from "next/server";
 
-export async function POST(request: Request) {
-  try {
-    const { action, data } = await request.json();
-
-    switch (action) {
-      case "create_payment": {
-        const { userId, planId, amountPaise } = data;
-        const result = await createPayment({ userId, planId, amountPaise });
-        return NextResponse.json(result);
-      }
-
-      case "verify_signature": {
-        const { signature, payload } = data;
-        const isValid = await verifyWebhookSignature(signature, payload);
-        return NextResponse.json({ valid: isValid });
-      }
-
-      case "process_event": {
-        const { eventType, eventData } = data;
-        const result = await processWebhookEvent(eventType, eventData);
-        return NextResponse.json(result);
-      }
-
-      default:
-        return NextResponse.json(
-          { success: false, error: "Unknown action" },
-          { status: 400 }
-        );
-    }
-  } catch (error) {
-    console.error("Payment API error:", error);
-    return NextResponse.json(
-      { success: false, error: "Internal server error" },
-      { status: 500 }
-    );
-  }
+/**
+ * Payments are disabled until a real gateway is connected.
+ * The old handler took userId, planId and amount from the request body and
+ * accepted every webhook, so anyone could create a "paid" record.
+ */
+export function POST() {
+  return NextResponse.json(
+    { success: false, error: "Payments are not enabled. No money can be taken." },
+    { status: 501 },
+  );
 }

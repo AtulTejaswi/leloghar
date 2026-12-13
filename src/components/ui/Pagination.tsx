@@ -16,24 +16,30 @@ export function Pagination({
     (candidate) => candidate === 1 || candidate === totalPages || Math.abs(candidate - page) <= 1,
   );
 
+  const item =
+    "inline-flex h-9 min-w-9 items-center justify-center rounded-full border px-3 text-sm transition-colors";
+
   return (
-    <nav aria-label="Pagination" className="flex flex-wrap items-center gap-1">
+    <nav aria-label="Pagination" className="flex flex-wrap items-center gap-1.5">
       {page > 1 ? (
-        <Link href={buildHref(page - 1)} className="rounded-sm border border-line px-3 py-1 text-sm hover:border-brand">
+        <Link href={buildHref(page - 1)} className={`${item} border-line bg-surface hover:border-brand`}>
           Previous
         </Link>
       ) : null}
+
       {pages.map((candidate, index) => {
         const previous = pages[index - 1];
         const gap = previous && candidate - previous > 1;
         return (
-          <span key={candidate} className="flex items-center gap-1">
+          <span key={candidate} className="flex items-center gap-1.5">
             {gap ? <span className="px-1 text-ink-faint">…</span> : null}
             <Link
               href={buildHref(candidate)}
               aria-current={candidate === page ? "page" : undefined}
-              className={`rounded-sm border px-3 py-1 text-sm ${
-                candidate === page ? "border-brand bg-brand-soft text-brand-dark" : "border-line hover:border-brand"
+              className={`${item} ${
+                candidate === page
+                  ? "border-brand bg-brand text-white"
+                  : "border-line bg-surface hover:border-brand"
               }`}
             >
               {candidate}
@@ -41,8 +47,9 @@ export function Pagination({
           </span>
         );
       })}
+
       {page < totalPages ? (
-        <Link href={buildHref(page + 1)} className="rounded-sm border border-line px-3 py-1 text-sm hover:border-brand">
+        <Link href={buildHref(page + 1)} className={`${item} border-line bg-surface hover:border-brand`}>
           Next
         </Link>
       ) : null}

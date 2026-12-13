@@ -1,12 +1,28 @@
 import type { Metadata } from "next";
-import { Noto_Sans } from "next/font/google";
+import { Figtree, Instrument_Serif, Noto_Sans } from "next/font/google";
 import { site } from "@/config/site";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { ToastProvider } from "@/components/ui";
 import "./globals.css";
 
-// One sans-serif family with Devanagari support, two weights, per SRS 6.2.
+// Humanist sans for the interface.
+const figtree = Figtree({
+  subsets: ["latin"],
+  variable: "--font-figtree",
+  display: "swap",
+});
+
+// Display serif for headlines and prices. One weight, large sizes only.
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal"],
+  variable: "--font-instrument",
+  display: "swap",
+});
+
+// Keeps Devanagari readable in the fallback stack.
 const notoSans = Noto_Sans({
   subsets: ["latin", "devanagari"],
   weight: ["400", "600"],
@@ -19,12 +35,15 @@ export const metadata: Metadata = {
     default: `${site.name} — ${site.tagline}`,
     template: `%s · ${site.name}`,
   },
-  description: `Buy and rent homes in ${site.city}. Listings posted by owners and agents.`,
+  description: `Buy and rent homes in ${site.city}. Listings posted by owners and agents, checked by a person.`,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${notoSans.variable} h-full antialiased`}>
+    <html
+      lang="en"
+      className={`${figtree.variable} ${instrumentSerif.variable} ${notoSans.variable} h-full`}
+    >
       <body className="flex min-h-full flex-col">
         <ToastProvider>
           <a
@@ -34,7 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             Skip to content
           </a>
           <SiteHeader />
-          <main id="content" className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6">
+          <main id="content" className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-8 sm:px-6">
             {children}
           </main>
           <SiteFooter />

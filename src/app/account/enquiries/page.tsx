@@ -1,131 +1,91 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import Link from "next/link";
+import { requireUser } from "@/server/auth/require";
 import { db } from "@/server/db";
-import { Enquiry, User } from "@prisma/client";
-import { auth } from "@/server/auth";
+import { Badge, EmptyState } from "@/components/ui";
+import { formatDate } from "@/lib/format";
+import { photoUrl } from "@/server/storage/images";
 
-export const metadata = {
-  title: "My Enquiries - Leloghar",
-};
+export const metadata: Metadata = { title: "My enquiries" };
 
+const toneFor = (status: string) =>
+  status === "New" ? "brand" : status === "Contacted" ? "warn" : status === "Visit planned" ? "warn" : "neutral";
+
+/** What this seeker has asked about. One list, newest first. */
 export default async function EnquiriesPage() {
-  const session = await auth();
+  const user = await requireUser();
 
-  if (!session?.user?.id) {
-    notFound();
-  }
-
-  const userId = session.user.id;
-  const role = session.user.role;
-
-  // Only show enquiries for seekers
-  if (role !== "SEEKER") {
-    notFound();
-  }
-
-  // Get all enquiries sent by this seeker
   const enquiries = await db.enquiry.findMany({
-    where: {
-      seekerId: userId,
-    },
+    where: { seekerId: user.id },
+    orderBy: { createdAt: "desc" },
     include: {
       listing: {
-        include: {
-          photos: { orderBy: { sortOrder: "asc" }, take: 1 },
-          locality: true,
-        },
-      },
-      provider: {
         select: {
           id: true,
-          name: true,
-          role: true,
-          agencyName: true,
+          title: true,
+          photos: { orderBy: { sortOrder: "asc" }, take: 1, select: { storageKey: true } },
+          locality: { select: { name: true } },
         },
       },
+      provider: { select: { name: true, agencyName: true } },
     },
-    orderBy: { createdAt: "desc" },
   });
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold">My Enquiries</h1>
-
-      {enquiries.length === 0 && (
-        <p className="text-ink-soft">
-          No enquiries yet. Start by sending an enquiry on a property you're interested in.
-        </p>
-      )}
-
-      <div className="overflow-x-auto">
-        <table className="w-full border border-line rounded-md">
-          <thead>
-            <tr className="border-b border-line text-left text-sm text-ink">
-              <th className="p-3">Listing</th>
-              <th className="p-3">Provider</th>
-              <th className="p-3">Sent</th>
-              <th className="p-3">Status</th>
-              <th className="p-3">Message</th>
-            </tr>
-          </thead>
-          <tbody>
-            {enquiries.map((enquiry) => {
-              const listing = enquiry.listing;
-              const firstPhoto = listing?.photos?.[0];
-              const provider = enquiry.provider;
-              return (
-                <tr key={enquiry.id} className="text-sm text-ink">
-                  <td className="p-3">
-                    {listing?.title || "Unknown listing"}
-                    {firstPhoto && (
-                      <div className="mt-1">
-                        <img
-                          src={photoUrl(firstPhoto.storageKey, "thumbnail")}
-                          alt={listing?.title || ""}
-                          width={40}
-                          height={30}
-                          className="rounded-sm object-cover"
-                        />
-                      </div>
-                    )}
-                  </td>
-                  <td className="p-3">
-                    {provider?.name || "Unknown provider"}
-                    {provider?.agencyName && (
-                      <div className="mt-1 text-[12px] text-ink-soft">
-                        {provider.agencyName}
-                      </div>
-                    )}
-                  </td>
-                  <td className="p-3">
-                    <span className="text-[12px] text-ink-soft">
-                      {new Date(enquiry.createdAt).toLocaleDateString()}
-                    </span>
-                  </td>
-                  <td className="p-3">
-                    <span className={cn(
-                      "px-2 py-0.5 rounded",
-                      "bg-surface text-[12px]",
-                      enquiry.status === "New" && "bg-brand-soft text-brand-dark",
-                      enquiry.status === "Contacted" && "bg-primary-soft text-primary-dark",
-                      enquiry.status === "Visit planned" && "bg-success-soft text-success-dark",
-                      enquiry.status === "Closed" && "bg-muted-soft text-muted-0"
-                    )}>
-                      {enquiry.status}
-                    </span>
-                  </td>
-                  <td className="p-3">
-                    <p className="font-medium text-ink">{enquiry.name}</p>
-                    <p className="text-[12px] text-ink-soft">
-                      {enquiry.listing?.title || "—"}
-                    </p>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+    <div className="flex flex-col gap-4">
+      <div>
+        <h2 className="text-xl">My enquiries</h2>
+        <p className="mt-1 text-sm text-ink-soft">Homes you asked about. The owner replies by phone.</p>
       </div>
+
+      {enquiries.length === 0 ? (
+        <EmptyState
+          title="No enquiries yet"
+          description="Open a home you like and write to the owner. Your message appears here."
+          action={
+            <Link href="/search?type=buy" className="text-sm font-medium text-brand hover:underline">
+              Search homes
+            </Link>
+          }
+        />
+      ) : (
+        <ul className="divide-y divide-line rounded-md border border-line bg-surface">
+          {enquiries.map((enquiry) => {
+            const photo = enquiry.listing?.photos[0];
+            return (
+              <li key={enquiry.id} className="flex gap-3 p-3">
+                {photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- our own image service
+                  <img
+                    src={photoUrl(photo.storageKey, "thumb")}
+                    alt=""
+                    width={96}
+                    height={72}
+                    className="h-16 w-24 shrink-0 rounded-sm border border-line object-cover"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="h-16 w-24 shrink-0 rounded-sm bg-line-soft" aria-hidden />
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <Link href={`/property/${enquiry.listing?.id}`} className="truncate text-sm font-medium hover:text-brand">
+                      {enquiry.listing?.title ?? "Listing removed"}
+                    </Link>
+                    <Badge tone={toneFor(enquiry.status)}>{enquiry.status}</Badge>
+                  </div>
+                  <p className="text-[13px] text-ink-soft">
+                    {[enquiry.provider?.name, enquiry.provider?.agencyName, formatDate(enquiry.createdAt)]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  <p className="mt-1 line-clamp-2 text-sm text-ink">{enquiry.message}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
