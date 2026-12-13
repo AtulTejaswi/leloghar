@@ -1,4 +1,4 @@
-import type { Furnishing, Prisma, TransactionType } from "@prisma/client";
+import type { AreaType, Furnishing, Prisma, TransactionType } from "@prisma/client";
 import { site } from "@/config/site";
 import { db } from "@/server/db";
 
@@ -29,6 +29,7 @@ export type SearchQuery = {
   areaMin?: number;
   areaMax?: number;
   areaUnit: (typeof AREA_UNITS)[number];
+  areaType?: AreaType;
   /** Rent: available now. Buy: ready to move. */
   ready: boolean;
   postedBy?: "owner" | "agent";
@@ -74,6 +75,7 @@ export function parseSearchParams(params: RawParams): SearchQuery {
     areaMin: areaMin !== undefined && areaMax !== undefined && areaMin > areaMax ? areaMax : areaMin,
     areaMax: areaMin !== undefined && areaMax !== undefined && areaMin > areaMax ? areaMin : areaMax,
     areaUnit: oneOf(first(params.areaUnit), AREA_UNITS) ?? "SQ_FT",
+    areaType: oneOf(first(params.areaType), [ "CARPET", "BUILT_UP", "SUPER_BUILT_UP", "PLOT" ] as const),
     ready: first(params.ready) === "1",
     postedBy: oneOf(first(params.postedBy), ["owner", "agent"] as const),
     sort: oneOf(first(params.sort), SORT_KEYS) ?? "newest",
@@ -112,7 +114,9 @@ export function filterHrefs(query: SearchQuery): { label: string; href: string }
       ["furnishing", query.furnishing],
       ["areaMin", query.areaMin === undefined ? undefined : String(query.areaMin)],
       ["areaMax", query.areaMax === undefined ? undefined : String(query.areaMax)],
+      ["areaUnit", query.areaUnit],
       ["postedBy", query.postedBy],
+      ["ready", query.ready ? "1" : undefined],
     ];
     for (const [key, value] of keys) {
       if (value && !drop.includes(key)) copy.set(key, value);
@@ -128,7 +132,7 @@ export function filterHrefs(query: SearchQuery): { label: string; href: string }
   if (query.propertyType) ways.push({ label: "Any property type", href: without(["propertyType"]) });
   if (query.furnishing) ways.push({ label: "Any furnishing", href: without(["furnishing"]) });
   if (query.areaMin !== undefined || query.areaMax !== undefined)
-    ways.push({ label: "Any area", href: without(["areaMin", "areaMax"]) });
+    ways.push({ label: "Any area", href: without(["areaMin", "areaMax", "areaType", "areaUnit"]) });
   if (query.postedBy) ways.push({ label: "Owners and agents", href: without(["postedBy"]) });
   if (query.ready) ways.push({ label: "Any availability", href: without(["ready"]) });
 
@@ -180,8 +184,9 @@ export function buildWhere(query: SearchQuery): Prisma.ListingWhereInput {
 
   if (query.areaMin !== undefined || query.areaMax !== undefined) {
     // SRS 5: never compare areas across types. The filter only looks at listings
-    // that store their area in the same unit the seeker chose.
+    // that store their area in the same unit AND type the seeker chose.
     where.areaUnit = query.areaUnit;
+    if (query.areaType) where.areaType = query.areaType;
     where.areaValue = {
       ...(query.areaMin !== undefined ? { gte: query.areaMin } : {}),
       ...(query.areaMax !== undefined ? { lte: query.areaMax } : {}),

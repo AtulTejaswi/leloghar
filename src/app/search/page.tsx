@@ -217,6 +217,17 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           </div>
 
           <div className="flex flex-col gap-1">
+            <span className={labelClass}>Area type</span>
+            <select id="areaType" name="areaType" defaultValue={query.areaType ?? ""} className={fieldClass}>
+              <option value="">Any type</option>
+              <option value="CARPET">Carpet area</option>
+              <option value="BUILT_UP">Built-up area</option>
+              <option value="SUPER_BUILT_UP">Super built-up area</option>
+              <option value="PLOT">Plot area</option>
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1">
             <label htmlFor="ready" className={labelClass}>
               {renting ? "Availability" : "Possession"}
             </label>

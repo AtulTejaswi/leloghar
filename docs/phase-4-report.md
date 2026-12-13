@@ -93,10 +93,11 @@ B‑tree without an extra sort step. The migration was generated with `npx prism
   change so the database can be recreated or rolled back. Example: the new `[status,
   transactionType, cityId, price]` index means the planner can stream rows in price order and
   stop after `LIMIT 20` instead of sorting 15,000 rows.
-- **Area type awareness.** The filter builds `areaUnit = chosenUnit` into the `where` clause, so
-  a "600–1000 sq ft" range only matches listings whose `areaUnit` is `SQ_FT`. Comparing across
-  carpet / built‑up / super‑built‑up is a logic error the code prevents by requiring the unit
-  selector on the form.
+- **Area type awareness.** The filter builds `areaUnit = chosenUnit` and `areaType = chosenType`
+  into the `where` clause (SRS 5), so a "600–1000 sq ft" range only matches listings that store
+  their area in the **same unit AND type** (carpet, built‑up, super‑built‑up, or plot). An area
+  type selector was added to the search form, and the "Any area" clear link now also resets the
+  type and unit.
 - **Server‑only permission check.** The report action validates the reason, the listing status,
   IP rate limit and repeat suppression **on the server**. A hidden field in the form is not a
   permission check; the server re-reads the listing and the user before writing the report.
