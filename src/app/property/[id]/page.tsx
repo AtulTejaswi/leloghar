@@ -5,9 +5,13 @@ import { notFound } from "next/navigation";
 import { site } from "@/config/site";
 import { getPublicListing } from "@/server/listings/queries";
 import { areaTypeLabel, areaUnitLabel, reportReasonLabel } from "@/server/listings/labels";
+import { formatRupees } from "@/lib/format";
 import { ListingDetail } from "@/components/listings/ListingDetail";
 import { ShareButton } from "@/components/listings/ShareButton";
 import { reportListingAction } from "@/app/actions/reports";
+import { searchListings } from "@/server/listings/search";
+import { photoUrl } from "@/server/storage/images";
+import type { SearchQuery } from "@/server/listings/search";
 
 export async function generateMetadata({ params }: PageProps<"/property/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -53,6 +57,20 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
         ].toLowerCase()}`
       : null;
 
+  // Similar listings: same locality and property type, published, excluding current listing
+  const similarQuery: SearchQuery = {
+    type: listing.transactionType === "RENT" ? "RENT" : "BUY",
+    locality: listing.locality?.slug,
+    propertyType: listing.propertyType?.slug,
+    areaUnit: listing.areaUnit ?? "SQ_FT",
+    areaMin: listing.areaValue ? listing.areaValue - 100 : undefined,
+    areaMax: listing.areaValue ? listing.areaValue + 100 : undefined,
+    ready: listing.transactionType === "RENT" ? true : false,
+    sort: "newest",
+    page: 1,
+  };
+  const similarListings = await searchListings(similarQuery);
+
   return (
     <div className="flex flex-col gap-5 py-2">
       <nav aria-label="Breadcrumb" className="text-sm text-ink-soft">
@@ -77,6 +95,33 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
       </div>
 
       <ListingDetail listing={listing} photoIndex={photoIndex} photoHref={(index) => `?photo=${index}`} />
+
+      {similarListings.rows.length > 0 && (
+        <section className="mb-4">
+          <h2 className="text-base">You might also like</h2>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {similarListings.rows.map((similar) => (
+              <div key={similar.id} className="border-b border-line pb-3 last:border-0 last:pb-0">
+                <Link href={`/property/${similar.id}`} className="text-sm text-ink hover:text-brand">
+                  <img
+                    src={photoUrl(similar.photos[0].storageKey, "card")}
+                    alt={similar.title || "Property photo"}
+                    width={120}
+                    height={90}
+                    className="aspect-[4/3] object-cover rounded-md border-line mb-2"
+                    loading="lazy"
+                  />
+                  <div>
+                    <p className="font-semibold text-ink overflow-hidden text-ellipsis max-w-xs">{similar.title || "Untitled"}</p>
+                    <p className="text-[12px] text-ink-soft overflow-hidden text-ellipsis max-w-xs">{similar.locality?.name}, {similar.bedrooms?.toString() || ""} BHK</p>
+                    <p className="text-[12px] text-ink-soft">{formatRupees(similar.price ?? 0) ?? "Price on request"}</p>
+                  </div>
+                </Link>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="rounded-md border border-line bg-surface p-4">
         <h2 className="text-base">Something wrong with this listing?</h2>
