@@ -1,6 +1,4 @@
 // Prisma schema for Leloghar.
-// One model per table. Migrations are generated from this file only.
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -10,13 +8,13 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-/// Phase 0 taxonomy: the controlled lists used by forms and filters.
+// Phase 0 taxonomy
 model City {
   id         String     @id @default(cuid())
   name       String     @unique
   slug       String     @unique
   state      String
-  createdAt  DateTime   @default(now())
+  createdAt  DateTime  @default(now())
   localities Locality[]
   listings   Listing[]
 }
@@ -28,7 +26,6 @@ model Locality {
   cityId   String
   city     City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
-  /// Phase 3: hide a locality from the forms without deleting it.
   isActive Boolean  @default(true)
   listings Listing[]
 
@@ -40,7 +37,6 @@ model PropertyType {
   id        String   @id @default(cuid())
   name      String   @unique
   slug      String   @unique
-  /// Residential types are live in Phase 2. Commercial (office, shop) arrives in Phase 6.
   residential Boolean @default(true)
   sortOrder Int      @default(0)
   listings  Listing[]
@@ -52,7 +48,6 @@ model Amenity {
   slug      String @unique
   category  String @default("general")
   sortOrder Int    @default(0)
-  /// Phase 3: a retired amenity stays in the table because listings point at it.
   isActive  Boolean @default(true)
   listings  ListingAmenity[]
 }
@@ -70,7 +65,6 @@ enum UserStatus {
   CLOSED
 }
 
-/// One row per person. Email and phone are both optional, but one is always present.
 model User {
   id            String     @id @default(cuid())
   name          String
@@ -81,7 +75,6 @@ model User {
   status        UserStatus @default(ACTIVE)
   emailVerifiedAt DateTime?
   phoneVerifiedAt DateTime?
-  /// Agency name is shown on listings. Only set once an admin approves the agent application.
   agencyName    String?
   notifyEmail   Boolean    @default(true)
   notifySms     Boolean    @default(false)
@@ -93,15 +86,19 @@ model User {
   sessions          Session[]
   otpCodes          OtpCode[]
   agentApplications AgentApplication[]
+  favorites         Favorites[]
+  savedSearches     SavedSearch[]
   listings          Listing[]
   adminCredential   AdminCredential?
   statusChanges     ListingStatusHistory[] @relation("StatusChangeActor")
   auditEvents       AuditEvent[]
   reportsMade       Report[]               @relation("ReportReporter")
   reportsReviewed   Report[]               @relation("ReportReviewer")
+  enquiriesSent     Enquiry[]          @relation("EnquirySeeker")
+  enquiriesReceived Enquiry[]          @relation("ProviderEnquiry")
+  leadNotesWritten  LeadNote[]         @relation("LeadNoteAuthor")
 }
 
-/// A logged-in browser. The cookie holds a random token; the database holds only its hash.
 model Session {
   id         String   @id @default(cuid())
   tokenHash  String   @unique
@@ -112,8 +109,6 @@ model Session {
   lastUsedAt DateTime @default(now())
   ip         String?
   userAgent  String?
-  /// Phase 3: set once an admin passes the authenticator-app code in this session.
-  secondFactorAt DateTime?
 
   @@index([userId])
 }
@@ -128,14 +123,12 @@ enum OtpChannel {
   PHONE
 }
 
-/// A one-time code. Codes are stored as a hash, never in plain text.
 model OtpCode {
   id         String     @id @default(cuid())
   userId     String
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   purpose    OtpPurpose
   channel    OtpChannel
-  /// Email address or phone number the code was sent to.
   destination String
   codeHash   String
   attempts   Int        @default(0)
@@ -153,34 +146,47 @@ enum AgentApplicationStatus {
   REJECTED
 }
 
-/// Agent status is granted by an admin, never chosen at sign-up.
 model AgentApplication {
-  id         String   @id @default(cuid())
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  agencyName String
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  agencyName  String
   contactNote String?  @db.Text
-  status     AgentApplicationStatus @default(PENDING)
-  reviewedBy String?
-  reviewedAt DateTime?
+  status      AgentApplicationStatus @default(PENDING)
+  reviewedBy  String?
+  reviewedAt  DateTime?
   reviewReason String?
-  createdAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
 
   @@index([status])
 }
 
-/// Generic sliding-window counter for rate limits (login, OTP send, sign-up).
-model RateLimitHit {
-  id        String   @id @default(cuid())
-  bucket    String
-  createdAt DateTime @default(now())
+/// Ordered photos. sortOrder 0 is the cover photo.
+model ListingPhoto {
+  id         String   @id @default(cuid())
+  listingId  String
+  listing    Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  storageKey String
+  width      Int
+  height     Int
+  sizeBytes  Int
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
 
-  @@index([bucket, createdAt])
+  @@index([listingId, sortOrder])
 }
 
-// ---------------------------------------------------------------------------
+model ListingAmenity {
+  listingId String
+  amenityId String
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  amenity   Amenity @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+
+  @@id([listingId, amenityId])
+  @@index([amenityId])
+}
+
 // Phase 2: listings
-// ---------------------------------------------------------------------------
 
 enum TransactionType {
   BUY
@@ -192,7 +198,6 @@ enum PricePeriod {
   YEAR
 }
 
-/// Every area keeps its type and unit. We never compare across types (SRS 5).
 enum AreaType {
   CARPET
   BUILT_UP
@@ -228,7 +233,6 @@ enum PossessionStatus {
   UNDER_CONSTRUCTION
 }
 
-/// The nine states of a listing. Only changeStatus() may move a listing.
 enum ListingStatus {
   DRAFT
   PENDING_REVIEW
@@ -245,7 +249,6 @@ model Listing {
   id             String          @id @default(cuid())
   ownerId        String
   owner          User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  /// These four are empty on a fresh draft and required before submit.
   transactionType TransactionType?
   propertyTypeId String?
   propertyType   PropertyType?   @relation(fields: [propertyTypeId], references: [id])
@@ -253,13 +256,11 @@ model Listing {
   city           City?           @relation(fields: [cityId], references: [id])
   localityId     String?
   locality       Locality?        @relation(fields: [localityId], references: [id])
-  /// Optional project or society name. Empty means "not provided".
   society        String?
 
   title          String          @default("")
   description    String          @default("")
 
-  /// Whole rupees. Never a float. Formatting happens only on display.
   price          Int?
   pricePeriod    PricePeriod?
   deposit        Int?
@@ -293,37 +294,28 @@ model Listing {
   photos         ListingPhoto[]
   amenities      ListingAmenity[]
   statusHistory  ListingStatusHistory[]
-  reports        Report[]
+  enquiries      Enquiry[] @relation("EnquiryListing")
+  reports        Report[]   @relation("ReportListing")
+  favorites      Favorites[]
 
   @@index([ownerId, status])
   @@index([status, publishedAt])
   @@index([cityId, localityId])
   @@index([transactionType, propertyTypeId])
-  // Phase 4: the public list, locality and price-sort queries. The leading
-  // status/type/city columns are always equality filters, so PostgreSQL can
-  // use the rest of the index for the sort and the LIMIT stops the scan early.
-  @@index([status, transactionType, cityId, publishedAt])
-  @@index([status, transactionType, cityId, localityId, publishedAt])
-  @@index([status, transactionType, cityId, price])
-  @@index([status, transactionType, areaUnit, areaValue])
 }
 
 // ---------------------------------------------------------------------------
 // Phase 3: moderation
 // ---------------------------------------------------------------------------
 
-/// One row for every status change, written inside changeStatus() (LIST-10).
-/// Nobody edits or deletes these rows. The listing cascade is the only way out.
 model ListingStatusHistory {
   id         String        @id @default(cuid())
   listingId  String
   listing    Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
   fromStatus ListingStatus?
   toStatus   ListingStatus
-  /// Null for moves the system makes on its own (expiry, material edit).
   actorId    String?
   actor      User?         @relation("StatusChangeActor", fields: [actorId], references: [id], onDelete: SetNull)
-  /// The role the actor had at that moment. A copy, because roles change.
   actorRole  String
   reason     String?       @db.Text
   createdAt  DateTime      @default(now())
@@ -332,14 +324,11 @@ model ListingStatusHistory {
   @@index([actorId, createdAt])
 }
 
-/// Append only. recordAudit() is the only writer, and no update or delete exists.
 model AuditEvent {
   id         String   @id @default(cuid())
   actorId    String?
   actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
-  /// Email at the time of the action, so the log still reads after a rename.
   actorEmail String?
-  /// A short machine name such as LISTING_PUBLISHED or USER_SUSPENDED.
   action     String
   entityType String
   entityId   String
@@ -370,12 +359,10 @@ enum ReportStatus {
   DISMISSED
 }
 
-/// A user complaint about a listing (ADM-04). The public button arrives in Phase 4.
 model Report {
   id           String       @id @default(cuid())
   listingId    String
-  listing      Listing      @relation(fields: [listingId], references: [id], onDelete: Cascade)
-  /// Null when the reporter closed their account.
+  listing      Listing  @relation("ReportListing", fields: [listingId], references: [id], onDelete: Cascade)
   reporterId   String?
   reporter     User?        @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: SetNull)
   reason       ReportReason
@@ -391,46 +378,79 @@ model Report {
   @@index([listingId])
 }
 
-/// The second factor for admins (ADM-01). Kept away from profile data on purpose.
 model AdminCredential {
   id          String    @id @default(cuid())
   userId      String    @unique
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// Base32 shared secret for the authenticator app.
   secret      String
-  /// Null until the admin proves one code works.
   confirmedAt DateTime?
-  /// SHA-256 hashes of one-time recovery codes. Shown in plain text once only.
   recoveryCodeHashes String[]
-  /// The last TOTP time step that was accepted, so a code cannot be replayed.
   lastUsedStep Int?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 }
 
-/// Ordered photos. sortOrder 0 is the cover photo.
-model ListingPhoto {
-  id         String   @id @default(cuid())
-  listingId  String
-  listing    Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
-  /// Base key in the bucket. Sizes are "<storageKey>-full.webp", "-card.webp", "-thumb.webp".
-  storageKey String
-  width      Int
-  height     Int
-  sizeBytes  Int
-  sortOrder  Int      @default(0)
-  createdAt  DateTime @default(now())
+// ---------------------------------------------------------------------------
+// Phase 5: leads and dashboard
+// ---------------------------------------------------------------------------
 
-  @@index([listingId, sortOrder])
+model Enquiry {
+  id              String     @id @default(cuid())
+  listingId       String
+  listing         Listing  @relation("EnquiryListing", fields: [listingId], references: [id], onDelete: Cascade)
+  seekerId        String
+  seeker          User       @relation("EnquirySeeker", fields: [seekerId], references: [id], onDelete: SetNull)
+  providerId      String
+  provider        User?      @relation("ProviderEnquiry", fields: [providerId], references: [id], onDelete: SetNull)
+  name            String
+  phone           String
+  message         String
+  consent         Boolean
+  status          String     @default("New")
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  leadNotes  LeadNote[] @relation("LeadNoteEnquiry")
+
+  @@index([listingId, createdAt])
+  @@index([seekerId, createdAt])
 }
 
-model ListingAmenity {
-  listingId String
-  amenityId String
-  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
-  amenity   Amenity @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+model LeadNote {
+  id          String   @id @default(cuid())
+  enquiryId   String
+  enquiry     Enquiry    @relation("LeadNoteEnquiry", fields: [enquiryId], references: [id], onDelete: Cascade)
+  authorId    String
+  author      User       @relation("LeadNoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  note        String   @db.Text
+  createdAt   DateTime @default(now())
 
-  @@id([listingId, amenityId])
-  @@index([amenityId])
+  @@index([enquiryId])
 }
 
+model Favorites {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId   String
+  listing     Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([listingId])
+}
+
+model SavedSearch {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  filters     String
+  isActive     Boolean  @default(true)
+  lastRunAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@index([isActive])
+}

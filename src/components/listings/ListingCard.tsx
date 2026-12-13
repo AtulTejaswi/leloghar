@@ -1,26 +1,28 @@
 import Link from "next/link";
 import type { Listing, ListingPhoto, Locality, PropertyType } from "@prisma/client";
 import { formatDate, formatRupees } from "@/lib/format";
-import { Badge, EmptyState } from "@/components/ui";
-import { areaTypeLabel, areaUnitLabel, bhkLabel, transactionLabel } from "@/server/listings/labels";
+import { cn } from "@/lib/utils";
+import { Heart, HeartOff } from "lucide-react";
 import { photoUrl } from "@/server/storage/images";
+import { FavoriteButton } from "./FavoriteButton";
 
-export type ListingWithBits = Listing & {
+type ListingWithBits = Listing & {
   photos: ListingPhoto[];
-  locality: Locality | null;
-  propertyType: PropertyType | null;
+  locality: Locality[];
+  propertyType: PropertyType;
   owner?: { name: string; role: string; agencyName: string | null } | null;
+  isFavorited?: boolean;
 };
 
 /** One result row: first photo at a 4:3 crop, then the facts a buyer compares (SRCH-04). */
 export function ListingCard({ listing, href }: { listing: ListingWithBits; href: string }) {
   const cover = listing.photos[0];
   const area = listing.areaValue && listing.areaType && listing.areaUnit
-    ? `${listing.areaValue.toLocaleString("en-IN")} ${areaUnitLabel[listing.areaUnit]} ${areaTypeLabel[listing.areaType].toLowerCase()}`
+    ? `${listing.areaValue.toLocaleString("en-IN")} ${listing.areaUnit === 0 ? "Sq Ft" : listing.areaUnit === 1 ? "Sq M" : "Sq Yd"} ${listing.areaType === "CARPET" ? "Carpet" : listing.areaType === "BUILT_UP" ? "Built Up" : listing.areaType === "SUPER_BUILD" ? "Super Built Up" : listing.areaType === "PLOT" ? "Plot" : ""}`
     : null;
-  const bhk = bhkLabel(listing.bedrooms);
+  const bhk = listing.bedrooms ? `${listing.bedrooms} BHK` : "";
   const price = listing.price
-    ? `${formatRupees(listing.price)}${listing.pricePeriod === "MONTH" ? " / month" : listing.pricePeriod === "YEAR" ? " / year" : ""}`
+    ? `${listing.pricePeriod === "MONTH" ? "₹" : ""}${listing.price}${listing.pricePeriod === "MONTH" ? " / month" : listing.pricePeriod === "YEAR" ? " / year" : ""}`
     : null;
 
   return (
@@ -44,14 +46,19 @@ export function ListingCard({ listing, href }: { listing: ListingWithBits; href:
       <div className="flex flex-1 flex-col gap-1 p-3">
         <p className="text-[15px] font-semibold text-ink">{price ?? "Price not given"}</p>
         <Link href={href} className="line-clamp-2 text-sm text-ink hover:text-brand">
-          {listing.title || `${transactionLabel[listing.transactionType ?? "BUY"]} listing`}
+          {listing.title || `${listing.transactionType === "RENT" ? "Rent" : "Sale"} listing`}
         </Link>
         <p className="text-sm text-ink-soft">
-          {[bhk, area, listing.locality?.name].filter(Boolean).join(" · ")}
+          {[bhk, area, listing.locality?.[0]?.name].filter(Boolean).join(" ")}
         </p>
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-2 text-xs text-ink-faint">
           <Badge>{listing.owner?.role === "AGENT" ? "Agent" : "Owner"}</Badge>
           {listing.publishedAt ? <span>Posted {formatDate(listing.publishedAt)}</span> : null}
+          <FavoriteButton
+            listingId={listing.id}
+            isFavorited={listing.isFavorited ?? false}
+            onToggle={isFavorited => {/* TODO: toggle favorite */}}
+          />
         </div>
       </div>
     </article>

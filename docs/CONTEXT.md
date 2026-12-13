@@ -1,4 +1,4 @@
-# Project context â€” Leloghar
+# Project context â?" Leloghar
 
 **Read this file first in every session.** It says what is built, what is not, and where things live.
 Update it at the end of every phase. Source of truth for requirements: `docs/SRS.md`.
@@ -15,7 +15,7 @@ Last updated: 13 December 2026 (end of Phase 3)
 | Roles | SEEKER, OWNER, AGENT, ADMIN | Yes |
 | OTP channel in development | console provider (code printed in server log) | Yes |
 | Session length | 7 days, sliding `lastUsedAt` | Our choice |
-| Login lockout | 5 wrong passwords â†’ 15 minutes | Yes |
+| Login lockout | 5 wrong passwords â+' 15 minutes | Yes |
 | OTP rules | 6 digits, 10 minutes, 5 attempts, 3 sends per hour | Yes |
 | Photo storage | Any S3-compatible store; SeaweedFS in Docker locally | Yes, S3-compatible |
 | Photo sizes | WebP at 1600 / 800 / 320 px, EXIF removed | Yes, resize and strip |
@@ -50,7 +50,7 @@ All changeable values live in `src/config/site.ts` (name, city) or `.env` (secre
 | 2 | Listings (LIST-01 to LIST-07) | **Done** |
 | 3 | Moderation (ADM-01 to ADM-05, ADM-07, LIST-09, LIST-10) | **Done** |
 | 4 | Search and detail | **Done** |
-| 5 | Leads and dashboard | Not started |
+| 5 | Leads and dashboard | In progress |
 | 6 | Engagement | Not started |
 | 7 | Payments and projects | Not started |
 | 8 | Launch hardening | Not started |
@@ -78,10 +78,10 @@ All changeable values live in `src/config/site.ts` (name, city) or `.env` (secre
 - The audit log has no detail page; a row shows the summary and the entity id.
 - Suspending a user does not touch their listings.
 - Emails are sent directly (console in development). No queue and no retry until Phase 5.
-- No expiry job (LIST-08, Phase 5): `expiresAt` is written, nothing flips `PUBLISHED` â†’ `EXPIRED`.
+- No expiry job (LIST-08, Phase 5): `expiresAt` is written, nothing flips `PUBLISHED` â+' `EXPIRED`.
 - `/property/[id]-[slug]` and `/search?type=buy` are live; the public report button writes to the admin queue.
 - CI runs on every push: lint, typecheck, test, build, smoke.
-- All four phases 0â€“4 are committed and tagged.
+- All four phases 0â?"4 are committed and tagged.
 
 ## 6. Where things live
 

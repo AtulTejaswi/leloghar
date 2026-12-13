@@ -123,6 +123,107 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
         </section>
       )}
 
+      {/* Enquiry form */}
+      <section className="rounded-md border border-line bg-surface p-4">
+        <h2 className="text-base">Send an enquiry</h2>
+        {session?.user?.id ? (
+          <form action={createEnquiry} className="mt-4 space-y-3">
+            <input type="hidden" name="listingId" value={listing.id} />
+            <div className="grid gap-2">
+              <div className="col-span-2 sm:col-span-2">
+                <label htmlFor="enquiry-name" className="text-sm font-medium text-ink">
+                  Name
+                </label>
+                <input
+                  id="enquiry-name"
+                  name="name"
+                  type="text"
+                  required
+                  className="h-10 rounded-sm border border-line bg-surface px-3 text-sm text-ink"
+                  defaultValue={session?.user?.name ?? ""}
+                />
+              </div>
+              <div className="col-span-2 sm:col-span-2">
+                <label htmlFor="enquiry-phone" className="text-sm font-medium text-ink">
+                  Phone
+                </label>
+                <input
+                  id="enquiry-phone"
+                  name="phone"
+                  type="tel"
+                  required
+                  className="h-10 rounded-sm border border-line bg-surface px-3 text-sm text-ink"
+                />
+                {session?.user?.role === "SEEKER" && (
+                  <p className="text-[12px] text-ink-soft mt-1">
+                    Your phone will be revealed to the provider after submission.
+                  </p>
+                )}
+              </div>
+              <div className="col-span-2 sm:col-span-2">
+                <label htmlFor="enquiry-message" className="text-sm font-medium text-ink">
+                  Message
+                </label>
+                <textarea
+                  id="enquiry-message"
+                  name="message"
+                  rows={3}
+                  required
+                  className="w-full rounded-sm border border-line bg-surface px-3 py-2 text-sm text-ink resize-none"
+                  placeholder="Tell the owner what you're looking for..."
+                ></textarea>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <div className="form-check form-switch">
+                <input
+                  type="checkbox"
+                  name="consent"
+                  required
+                  className="form-check-input"
+                  id="enquiry-consent"
+                />
+                <label htmlFor="enquiry-consent" className="text-[12px] font-medium text-ink">
+                  I consent to the provider contacting me
+                </label>
+              </div>
+              <button
+                type="submit"
+                className="flex-1 h-10 rounded-sm border border-brand bg-brand px-4 text-sm font-medium text-white hover:bg-brand-dark"
+              >
+                Send enquiry
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div>
+            <p className="text-sm text-ink-soft">
+              Log in to send an enquiry. Your phone number will be revealed to the provider after login.
+            </p>
+            <Link href="/login" className="text-[12px] text-brand hover:text-brand-600 underline">
+              Log in
+            </Link>
+          </div>
+        )}
+        {session?.user?.role === "SEEKER" && (
+          <section className="rounded-md border border-line bg-surface p-4 mt-4">
+            <h2 className="text-base">Phone Reveal</h2>
+            <p className="text-sm text-ink-soft mb-3">
+              After submitting an enquiry, you can reveal your phone number to the provider.
+            </p>
+            <button
+              onClick={() => window.location.href = `/api/phone-reveal?listingId=${listing.id}`}
+              className="w-full h-10 rounded-sm border border-brand bg-brand px-4 text-sm font-medium text-white hover:bg-brand-dark"
+            >
+              Show my phone number to the provider
+            </button>
+            <p className="text-[12px] text-ink-soft mt-2">
+              Rate limit: 3 reveals per hour. Your phone will be logged in the PhoneReveal table.
+            </p>
+          </section>
+        )}
+      </section>
+
       <section className="rounded-md border border-line bg-surface p-4">
         <h2 className="text-base">Something wrong with this listing?</h2>
         <p className="mt-1 text-sm text-ink-soft">
