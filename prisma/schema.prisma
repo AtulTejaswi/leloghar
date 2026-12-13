@@ -97,6 +97,9 @@ model User {
   enquiriesSent     Enquiry[]          @relation("EnquirySeeker")
   enquiriesReceived Enquiry[]          @relation("ProviderEnquiry")
   leadNotesWritten  LeadNote[]         @relation("LeadNoteAuthor")
+  payments          Payment[]        @relation("PaymentUser")
+  entitlements      Entitlement[]    @relation("EntitlementUser")
+  invoices          Invoice[]        @relation("InvoiceUser")
 }
 
 model Session {
@@ -297,6 +300,7 @@ model Listing {
   enquiries      Enquiry[] @relation("EnquiryListing")
   reports        Report[]   @relation("ReportListing")
   favorites      Favorites[]
+  featured       Boolean    @default(false)
 
   @@index([ownerId, status])
   @@index([status, publishedAt])
@@ -453,4 +457,104 @@ model SavedSearch {
 
   @@index([userId])
   @@index([isActive])
+}
+
+model Plan {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  pricePaise  Int      // stored in paise (100 paise = 1 INR)
+  billingCycle BillingCycle @default(MONTHLY)
+  isActive     Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  planId       String?   @unique
+  payments     Payment[]  @relation("PaymentPlan")
+  entitlements Entitlement[] @relation("EntitlementPlan")
+  invoices     Invoice[]  @relation("InvoicePlan")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([isActive])
+  @@index([sortOrder])
+}
+
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+}
+
+model Payment {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation("PaymentUser", fields: [userId], references: [id], onDelete: Cascade)
+  planId           String?
+  plan             Plan?    @relation("PaymentPlan", fields: [planId], references: [id], onDelete: SetNull)
+  amountPaise      Int      // amount in paise
+  status           PaymentStatus @default(PENDING)
+  gatewayPaymentId String?  // ID from payment gateway
+  gatewayResponse  Json?    // raw gateway response
+  receiptNumber    String?  // receipt/invoice number
+  errorMessage     String?
+  failedAt         DateTime?
+  attempts         Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+model Entitlement {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation("EntitlementUser", fields: [userId], references: [id], onDelete: Cascade)
+  planId         String
+  plan           Plan     @relation("EntitlementPlan", fields: [planId], references: [id], onDelete: SetNull)
+  isActive       Boolean  @default(true)
+  startedAt      DateTime @default(now())
+  expiresAt      DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([userId])
+  @@index([isActive])
+  @@index([expiresAt])
+}
+
+model Invoice {
+  id              String   @id @default(cuid())
+  entitlementId   String
+  entitlement     Entitlement @relation("InvoiceEntitlement", fields: [entitlementId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User     @relation("InvoiceUser", fields: [userId], references: [id], onDelete: SetNull)
+  planId          String
+  plan            Plan     @relation("InvoicePlan", fields: [planId], references: [id], onDelete: SetNull)
+  amountPaise     Int
+  status          InvoiceStatus @default(PENDING)
+  gatewayPaymentId String?
+  pdfUrl          String?
+  issuedAt        DateTime @default(now())
+  dueAt           DateTime
+  paidAt          DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([issuedAt])
+}
+
+enum InvoiceStatus {
+  PENDING
+  PAID
+  EXPIRED
+  CANCELLED
 }
