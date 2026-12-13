@@ -23,27 +23,38 @@ export default async function NewListingPage() {
 
   if (user.role === "SEEKER") {
     return (
-      <div className="max-w-[560px] py-4">
-        <h1 className="text-2xl">Post a property</h1>
-        <p className="mt-1 text-sm text-ink-soft">
-          Your account is a seeker account. One account can do both. Switch it on for posting and you can
-          still search, save and enquire.
-        </p>
-        <form action={becomeOwnerAction} className="mt-4">
-          <Button type="submit">Start posting</Button>
-        </form>
+      <div className="flex max-w-[560px] flex-col gap-5 py-2">
+        <div>
+          <p className="text-[11px] font-semibold tracking-[0.18em] text-clay uppercase">Owner area</p>
+          <h1 className="mt-1 text-3xl">Post a property</h1>
+        </div>
+        <div className="rounded-[var(--radius-md)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+          <p className="text-[15px] text-ink-soft">
+            Your account is a seeker account. One account can do both. Switch it on for posting and you can
+            still search, save and enquire.
+          </p>
+          <form action={becomeOwnerAction} className="mt-4">
+            <Button type="submit">Start posting</Button>
+          </form>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-[560px] py-4">
-      <h1 className="text-2xl">Post a property</h1>
-      <p className="mt-1 mb-5 text-sm text-ink-soft">
-        First two choices, then a step-by-step form. Your work saves as a draft.
-      </p>
+    <div className="flex max-w-[560px] flex-col gap-5 py-2">
+      <div>
+        <p className="text-[11px] font-semibold tracking-[0.18em] text-clay uppercase">Owner area</p>
+        <h1 className="mt-1 text-3xl">Post a property</h1>
+        <p className="mt-1.5 text-sm text-ink-soft">
+          First two choices, then a step-by-step form. Your work saves as a draft.
+        </p>
+      </div>
 
-      <form action={createDraftAction} className="flex flex-col gap-5 rounded-md border border-line bg-surface p-4">
+      <form
+        action={createDraftAction}
+        className="flex flex-col gap-5 rounded-[var(--radius-md)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+      >
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-medium text-ink">Selling or renting out?</legend>
           <div className="flex gap-6">
@@ -65,7 +76,7 @@ export default async function NewListingPage() {
           <select
             id="propertyTypeId"
             name="propertyTypeId"
-            className="h-10 w-full rounded-sm border border-line bg-surface px-2 text-[15px]"
+            className="h-11 w-full rounded-[var(--radius-sm)] border border-line bg-surface px-3 text-[15px] text-ink"
           >
             {propertyTypes.map((type) => (
               <option key={type.id} value={type.id}>

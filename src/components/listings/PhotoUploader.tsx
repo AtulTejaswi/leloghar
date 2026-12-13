@@ -1,13 +1,16 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui";
+import { ArrowLeft, ArrowRight, ImagePlus, Star, Trash2 } from "lucide-react";
 
 export type UploadedPhoto = {
   id: string;
   url: string;
   thumbUrl: string;
 };
+
+const smallButton =
+  "inline-flex size-8 items-center justify-center rounded-[var(--radius-sm)] border border-line bg-surface text-ink-soft transition-colors hover:border-brand hover:text-brand disabled:opacity-50";
 
 /**
  * Uploads go straight to the bucket with a signed link, then our server re-encodes
@@ -102,71 +105,115 @@ export function PhotoUploader({
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
         <input
           ref={input}
+          id="photo-files"
           type="file"
           accept="image/jpeg,image/png,image/webp"
           multiple
           disabled={disabled}
           onChange={(event) => void onFiles(event.target.files)}
-          className="block w-full max-w-md text-sm text-ink-soft file:mr-3 file:rounded-sm file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-sm file:text-ink"
+          className="sr-only"
         />
-        {busy > 0 ? <span className="text-sm text-ink-soft">Uploading {busy}…</span> : null}
+        <label
+          htmlFor="photo-files"
+          className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] border border-dashed px-5 py-8 text-center transition-colors ${
+            disabled
+              ? "cursor-not-allowed border-line bg-line-soft/40 text-ink-faint"
+              : "border-line bg-page text-ink hover:border-brand hover:bg-brand-soft/40"
+          }`}
+        >
+          <span className="flex size-10 items-center justify-center rounded-full border border-line bg-surface text-brand">
+            <ImagePlus className="size-5" aria-hidden strokeWidth={1.75} />
+          </span>
+          <span className="text-sm font-medium">{photos.length === 0 ? "Add photos" : "Add more photos"}</span>
+          <span className="text-[13px] text-ink-soft">
+            Up to 15 photos, 8 MB each. JPEG, PNG or WebP. The first photo is the cover.
+          </span>
+          <span className="text-[12px] text-ink-faint">
+            {photos.length === 0
+              ? "Listings need at least one photo before you submit."
+              : "Location data is removed on upload."}
+          </span>
+        </label>
+        {busy > 0 ? (
+          <p className="flex items-center gap-2 text-sm text-ink-soft" role="status">
+            <span aria-hidden className="size-3.5 animate-spin rounded-full border-2 border-brand border-t-transparent" />
+            Uploading {busy}…
+          </p>
+        ) : null}
       </div>
-      <p className="text-[13px] text-ink-soft">
-        Up to 15 photos, 8 MB each. JPEG, PNG or WebP. The first photo is the cover. Location data is
-        removed on upload.
-      </p>
 
       {error ? (
-        <p role="alert" className="rounded-sm border border-danger bg-[#fdeceb] px-3 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-[var(--radius-sm)] border border-danger/40 bg-[#fdeceb] px-3 py-2.5 text-sm text-danger">
           {error}
         </p>
       ) : null}
 
-      {photos.length === 0 ? (
-        <p className="rounded-sm border border-dashed border-line px-3 py-6 text-center text-sm text-ink-soft">
-          No photos yet. Listings need at least one photo before you submit.
-        </p>
-      ) : (
+      {photos.length === 0 ? null : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {photos.map((photo, index) => (
-            <li key={photo.id} className="rounded-sm border border-line bg-surface p-2">
-              {/* eslint-disable-next-line @next/next/no-img-element -- our own image service */}
-              <img
-                src={photo.thumbUrl}
-                alt={`Photo ${index + 1}`}
-                className="aspect-[4/3] w-full rounded-sm object-cover"
-              />
-              <div className="mt-2 flex flex-wrap items-center gap-1 text-xs">
-                <span className="mr-auto text-ink-faint">{index === 0 ? "Cover" : `#${index + 1}`}</span>
-                {index > 0 ? (
-                  <button type="button" onClick={() => void move(photo.id, "cover")} className="rounded-sm border border-line px-1.5 py-0.5 hover:border-brand">
+            <li
+              key={photo.id}
+              className="overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface"
+            >
+              <div className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element -- our own image service */}
+                <img
+                  src={photo.thumbUrl}
+                  alt={`Photo ${index + 1}`}
+                  className="aspect-[4/3] w-full object-cover"
+                />
+                {index === 0 ? (
+                  <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full border border-accent bg-accent px-2 py-0.5 text-[11px] font-semibold text-[var(--color-ink-deep)]">
+                    <Star className="size-3" aria-hidden strokeWidth={2} />
                     Cover
+                  </span>
+                ) : (
+                  <span className="num absolute left-2 top-2 rounded-full bg-[var(--color-ink-deep)]/75 px-2 py-0.5 text-[11px] font-medium text-white">
+                    #{index + 1}
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-1 px-2 py-2">
+                {index > 0 ? (
+                  <button type="button" onClick={() => void move(photo.id, "cover")} className="mr-auto rounded-[var(--radius-sm)] px-1.5 py-1 text-[12px] font-medium text-brand hover:bg-brand-soft">
+                    Make cover
                   </button>
-                ) : null}
-                <button type="button" onClick={() => void move(photo.id, "left")} className="rounded-sm border border-line px-1.5 py-0.5 hover:border-brand" aria-label={`Move photo ${index + 1} left`}>
-                  ←
+                ) : (
+                  <span className="mr-auto text-[12px] text-ink-faint">Cover photo</span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void move(photo.id, "left")}
+                  className={smallButton}
+                  aria-label={`Move photo ${index + 1} left`}
+                >
+                  <ArrowLeft className="size-4" aria-hidden strokeWidth={1.75} />
                 </button>
-                <button type="button" onClick={() => void move(photo.id, "right")} className="rounded-sm border border-line px-1.5 py-0.5 hover:border-brand" aria-label={`Move photo ${index + 1} right`}>
-                  →
+                <button
+                  type="button"
+                  onClick={() => void move(photo.id, "right")}
+                  className={smallButton}
+                  aria-label={`Move photo ${index + 1} right`}
+                >
+                  <ArrowRight className="size-4" aria-hidden strokeWidth={1.75} />
                 </button>
-                <button type="button" onClick={() => void remove(photo.id)} className="rounded-sm border border-danger px-1.5 py-0.5 text-danger hover:bg-danger hover:text-white">
-                  Remove
+                <button
+                  type="button"
+                  onClick={() => void remove(photo.id)}
+                  className={`${smallButton} hover:border-danger hover:text-danger`}
+                  aria-label={`Remove photo ${index + 1}`}
+                >
+                  <Trash2 className="size-4" aria-hidden strokeWidth={1.75} />
                 </button>
               </div>
             </li>
           ))}
         </ul>
       )}
-
-      <div>
-        <Button type="button" variant="secondary" size="sm" onClick={() => input.current?.click()} disabled={disabled}>
-          Add photos
-        </Button>
-      </div>
     </div>
   );
 }

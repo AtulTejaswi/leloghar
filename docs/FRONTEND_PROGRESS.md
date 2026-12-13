@@ -58,9 +58,22 @@ No production data was involved.
 1440 and 390 were taken of the home page, search, a listing, and login, and the layout was fixed where it
 broke (header overflow at 1440, hidden CTA on mobile, mobile action bar, placeholder scale).
 
+## Signed-in areas (second pass)
+
+- Dashboard: eyebrow and serif heading, four count tiles with serif numerals, quiet row lists for recent
+  listings and enquiries, and one clear "Post a property" action.
+- My listings: cards with a cover thumbnail, serif price, status badge, meta line and icon actions (Edit,
+  Preview, Pause, Mark sold or rented, Renew, Delete). All the forms and hidden inputs are unchanged.
+- Listing form: a two-column shell with a sticky rail (status, autosave state, preview link, numbered steps
+  that show a tick when passed) beside one card that holds the current step, its title and a short hint,
+  plus a footer with Back, Next, Save now and My listings. Every field keeps its `name`, default and handler.
+- Photo uploader: a dashed drop target with an icon and the limits, a cover marker on the first photo, icon
+  buttons for move and remove, and an upload spinner. Upload calls are unchanged.
+- New listing page uses the same card and type scale.
+
 ## Not done
 
-- The dashboard listing rows, the listing form stepper and the photo uploader keep their existing markup and
-  classes. They use the new tokens, so they are consistent, but they were not redrawn.
+- The photo grid was only checked in its empty state. No listing in the local database has photos, so the
+  cover badge and move/remove buttons were not seen with an image.
 - No browser test suite: Playwright is not installed in this project, so screenshots came from the preview
   browser, not from a committed test.

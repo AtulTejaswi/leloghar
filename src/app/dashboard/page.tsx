@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowUpRight, Clock3, House, Inbox, ListChecks } from "lucide-react";
 import { requireUser } from "@/server/auth/require";
 import { db } from "@/server/db";
 import { statusLabel, statusTone } from "@/server/listings/labels";
@@ -30,31 +31,54 @@ export default async function DashboardPage() {
   const published = listings.filter((listing) => listing.status === "PUBLISHED").length;
   const waiting = listings.filter((listing) => listing.status === "PENDING_REVIEW").length;
 
+  const tiles = [
+    { label: "Live listings", value: published, icon: House },
+    { label: "In review", value: waiting, icon: Clock3 },
+    { label: "All listings", value: listings.length, icon: ListChecks },
+    { label: "Enquiries", value: enquiries.length, icon: Inbox },
+  ];
+
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl">Your dashboard</h1>
-        <p className="mt-1 text-sm text-ink-soft">Hello, {user.name}.</p>
+    <div className="flex flex-col gap-8">
+      <header className="flex flex-col gap-4 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-[11px] font-semibold tracking-[0.18em] text-clay uppercase">Owner area</p>
+          <h1 className="mt-1 text-3xl sm:text-4xl">Your dashboard</h1>
+          <p className="mt-1.5 text-sm text-ink-soft">
+            Hello, {user.name}. Here is what is happening with your homes.
+          </p>
+        </div>
+        <Link
+          href="/dashboard/listings/new"
+          className="inline-flex h-11 w-fit items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-brand bg-brand px-4 text-[15px] font-medium text-white transition-colors hover:border-brand-dark hover:bg-brand-dark"
+        >
+          Post a property
+          <ArrowUpRight className="size-4" aria-hidden strokeWidth={1.75} />
+        </Link>
+      </header>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {tiles.map((tile) => {
+          const Icon = tile.icon;
+          return (
+            <div
+              key={tile.label}
+              className="rounded-[var(--radius-md)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[12px] font-medium tracking-[0.08em] text-ink-soft uppercase">{tile.label}</p>
+                <Icon className="size-4 text-ink-faint" aria-hidden strokeWidth={1.5} />
+              </div>
+              <p className="num mt-2 font-display text-4xl leading-none text-ink">{tile.value}</p>
+            </div>
+          );
+        })}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          { label: "Live listings", value: published },
-          { label: "In review", value: waiting },
-          { label: "All listings", value: listings.length },
-          { label: "Enquiries", value: enquiries.length },
-        ].map((tile) => (
-          <div key={tile.label} className="rounded-md border border-line bg-surface p-3">
-            <p className="text-[13px] text-ink-soft">{tile.label}</p>
-            <p className="mt-1 text-2xl font-semibold">{tile.value}</p>
-          </div>
-        ))}
-      </div>
-
-      <section className="flex flex-col gap-2">
+      <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg">Recent listings</h2>
-          <Link href="/dashboard/listings" className="text-sm text-brand hover:underline">
+          <h2 className="text-xl">Recent listings</h2>
+          <Link href="/dashboard/listings" className="text-sm font-medium text-brand hover:underline">
             All listings
           </Link>
         </div>
@@ -70,38 +94,51 @@ export default async function DashboardPage() {
             }
           />
         ) : (
-          <ul className="divide-y divide-line rounded-md border border-line bg-surface">
+          <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface">
             {listings.map((listing) => (
-              <li key={listing.id} className="flex flex-wrap items-center gap-3 px-3 py-2">
-                <div className="min-w-0 flex-1">
-                  <Link href={`/dashboard/listings/${listing.id}/edit`} className="block truncate text-sm font-medium hover:text-brand">
-                    {listing.title || "Untitled draft"}
-                  </Link>
-                  <p className="text-[13px] text-ink-soft">
-                    {[listing.locality?.name, listing.price ? formatRupees(listing.price) : null]
-                      .filter(Boolean)
-                      .join(" · ") || "No details yet"}
-                  </p>
-                </div>
-                <Badge tone={statusTone[listing.status]}>{statusLabel[listing.status]}</Badge>
+              <li key={listing.id}>
+                <Link
+                  href={`/dashboard/listings/${listing.id}/edit`}
+                  className="flex flex-wrap items-center gap-3 px-4 py-3 transition-colors hover:bg-brand-soft/40"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium text-ink">
+                      {listing.title || "Untitled draft"}
+                    </p>
+                    <p className="mt-0.5 text-[13px] text-ink-soft">
+                      {[listing.locality?.name, listing.price ? formatRupees(listing.price) : null]
+                        .filter(Boolean)
+                        .join(" · ") || "No details yet"}
+                    </p>
+                  </div>
+                  <Badge tone={statusTone[listing.status]}>{statusLabel[listing.status]}</Badge>
+                </Link>
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg">Recent enquiries</h2>
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-xl">Recent enquiries</h2>
+          <Link href="/dashboard/leads" className="text-sm font-medium text-brand hover:underline">
+            All enquiries
+          </Link>
+        </div>
         {enquiries.length === 0 ? (
-          <p className="text-sm text-ink-soft">No enquiries yet. They appear here when someone writes about a home.</p>
+          <p className="rounded-[var(--radius-md)] border border-dashed border-line bg-surface/70 px-4 py-5 text-sm text-ink-soft">
+            No enquiries yet. They appear here when someone writes about a home.
+          </p>
         ) : (
-          <ul className="divide-y divide-line rounded-md border border-line bg-surface text-sm">
+          <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface text-sm">
             {enquiries.map((enquiry) => (
-              <li key={enquiry.id} className="flex flex-wrap justify-between gap-2 px-3 py-2">
-                <span>
-                  {enquiry.name} · {enquiry.listing?.title ?? "listing"}
+              <li key={enquiry.id} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3">
+                <span className="min-w-0">
+                  <span className="font-medium text-ink">{enquiry.name}</span>
+                  <span className="text-ink-soft"> · {enquiry.listing?.title ?? "listing"}</span>
                 </span>
-                <span className="text-ink-soft">{formatDate(enquiry.createdAt)}</span>
+                <span className="text-[13px] text-ink-faint">{formatDate(enquiry.createdAt)}</span>
               </li>
             ))}
           </ul>
