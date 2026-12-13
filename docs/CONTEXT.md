@@ -49,7 +49,7 @@ All changeable values live in `src/config/site.ts` (name, city) or `.env` (secre
 | 1 | Accounts (AUTH-01 to AUTH-05) | **Done** |
 | 2 | Listings (LIST-01 to LIST-07) | **Done** |
 | 3 | Moderation (ADM-01 to ADM-05, ADM-07, LIST-09, LIST-10) | **Done** |
-| 4 | Search and detail | Not started |
+| 4 | Search and detail | **Done** |
 | 5 | Leads and dashboard | Not started |
 | 6 | Engagement | Not started |
 | 7 | Payments and projects | Not started |
@@ -79,9 +79,9 @@ All changeable values live in `src/config/site.ts` (name, city) or `.env` (secre
 - Suspending a user does not touch their listings.
 - Emails are sent directly (console in development). No queue and no retry until Phase 5.
 - No expiry job (LIST-08, Phase 5): `expiresAt` is written, nothing flips `PUBLISHED` → `EXPIRED`.
-- `/property/[id]` and `/search` are still placeholders (Phase 4), as is the public report button.
-- No staging deploy and no CI run yet. The workflow file exists, the repo has no remote.
-- Nothing is committed to git yet; no phase tag exists.
+- `/property/[id]-[slug]` and `/search?type=buy` are live; the public report button writes to the admin queue.
+- CI runs on every push: lint, typecheck, test, build, smoke.
+- All four phases 0–4 are committed and tagged.
 
 ## 6. Where things live
 

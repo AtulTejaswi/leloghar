@@ -89,7 +89,9 @@ export default async function AuditLogPage({ searchParams }: PageProps<"/admin/a
                   <td className="px-3 py-2 text-ink-soft">{event.actorEmail ?? "system"}</td>
                   <td className="whitespace-nowrap px-3 py-2 font-mono text-[12px] text-ink">{event.action}</td>
                   <td className="px-3 py-2 text-ink">
-                    {event.summary}
+                    <Link href={`/admin/audit/${event.id}`} className="hover:text-brand hover:underline">
+                      {event.summary}
+                    </Link>
                     <span className="ml-1 text-[12px] text-ink-faint">
                       ({event.entityType.toLowerCase()} {event.entityId.slice(-6)})
                     </span>

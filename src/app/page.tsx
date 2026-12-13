@@ -1,15 +1,25 @@
 import Link from "next/link";
 import { site } from "@/config/site";
 import { db } from "@/server/db";
-import { Button, EmptyState } from "@/components/ui";
+import { Button } from "@/components/ui";
+import { ListingGrid } from "@/components/listings/ListingCard";
+import { searchInclude } from "@/server/listings/search";
 
+/** Search first (SRS 6.1): a search box, then real recent listings. No hero image. */
 export default async function HomePage() {
   // Real localities from the database. No invented list in the page.
   const localities = await db.locality.findMany({
-    where: { city: { name: site.city } },
+    where: { isActive: true, city: { name: site.city } },
     orderBy: { name: "asc" },
     select: { name: true, slug: true },
     take: 40,
+  });
+
+  const newest = await db.listing.findMany({
+    where: { status: "PUBLISHED", city: { name: site.city } },
+    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+    take: 6,
+    include: searchInclude,
   });
 
   return (
@@ -60,17 +70,14 @@ export default async function HomePage() {
       </section>
 
       <section>
-        <h2 className="text-lg">Newest listings</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg">Newest listings</h2>
+          <Link href="/search?type=buy" className="text-sm font-medium text-brand hover:underline">
+            See all homes
+          </Link>
+        </div>
         <div className="mt-3">
-          <EmptyState
-            title="No listings yet"
-            description="Owners and agents post listings here from Phase 2. Search opens in Phase 4."
-            action={
-              <Link href="/post" className="text-sm font-medium text-brand hover:underline">
-                Post a property
-              </Link>
-            }
-          />
+          <ListingGrid listings={newest} />
         </div>
       </section>
     </div>

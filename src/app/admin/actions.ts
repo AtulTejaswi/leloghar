@@ -348,3 +348,73 @@ export async function updatePropertyTypeAction(formData: FormData): Promise<void
   revalidatePath("/admin/taxonomy");
   backTo("/admin/taxonomy", { ok: true });
 }
+
+/** A new city brings its own localities later. The launch city is not the only one forever. */
+export async function addCityAction(formData: FormData): Promise<void> {
+  const user = await requireAdmin();
+  const name = text(formData, "name")?.trim() ?? "";
+  const state = text(formData, "state")?.trim() ?? "";
+  if (name.length < 2) backTo("/admin/taxonomy", { ok: false, error: "Write a city name." });
+  if (state.length < 2) backTo("/admin/taxonomy", { ok: false, error: "Write the state name." });
+
+  const slug = slugify(name);
+  const existing = await db.city.findFirst({
+    where: { OR: [{ slug }, { name }] },
+    select: { id: true },
+  });
+  if (existing) backTo("/admin/taxonomy", { ok: false, error: "That city already exists." });
+
+  const created = await db.city.create({ data: { name, state, slug } });
+  await recordAudit({
+    actor: { id: user.id, email: user.email },
+    action: "CITY_ADDED",
+    entityType: "CITY",
+    entityId: created.id,
+    summary: `Added city ${name}, ${state}`,
+    ip: await clientIp(),
+  });
+  revalidatePath("/admin/taxonomy");
+  backTo("/admin/taxonomy", { ok: true });
+}
+
+/** Moves a property type one place up or down in the form and filter order. */
+export async function movePropertyTypeAction(formData: FormData): Promise<void> {
+  const user = await requireAdmin();
+  const id = text(formData, "id") ?? "";
+  const direction = text(formData, "direction");
+  if (direction !== "up" && direction !== "down") {
+    backTo("/admin/taxonomy", { ok: false, error: "Unknown move." });
+  }
+
+  const types = await db.propertyType.findMany({
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    select: { id: true, name: true },
+  });
+  const index = types.findIndex((type) => type.id === id);
+  const target = direction === "up" ? index - 1 : index + 1;
+  if (index < 0) backTo("/admin/taxonomy", { ok: false, error: "Not found." });
+  if (target < 0 || target >= types.length) {
+    backTo("/admin/taxonomy", { ok: false, error: `That type is already ${direction === "up" ? "first" : "last"}.` });
+  }
+
+  const ordered = [...types];
+  [ordered[index], ordered[target]] = [ordered[target], ordered[index]];
+
+  // Rewrite the whole order in steps of ten, so equal old values cannot block a move.
+  await db.$transaction(
+    ordered.map((type, position) =>
+      db.propertyType.update({ where: { id: type.id }, data: { sortOrder: (position + 1) * 10 } }),
+    ),
+  );
+
+  await recordAudit({
+    actor: { id: user.id, email: user.email },
+    action: "PROPERTY_TYPE_REORDERED",
+    entityType: "PROPERTY_TYPE",
+    entityId: id,
+    summary: `Moved property type ${types[index].name} ${direction}`,
+    ip: await clientIp(),
+  });
+  revalidatePath("/admin/taxonomy");
+  backTo("/admin/taxonomy", { ok: true });
+}

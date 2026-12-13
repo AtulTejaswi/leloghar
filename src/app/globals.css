@@ -15,7 +15,8 @@
 
   --color-ink: #23201c;
   --color-ink-soft: #5c574f;
-  --color-ink-faint: #8a8478;
+  /* 5.4:1 on white. The older #8a8478 was 3.7:1 and failed the SRS contrast rule. */
+  --color-ink-faint: #6f6a60;
 
   --color-line: #ddd8cf;
   --color-line-soft: #ece8e1;

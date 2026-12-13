@@ -6,6 +6,7 @@ import type {
   ListingStatus,
   PossessionStatus,
   PricePeriod,
+  ReportReason,
   TransactionType,
 } from "@prisma/client";
 
@@ -79,6 +80,16 @@ export const statusTone: Record<ListingStatus, "neutral" | "brand" | "warn" | "d
   EXPIRED: "warn",
   CLOSED: "neutral",
   SUSPENDED: "danger",
+};
+
+/** Why a user reported a listing (SRCH-10). The label is what the reporter sees. */
+export const reportReasonLabel: Record<ReportReason, string> = {
+  WRONG_INFO: "Wrong details",
+  FRAUD: "Looks like fraud",
+  ALREADY_SOLD: "Already sold or rented",
+  DUPLICATE: "Same property listed twice",
+  WRONG_PHONE: "Phone number does not work",
+  OTHER: "Something else",
 };
 
 /** "2 BHK" or null when the value was not given. Never "0 BHK". */

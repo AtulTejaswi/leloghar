@@ -4,7 +4,9 @@ import { getTaxonomyData, listAmenities, listPropertyTypes } from "@/server/admi
 import { Button } from "@/components/ui";
 import {
   addAmenityAction,
+  addCityAction,
   addLocalityAction,
+  movePropertyTypeAction,
   toggleAmenityAction,
   toggleLocalityAction,
   updatePropertyTypeAction,
@@ -40,6 +42,32 @@ export default async function TaxonomyPage({ searchParams }: PageProps<"/admin/t
           Saved. The audit log has the entry.
         </p>
       ) : null}
+
+      <section className="flex flex-col gap-3">
+        <h3 className="text-lg">Cities</h3>
+        <div className="rounded-md border border-line bg-surface p-3">
+          <p className="text-sm text-ink">
+            {cities.map((city) => `${city.name} (${city.localities.length})`).join(" · ") || "No cities yet."}
+          </p>
+          <form action={addCityAction} className="mt-3 flex flex-wrap items-end gap-2">
+            <div className="flex flex-col gap-1">
+              <label htmlFor="city-name" className="text-[13px] text-ink-soft">
+                New city
+              </label>
+              <input id="city-name" name="name" required minLength={2} className={inputClass} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="city-state" className="text-[13px] text-ink-soft">
+                State
+              </label>
+              <input id="city-state" name="state" required minLength={2} className={inputClass} />
+            </div>
+            <Button type="submit" size="sm" variant="secondary">
+              Add city
+            </Button>
+          </form>
+        </div>
+      </section>
 
       <section className="flex flex-col gap-3">
         <h3 className="text-lg">Localities</h3>
@@ -130,7 +158,7 @@ export default async function TaxonomyPage({ searchParams }: PageProps<"/admin/t
         <h3 className="text-lg">Property types</h3>
         <ul className="divide-y divide-line rounded-md border border-line bg-surface">
           {propertyTypes.map((type) => (
-            <li key={type.id} className="p-3">
+            <li key={type.id} className="flex flex-wrap items-end gap-2 p-3">
               <form action={updatePropertyTypeAction} className="flex flex-wrap items-end gap-2">
                 <input type="hidden" name="id" value={type.id} />
                 <div className="flex flex-col gap-1">
@@ -141,6 +169,30 @@ export default async function TaxonomyPage({ searchParams }: PageProps<"/admin/t
                 </div>
                 <Button type="submit" size="sm" variant="secondary">
                   Rename
+                </Button>
+              </form>
+
+              <form action={movePropertyTypeAction} className="flex items-end gap-2">
+                <input type="hidden" name="id" value={type.id} />
+                <Button
+                  type="submit"
+                  size="sm"
+                  variant="secondary"
+                  name="direction"
+                  value="up"
+                  aria-label={`Move ${type.name} up`}
+                >
+                  Up
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  variant="secondary"
+                  name="direction"
+                  value="down"
+                  aria-label={`Move ${type.name} down`}
+                >
+                  Down
                 </Button>
               </form>
             </li>

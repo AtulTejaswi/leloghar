@@ -299,6 +299,13 @@ model Listing {
   @@index([status, publishedAt])
   @@index([cityId, localityId])
   @@index([transactionType, propertyTypeId])
+  // Phase 4: the public list, locality and price-sort queries. The leading
+  // status/type/city columns are always equality filters, so PostgreSQL can
+  // use the rest of the index for the sort and the LIMIT stops the scan early.
+  @@index([status, transactionType, cityId, publishedAt])
+  @@index([status, transactionType, cityId, localityId, publishedAt])
+  @@index([status, transactionType, cityId, price])
+  @@index([status, transactionType, areaUnit, areaValue])
 }
 
 // ---------------------------------------------------------------------------

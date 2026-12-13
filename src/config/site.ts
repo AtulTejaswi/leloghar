@@ -9,4 +9,9 @@ export const site = {
   city: "Pune",
   currency: "INR",
   supportEmail: "support@leloghar.example",
+  /** Published contact for complaints. A named person must replace this before launch. */
+  grievanceEmail: "grievance@leloghar.example",
+  grievanceOfficer: "Grievance Officer",
+  /** Shown on the policy pages. Change it when the text changes. */
+  legalUpdated: "13 December 2026",
 } as const;

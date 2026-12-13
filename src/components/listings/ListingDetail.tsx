@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Amenity, City, Listing, ListingPhoto, Locality, PropertyType } from "@prisma/client";
 import { formatDate, formatRupees } from "@/lib/format";
 import { Badge } from "@/components/ui";
@@ -26,7 +27,17 @@ export type ListingDetailData = Listing & {
  * The one view used by the owner's preview and (from Phase 4) the public page.
  * Empty values are hidden, never shown as 0 or "No" (SRCH-08).
  */
-export function ListingDetail({ listing }: { listing: ListingDetailData }) {
+export function ListingDetail({
+  listing,
+  photoIndex = 0,
+  photoHref,
+}: {
+  listing: ListingDetailData;
+  /** Which photo is large. The owner preview always uses the first. */
+  photoIndex?: number;
+  /** When given, the small photos become links to another photo. */
+  photoHref?: (index: number) => string;
+}) {
   const price = listing.price
     ? `${formatRupees(listing.price)}${
         listing.pricePeriod ? ` ${pricePeriodLabel[listing.pricePeriod]}` : ""
@@ -86,8 +97,12 @@ export function ListingDetail({ listing }: { listing: ListingDetailData }) {
   ];
 
   const visibleFacts = facts.filter((fact) => fact.value !== null && fact.value !== "");
-  const cover = listing.photos[0];
-  const gallery = listing.photos.slice(1, 5);
+  const safeIndex = Math.min(Math.max(photoIndex, 0), Math.max(listing.photos.length - 1, 0));
+  const cover = listing.photos[safeIndex];
+  const gallery = listing.photos
+    .map((photo, index) => ({ photo, index }))
+    .filter((item) => item.index !== safeIndex)
+    .slice(0, 4);
 
   const posterLabel = listing.owner?.role === "AGENT" ? "Agent" : "Owner";
 
@@ -115,17 +130,31 @@ export function ListingDetail({ listing }: { listing: ListingDetailData }) {
           />
           {gallery.length > 0 ? (
             <ul className="grid grid-cols-2 gap-2">
-              {gallery.map((photo) => (
+              {gallery.map(({ photo, index }) => (
                 <li key={photo.id}>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- our own image service */}
-                  <img
-                    src={photoUrl(photo.storageKey, "thumb")}
-                    alt=""
-                    width={photo.width}
-                    height={photo.height}
-                    className="aspect-[4/3] w-full rounded-sm border border-line object-cover"
-                    loading="lazy"
-                  />
+                  {photoHref ? (
+                    <Link href={photoHref(index)} aria-label={`Show photo ${index + 1} of ${listing.photos.length}`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- our own image service */}
+                      <img
+                        src={photoUrl(photo.storageKey, "thumb")}
+                        alt=""
+                        width={photo.width}
+                        height={photo.height}
+                        className="aspect-[4/3] w-full rounded-sm border border-line object-cover hover:border-brand"
+                        loading="lazy"
+                      />
+                    </Link>
+                  ) : (
+                    /* eslint-disable-next-line @next/next/no-img-element -- our own image service */
+                    <img
+                      src={photoUrl(photo.storageKey, "thumb")}
+                      alt=""
+                      width={photo.width}
+                      height={photo.height}
+                      className="aspect-[4/3] w-full rounded-sm border border-line object-cover"
+                      loading="lazy"
+                    />
+                  )}
                 </li>
               ))}
             </ul>

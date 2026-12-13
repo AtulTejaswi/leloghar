@@ -126,6 +126,17 @@ export function SignupForm() {
         name="acceptTerms"
         error={state.fieldErrors?.acceptTerms}
       />
+      <p className="-mt-1 text-[13px] text-ink-soft">
+        Read the{" "}
+        <Link href="/terms" className="text-brand hover:underline" target="_blank">
+          terms of use
+        </Link>{" "}
+        and the{" "}
+        <Link href="/privacy" className="text-brand hover:underline" target="_blank">
+          privacy notice
+        </Link>
+        .
+      </p>
 
       {state.error ? (
         <p role="alert" className="rounded-sm border border-danger bg-[#fdeceb] px-3 py-2 text-sm text-danger">
