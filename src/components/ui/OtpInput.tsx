@@ -27,35 +27,38 @@ export function OtpInput({ name, label, length = 6, hint, error, defaultValue = 
     boxes.current[Math.max(0, Math.min(length - 1, index))]?.focus();
   }
 
+  /** Writes digits from `start`, then moves focus past the last one written. */
   function place(start: number, raw: string) {
-    const incoming = raw.replace(/\D/g, "").slice(0, length);
+    const incoming = raw.replace(/\D/g, "").slice(0, length - start);
     if (!incoming) return;
-    setDigits((current) => {
-      const next = [...current];
-      for (let offset = 0; offset < incoming.length && start + offset < length; offset += 1) {
-        next[start + offset] = incoming[offset];
-      }
-      focusBox(start + incoming.length);
-      return next;
-    });
+    const next = [...digits];
+    for (let offset = 0; offset < incoming.length; offset += 1) {
+      next[start + offset] = incoming[offset];
+    }
+    setDigits(next);
+    focusBox(start + incoming.length);
+  }
+
+  function clear(index: number) {
+    const next = [...digits];
+    next[index] = "";
+    setDigits(next);
   }
 
   function onPaste(event: ClipboardEvent<HTMLInputElement>) {
-    const pasted = event.clipboardData.getData("text");
-    if (!/\d/.test(pasted)) return;
+    if (!/\d/.test(event.clipboardData.getData("text"))) return;
     event.preventDefault();
     // A pasted code always fills from the first box.
-    place(0, pasted);
+    place(0, event.clipboardData.getData("text"));
   }
 
   function onKeyDown(index: number, event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Backspace") {
+      event.preventDefault();
       if (digits[index]) {
-        event.preventDefault();
-        setDigits((current) => current.map((digit, at) => (at === index ? "" : digit)));
+        clear(index);
       } else if (index > 0) {
-        event.preventDefault();
-        setDigits((current) => current.map((digit, at) => (at === index - 1 ? "" : digit)));
+        clear(index - 1);
         focusBox(index - 1);
       }
     } else if (event.key === "ArrowLeft") {
@@ -80,7 +83,6 @@ export function OtpInput({ name, label, length = 6, hint, error, defaultValue = 
             }}
             type="text"
             inputMode="numeric"
-            pattern="[0-9]*"
             maxLength={1}
             value={digit}
             aria-label={`Digit ${index + 1} of ${length}`}
@@ -89,11 +91,8 @@ export function OtpInput({ name, label, length = 6, hint, error, defaultValue = 
             autoComplete={index === 0 ? "one-time-code" : "off"}
             onChange={(event) => {
               const raw = event.target.value.replace(/\D/g, "");
-              if (!raw) {
-                setDigits((current) => current.map((value, at) => (at === index ? "" : value)));
-                return;
-              }
-              place(index, raw);
+              if (!raw) clear(index);
+              else place(index, raw);
             }}
             onKeyDown={(event) => onKeyDown(index, event)}
             onPaste={onPaste}

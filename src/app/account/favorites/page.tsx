@@ -3,7 +3,6 @@ import { requireUser } from "@/server/auth/require";
 import { db } from "@/server/db";
 import { ButtonLink, EmptyState, PageHeader } from "@/components/ui";
 import { ListingCard } from "@/components/listings/ListingCard";
-import { FavoritesList } from "./favorites-list";
 
 export const metadata: Metadata = { title: "Favourites" };
 
@@ -50,17 +49,16 @@ export default async function FavoritesPage() {
           }
         />
       ) : (
-        <FavoritesList
-          items={favorites.map((favorite) => ({
-            id: favorite.listing.id,
-            node: (
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {favorites.map((favorite) => (
+            <li key={favorite.id}>
               <ListingCard
                 listing={{ ...favorite.listing, isFavorited: true }}
                 href={`/property/${favorite.listing.id}`}
               />
-            ),
-          }))}
-        />
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

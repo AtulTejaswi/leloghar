@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Icon, useToast } from "@/components/ui";
-import { useFavoriteList } from "./favorites-context";
 
 type ToggleResult = {
   success?: boolean;
@@ -14,8 +13,7 @@ type ToggleResult = {
 
 /**
  * Save a home (USER-01). The API reads the user from the session cookie.
- * Inside a list that provides FavoriteListProvider it hides the removed card
- * and offers Undo in the toast.
+ * Removing a home offers Undo in the toast.
  */
 export function FavoriteButton({
   listingId,
@@ -29,7 +27,6 @@ export function FavoriteButton({
   const { show } = useToast();
   const router = useRouter();
   const pathname = usePathname();
-  const list = useFavoriteList();
 
   async function sendToggle(): Promise<ToggleResult | null> {
     try {
@@ -58,7 +55,6 @@ export function FavoriteButton({
         return;
       }
       setSaved(true);
-      list?.onChange(listingId, true);
       router.refresh();
       show("Added back to saved homes.", "success");
     } finally {
@@ -92,13 +88,10 @@ export function FavoriteButton({
       }
       const favorited = Boolean(result.favorited);
       setSaved(favorited);
-      list?.onChange(listingId, favorited);
       if (favorited) {
         show("Saved to your home.", "success");
-      } else if (list) {
-        show("Removed from saved homes.", "info", { label: "Undo", onClick: () => void undo() });
       } else {
-        show("Removed from saved homes.", "info");
+        show("Removed from saved homes.", "info", { label: "Undo", onClick: () => void undo() });
       }
       router.refresh();
     } finally {

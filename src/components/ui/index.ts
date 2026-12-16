@@ -1,6 +1,6 @@
 export { Button, ButtonLink, IconButton } from "./Button";
 export { Input } from "./Input";
-export { PasswordInput, passwordStrength } from "./PasswordInput";
+export { PasswordInput } from "./PasswordInput";
 export { OtpInput } from "./OtpInput";
 export { Textarea } from "./Textarea";
 export { Select } from "./Select";
