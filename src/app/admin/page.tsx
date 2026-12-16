@@ -24,7 +24,7 @@ export default async function AdminHomePage({ searchParams }: PageProps<"/admin"
   return (
     <div className="flex flex-col gap-5">
       {params.ok ? (
-        <p role="status" className="rounded-sm border border-brand/30 bg-brand-soft px-3 py-2 text-sm text-brand-dark">
+        <p role="status" className="rounded-sm border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">
           Done. The action is in the audit log.
         </p>
       ) : null}

@@ -30,7 +30,7 @@ export default async function PreviewListingPage({ params }: PageProps<"/dashboa
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-sm border border-warn/30 bg-[#fdf6e6] px-3 py-2 text-sm text-warn">
+      <div className="rounded-sm border border-warn-border bg-warn-soft px-3 py-2 text-sm text-warn">
         Preview. Only you can open this page, and the listing is {statusLabel[listing.status].toLowerCase()}.{" "}
         <Link href={`/dashboard/listings/${listing.id}/edit`} className="font-medium underline">
           Back to the form
@@ -38,7 +38,7 @@ export default async function PreviewListingPage({ params }: PageProps<"/dashboa
       </div>
 
       {needsAction ? (
-        <div className="rounded-sm border border-danger/40 bg-[#fdeceb] px-3 py-2 text-sm text-ink">
+        <div className="rounded-sm border border-danger-border bg-danger-soft px-3 py-2 text-sm text-ink">
           <p className="font-medium text-danger">
             {listing.status === "REJECTED" ? "This listing was not accepted." : "The review team asked for a change."}
           </p>

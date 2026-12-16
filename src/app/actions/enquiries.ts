@@ -1,18 +1,26 @@
 "use server";
 
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/server/db";
 import { requireUserOrNull } from "@/server/auth/require";
 import { consumeRateLimit } from "@/server/auth/rate-limit";
+import { fieldErrors } from "@/server/auth/validation";
 
 /**
  * Send an enquiry about a published listing (LEAD-01, LEAD-02, LEAD-05).
  *
- * The form posts here directly. The seeker comes from the session, never from
- * the form. The provider is the listing owner, read from the database.
+ * Called from the client enquiry form with useActionState. The seeker comes
+ * from the session, never from the form. The provider is the listing owner,
+ * read from the database.
  */
+
+export type EnquiryState = {
+  ok?: boolean;
+  error?: string;
+  fieldErrors?: Record<string, string>;
+  /** Kept after an error so the seeker does not retype the message. */
+  values?: { name?: string; phone?: string; message?: string };
+};
 
 const enquirySchema = z.object({
   listingId: z.string().min(1).max(40),
@@ -30,46 +38,36 @@ function text(formData: FormData, name: string): string | null {
   return typeof value === "string" ? value : null;
 }
 
-async function clientIp(): Promise<string> {
-  const h = await headers();
-  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "127.0.0.1";
-}
-
-function backTo(listingId: string, message: { ok: boolean; text: string }): never {
-  const suffix = message.ok ? "sent=1" : `err=${encodeURIComponent(message.text)}`;
-  redirect(`/property/${encodeURIComponent(listingId)}?${suffix}`);
-}
-
-export async function createEnquiryAction(formData: FormData): Promise<void> {
+export async function createEnquiryAction(_prev: EnquiryState, formData: FormData): Promise<EnquiryState> {
   const listingId = text(formData, "listingId")?.slice(0, 40) ?? "";
-
-  const user = await requireUserOrNull();
-  if (!user) backTo(listingId || "unknown", { ok: false, text: "Log in to send an enquiry." });
-
-  const parsed = enquirySchema.safeParse({
-    listingId,
+  const values = {
     name: text(formData, "name") ?? "",
     phone: text(formData, "phone") ?? "",
     message: text(formData, "message") ?? "",
+  };
+
+  const user = await requireUserOrNull();
+  if (!user) return { error: "Log in to send an enquiry.", values };
+
+  const parsed = enquirySchema.safeParse({
+    listingId,
+    ...values,
     consent: formData.get("consent") === "on",
   });
   if (!parsed.success) {
-    backTo(listingId || "unknown", { ok: false, text: parsed.error.issues[0]?.message ?? "Check the form." });
+    return { fieldErrors: fieldErrors(parsed.error), values };
   }
 
   const listing = await db.listing.findFirst({
     where: { id: parsed.data.listingId, status: "PUBLISHED" },
-    select: { id: true, ownerId: true },
+    select: { id: true, ownerId: true, owner: { select: { name: true, email: true, notifyEmail: true } } },
   });
-  if (!listing) backTo(parsed.data.listingId, { ok: false, text: "This listing is not public." });
-  if (listing.ownerId === user.id) {
-    backTo(listing.id, { ok: false, text: "This is your own listing." });
-  }
+  if (!listing) return { error: "This listing is not public.", values };
+  if (listing.ownerId === user.id) return { error: "This is your own listing.", values };
 
-  const ip = await clientIp();
   const limit = await consumeRateLimit(`enquiry:${user.id}`, 5, 24 * 60 * 60 * 1000);
   if (!limit.allowed) {
-    backTo(listing.id, { ok: false, text: "You have sent several enquiries today. Try again tomorrow." });
+    return { error: "You have sent several enquiries today. Try again tomorrow.", values };
   }
 
   const recent = await db.enquiry.findFirst({
@@ -81,7 +79,7 @@ export async function createEnquiryAction(formData: FormData): Promise<void> {
     select: { id: true },
   });
   if (recent) {
-    backTo(listing.id, { ok: false, text: "You already sent an enquiry for this home in the last 7 days." });
+    return { error: "You already sent an enquiry for this home in the last 7 days.", values };
   }
 
   await db.enquiry.create({
@@ -97,8 +95,5 @@ export async function createEnquiryAction(formData: FormData): Promise<void> {
     },
   });
 
-  // The email to the provider arrives with app notifications; it is logged for now.
-  console.info(`[enquiry] listing=${listing.id} provider=${listing.ownerId} from=${ip}`);
-
-  backTo(listing.id, { ok: true, text: "" });
+  return { ok: true };
 }

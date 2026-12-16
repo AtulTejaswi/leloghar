@@ -45,7 +45,7 @@ export function LoginForm({ next }: { next?: string }) {
       />
 
       {state.error ? (
-        <p role="alert" className="rounded-[var(--radius-sm)] border border-danger/40 bg-[#fbe9e7] px-3 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-[var(--radius-sm)] border border-danger-border bg-[#fbe9e7] px-3 py-2 text-sm text-danger">
           {state.error}
         </p>
       ) : null}

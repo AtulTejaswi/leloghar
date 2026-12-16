@@ -4,8 +4,7 @@ import { useActionState, useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ListingStatus } from "@prisma/client";
-import { Check, Eye } from "lucide-react";
-import { Badge, Button, Checkbox, Input, Select } from "@/components/ui";
+import { Badge, Button, Checkbox, Icon, Input, Select } from "@/components/ui";
 import { PhotoUploader, type UploadedPhoto } from "@/components/listings/PhotoUploader";
 import { saveListingAction, submitListingAction, type ListingFormState } from "@/app/actions/listings";
 import { statusLabel, statusTone } from "@/server/listings/labels";
@@ -213,7 +212,7 @@ export function ListingForm({
             href={`/dashboard/listings/${listing.id}/preview`}
             className="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline"
           >
-            <Eye className="size-4" aria-hidden strokeWidth={1.75} />
+            <Icon name="eye" size={16} />
             Preview as a visitor
           </Link>
         </div>
@@ -244,7 +243,7 @@ export function ListingForm({
                             : "border-line text-ink-faint"
                       }`}
                     >
-                      {done ? <Check className="size-3.5" aria-hidden strokeWidth={2.5} /> : index + 1}
+                      {done ? <Icon name="check" size={16} /> : index + 1}
                     </span>
                     <span className="truncate">{label}</span>
                   </button>
@@ -259,7 +258,7 @@ export function ListingForm({
         {save.error ? (
           <p
             role="alert"
-            className="rounded-[var(--radius-sm)] border border-danger/40 bg-[#fdeceb] px-3 py-2.5 text-sm text-danger"
+            className="rounded-[var(--radius-sm)] border border-danger-border bg-danger-soft px-3 py-2.5 text-sm text-danger"
           >
             {save.error}
           </p>
@@ -516,7 +515,7 @@ export function ListingForm({
                     Nothing is missing. A person checks every listing within 24 hours.
                   </p>
                 ) : (
-                  <div className="rounded-[var(--radius-sm)] border border-warn/30 bg-[#fdf6e6] px-3 py-2.5 text-sm text-warn">
+                  <div className="rounded-[var(--radius-sm)] border border-warn-border bg-warn-soft px-3 py-2.5 text-sm text-warn">
                     <p className="font-medium">Before you submit, fix these:</p>
                     <ul className="mt-1 list-disc pl-5">
                       {problems.map((problem) => (
@@ -540,7 +539,7 @@ export function ListingForm({
                 ) : null}
 
                 {submitState.error ? (
-                  <p role="alert" className="rounded-[var(--radius-sm)] border border-danger/40 bg-[#fdeceb] px-3 py-2.5 text-sm text-danger">
+                  <p role="alert" className="rounded-[var(--radius-sm)] border border-danger-border bg-danger-soft px-3 py-2.5 text-sm text-danger">
                     {submitState.error}
                   </p>
                 ) : null}

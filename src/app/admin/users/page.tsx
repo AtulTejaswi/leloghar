@@ -18,12 +18,12 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
       <h2 className="text-xl">Users</h2>
 
       {params.ok ? (
-        <p role="status" className="rounded-sm border border-brand/30 bg-brand-soft px-3 py-2 text-sm text-brand-dark">
+        <p role="status" className="rounded-sm border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">
           Saved. The audit log has the entry.
         </p>
       ) : null}
       {typeof params.err === "string" ? (
-        <p role="alert" className="rounded-sm border border-danger bg-[#fdeceb] px-3 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-sm border border-danger bg-danger-soft px-3 py-2 text-sm text-danger">
           {params.err}
         </p>
       ) : null}

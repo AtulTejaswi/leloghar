@@ -23,7 +23,7 @@ export function VerifyForm() {
       />
 
       {state.error ? (
-        <p role="alert" className="rounded-sm border border-danger bg-[#fdeceb] px-3 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-sm border border-danger bg-danger-soft px-3 py-2 text-sm text-danger">
           {state.error}
         </p>
       ) : null}

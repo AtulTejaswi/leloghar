@@ -3,48 +3,100 @@
 /*
  * Leloghar design tokens: warm paper, deep teal, marigold.
  *
- * The old SRS 6.2 rules (single colour, borders only, no hero) are replaced for
- * the visual layer. Their intent stays: calm, honest, readable, search first.
+ * SRS 6.2 was amended (see docs/design-notes.md): one brand colour and one
+ * accent, a display serif paired with a humanist sans, three radii, two warm
+ * shadows. The intent of the old rules stays: calm, honest, readable, search first.
  * Every existing token name is kept, so older pages restyle without edits.
  */
 @theme {
+  /* Brand */
   --color-brand: #0b4f49;
   --color-brand-dark: #083c38;
   --color-brand-soft: #e6efec;
 
+  /* Surfaces: page, well (filter panels, table headers) and panel */
   --color-page: #fbf6ee;
+  --color-well: #f3ece0;
   --color-surface: #fffdf9;
 
+  /* Ink */
   --color-ink: #1f1b16;
   --color-ink-soft: #5a5148;
   --color-ink-faint: #6e655a;
   --color-ink-deep: #14201e;
 
+  /* Text and lines on the dark footer and brand panels */
+  --color-on-dark: #e8e2d6;
+  --color-on-dark-soft: #c9c2b5;
+  --color-on-dark-faint: #b0a898;
+
+  /* Accent */
   --color-accent: #f2b134;
+  --color-accent-strong: #e6a52a;
   --color-accent-dark: #8a5300;
   --color-accent-soft: #fdf0d5;
+  --color-accent-border: #e3c58b;
 
+  /* Secondary warm tone */
   --color-clay: #a4482a;
   --color-clay-soft: #f6e8e2;
 
+  /* Lines */
   --color-line: #e4dccd;
   --color-line-soft: #efe9dd;
 
-  --color-danger: #b3261e;
-  --color-warn: #8a5300;
-
+  /* Status: each has a text colour, a soft fill and a border */
   --color-success: #1f6b45;
   --color-success-soft: #e5f1e9;
+  --color-success-border: #b9d8c5;
 
+  --color-warn: #8a5300;
+  --color-warn-soft: #fdf6e6;
+  --color-warn-border: #e3c58b;
+
+  --color-danger: #b3261e;
+  --color-danger-soft: #fbe9e7;
+  --color-danger-border: #e6b4b0;
+
+  --color-info: #1c5d8c;
+  --color-info-soft: #e6f0f8;
+  --color-info-border: #b6d0e4;
+
+  /* Shape */
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 22px;
+  --radius-chip: 2px;
 
+  /* Depth: raised surfaces only (menus, dialogs, hero search) */
   --shadow-card: 0 1px 2px rgba(31, 27, 22, 0.04), 0 8px 24px -12px rgba(31, 27, 22, 0.18);
   --shadow-lift: 0 2px 4px rgba(31, 27, 22, 0.05), 0 18px 40px -18px rgba(31, 27, 22, 0.28);
 
-  --spacing-page: 1200px;
+  /* Type scale */
+  --text-display: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem);
+  --text-display--line-height: 1.05;
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.15;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.3;
+  --text-body: 1rem;
+  --text-body--line-height: 1.6;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.5;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.4;
 
+  /* Spacing rhythm: the three vertical gaps used between page sections */
+  --spacing-page: 1200px;
+  --spacing-reading: 680px;
+  --spacing-section-sm: 1.5rem;
+  --spacing-section-md: 2.5rem;
+  --spacing-section-lg: 4rem;
+
+  /* Motion (SRS 6.2: under 150 ms) */
+  --duration-fast: 120ms;
+
+  /* Fonts */
   --font-display: var(--font-instrument), "Iowan Old Style", Georgia, ui-serif, serif;
   --font-sans: var(--font-figtree), var(--font-noto-sans), ui-sans-serif, system-ui, sans-serif;
 }
@@ -90,14 +142,25 @@
     outline-offset: 2px;
   }
 
-  /* Prices, areas and counts line up in a column. */
+  /* Prices, areas, dates and counts line up in a column. */
   .num {
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: tabular-nums lining-nums;
   }
 
   @media (prefers-reduced-motion: no-preference) {
     html {
       scroll-behavior: smooth;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
   }
 }
@@ -129,14 +192,14 @@
     text-underline-offset: 3px;
   }
 
-  /* A soft rise-in used on the home page, never on data tables. */
+  /* A short rise-in used on the home page, never on data tables. */
   .rise {
-    animation: rise 500ms ease-out both;
+    animation: rise var(--duration-fast) ease-out both;
   }
   @keyframes rise {
     from {
       opacity: 0;
-      transform: translateY(10px);
+      transform: translateY(6px);
     }
     to {
       opacity: 1;

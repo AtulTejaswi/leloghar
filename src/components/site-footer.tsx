@@ -1,65 +1,80 @@
 import Link from "next/link";
 import { site } from "@/config/site";
+import { db } from "@/server/db";
 
 const groupTitle = "text-[11px] font-semibold uppercase tracking-[0.14em] text-accent";
-const linkClass = "text-sm text-[#e8e2d6] transition-colors hover:text-white";
+const linkClass = "inline-flex min-h-8 items-center text-sm text-on-dark transition-colors hover:text-white";
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const localities = await db.locality.findMany({
+    where: { isActive: true, city: { name: site.city } },
+    orderBy: { name: "asc" },
+    select: { slug: true, name: true },
+    take: 6,
+  });
+
   return (
-    <footer className="mt-16 bg-[var(--color-ink-deep)] text-[#e8e2d6]">
+    <footer className="mt-16 bg-ink-deep text-on-dark">
       <div className="mx-auto grid w-full max-w-[1200px] gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="flex flex-col gap-3">
-          <p className="font-display text-3xl leading-none text-[#fbf6ee]">{site.name}</p>
-          <p className="max-w-xs text-sm text-[#c9c2b5]">
+          <p className="font-display text-3xl leading-none text-page">{site.name}</p>
+          <p className="max-w-xs text-sm text-on-dark-soft">
             Property in {site.city}. Listings are posted by owners and agents.
           </p>
           <a href={`mailto:${site.supportEmail}`} className="text-sm underline underline-offset-4 hover:text-white">
             {site.supportEmail}
           </a>
+          <p className="text-sm text-on-dark-soft">
+            Grievance officer:{" "}
+            <Link href="/grievance" className="underline underline-offset-4 hover:text-white">
+              grievance page
+            </Link>
+          </p>
         </div>
 
-        <nav aria-label="Explore" className="flex flex-col gap-2">
-          <p className={groupTitle}>Explore</p>
-          <Link href="/search?type=buy" className={linkClass}>
-            Buy homes
-          </Link>
-          <Link href="/search?type=rent" className={linkClass}>
-            Rent homes
-          </Link>
+        <nav aria-label="Search by locality" className="flex flex-col gap-2">
+          <p className={groupTitle}>Search by locality</p>
+          {localities.map((locality) => (
+            <Link key={locality.slug} href={`/search?type=buy&locality=${locality.slug}`} className={linkClass}>
+              Homes in {locality.name}
+            </Link>
+          ))}
+        </nav>
+
+        <nav aria-label="For owners" className="flex flex-col gap-2">
+          <p className={groupTitle}>For owners</p>
           <Link href="/post" className={linkClass}>
             Post a property
           </Link>
-        </nav>
-
-        <nav aria-label="Policies" className="flex flex-col gap-2">
-          <p className={groupTitle}>Policies</p>
-          <Link href="/privacy" className={linkClass}>
-            Privacy notice
-          </Link>
-          <Link href="/terms" className={linkClass}>
-            Terms of use
+          <Link href="/dashboard/listings" className={linkClass}>
+            My listings
           </Link>
           <Link href="/listing-policy" className={linkClass}>
             Listing policy
           </Link>
         </nav>
 
-        <nav aria-label="Help" className="flex flex-col gap-2">
-          <p className={groupTitle}>Help</p>
+        <nav aria-label="Help and legal" className="flex flex-col gap-2">
+          <p className={groupTitle}>Help and legal</p>
           <Link href="/grievance" className={linkClass}>
             Grievance
           </Link>
-          <Link href="/design" className={linkClass}>
-            Design system
+          <Link href="/privacy" className={linkClass}>
+            Privacy notice
           </Link>
-          <a href={`mailto:${site.supportEmail}`} className={linkClass}>
-            Contact
-          </a>
+          <Link href="/terms" className={linkClass}>
+            Terms of use
+          </Link>
+          {process.env.NODE_ENV !== "production" ? (
+            <Link href="/design" className={linkClass}>
+              Design system
+            </Link>
+          ) : null}
         </nav>
       </div>
 
       <div className="border-t border-white/10">
-        <div className="mx-auto w-full max-w-[1200px] px-4 py-4 text-[13px] text-[#b7b0a3] sm:px-6">
+        <div className="mx-auto w-full max-w-[1200px] px-4 py-4 text-[13px] text-on-dark-faint sm:px-6">
           We list properties. We do not check title documents, and a listing is not a guarantee.
         </div>
       </div>

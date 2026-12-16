@@ -40,7 +40,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             <Link key={item.href} href={item.href} className={link}>
               {item.label}
               {item.count ? (
-                <span className="ml-1.5 rounded-full bg-accent px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-ink-deep)]">
+                <span className="ml-1.5 rounded-full bg-accent px-1.5 py-0.5 text-[11px] font-medium text-ink-deep">
                   {item.count}
                 </span>
               ) : null}

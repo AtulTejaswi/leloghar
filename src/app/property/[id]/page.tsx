@@ -2,16 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { Phone, ShieldCheck } from "lucide-react";
 import { site } from "@/config/site";
 import { getPublicListing } from "@/server/listings/queries";
 import { areaTypeLabel, areaUnitLabel, pricePeriodLabel, reportReasonLabel } from "@/server/listings/labels";
 import { ListingDetail } from "@/components/listings/ListingDetail";
 import { ListingCard } from "@/components/listings/ListingCard";
 import { ShareButton } from "@/components/listings/ShareButton";
-import { Badge, Checkbox } from "@/components/ui";
+import { Badge, Icon } from "@/components/ui";
 import { reportListingAction } from "@/app/actions/reports";
-import { createEnquiryAction } from "@/app/actions/enquiries";
+import { EnquiryForm } from "@/components/listings/EnquiryForm";
 import { searchListings } from "@/server/listings/search";
 import { getCurrentUser } from "@/server/auth/session";
 import { formatDate, formatRupees } from "@/lib/format";
@@ -47,7 +46,6 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
     Number.isInteger(requested) && requested >= 0 && requested < listing.photos.length ? requested : 0;
 
   const reported = query.reported === "1";
-  const sent = query.sent === "1";
   const error = typeof query.err === "string" ? query.err : null;
 
   const h = await headers();
@@ -110,12 +108,12 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
             <p className="mt-1 text-sm text-ink-soft">Tell the review team. Reports go to a person, not a bot.</p>
 
             {reported ? (
-              <p role="status" className="mt-3 rounded-sm border border-brand/30 bg-brand-soft px-3 py-2 text-sm text-brand-dark">
+              <p role="status" className="mt-3 rounded-sm border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">
                 Thank you. The review team will look at this listing.
               </p>
             ) : null}
             {error ? (
-              <p role="alert" className="mt-3 rounded-sm border border-danger/40 bg-[#fdeceb] px-3 py-2 text-sm text-danger">
+              <p role="alert" className="mt-3 rounded-sm border border-danger-border bg-danger-soft px-3 py-2 text-sm text-danger">
                 {error}
               </p>
             ) : null}
@@ -185,73 +183,14 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
             </p>
 
             <p className="mt-3 flex items-start gap-2 rounded-sm bg-brand-soft px-3 py-2 text-[13px] text-brand-dark">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden strokeWidth={1.75} />
+              <Icon name="shield" size={16} className="mt-0.5" />
               Every new listing is checked by a person before it goes live.
             </p>
 
             <h2 className="mt-4 text-base">Send an enquiry</h2>
 
-            {sent ? (
-              <p role="status" className="mt-2 rounded-sm border border-brand/30 bg-brand-soft px-3 py-2 text-sm text-brand-dark">
-                Enquiry sent. The owner can now call you.
-              </p>
-            ) : null}
-
             {user ? (
-              <form action={createEnquiryAction} className="mt-2 flex flex-col gap-3">
-                <input type="hidden" name="listingId" value={listing.id} />
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="enquiry-name" className="text-[13px] font-medium text-ink">
-                    Your name
-                  </label>
-                  <input
-                    id="enquiry-name"
-                    name="name"
-                    required
-                    minLength={2}
-                    defaultValue={user.name}
-                    className="h-11 rounded-[var(--radius-sm)] border border-line bg-surface px-3 text-[15px]"
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="enquiry-phone" className="text-[13px] font-medium text-ink">
-                    Phone
-                  </label>
-                  <input
-                    id="enquiry-phone"
-                    name="phone"
-                    type="tel"
-                    inputMode="numeric"
-                    required
-                    defaultValue={user.phone ?? ""}
-                    placeholder="98765 43210"
-                    className="h-11 rounded-[var(--radius-sm)] border border-line bg-surface px-3 text-[15px]"
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="enquiry-message" className="text-[13px] font-medium text-ink">
-                    Message
-                  </label>
-                  <textarea
-                    id="enquiry-message"
-                    name="message"
-                    rows={3}
-                    required
-                    minLength={10}
-                    maxLength={1000}
-                    className="rounded-[var(--radius-sm)] border border-line bg-surface px-3 py-2 text-[15px]"
-                    placeholder="I would like to see this flat this week."
-                  />
-                </div>
-                <Checkbox name="consent" label="The owner may call me about this home." required />
-                <button
-                  type="submit"
-                  className="h-11 rounded-[var(--radius-sm)] border border-brand bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark"
-                >
-                  Send enquiry
-                </button>
-                <p className="text-[12px] text-ink-soft">Five enquiries a day per account. Your number is shown only to this owner.</p>
-              </form>
+              <EnquiryForm listingId={listing.id} defaultName={user.name} defaultPhone={user.phone ?? ""} />
             ) : (
               <div className="mt-2">
                 <p className="text-sm text-ink-soft">Log in to write to the owner. We do not show phone numbers to guests.</p>
@@ -266,7 +205,7 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
           </section>
 
           <p className="flex items-center gap-2 px-1 text-[13px] text-ink-soft">
-            <Phone className="size-4" aria-hidden strokeWidth={1.75} />
+            <Icon name="phone" size={16} />
             We never show a phone number on a public page.
           </p>
         </aside>

@@ -1,0 +1,101 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Bath,
+  BedDouble,
+  Building2,
+  CalendarClock,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Clock3,
+  Compass,
+  Eye,
+  Heart,
+  House,
+  ImagePlus,
+  Inbox,
+  Layers,
+  ListChecks,
+  Maximize,
+  Pencil,
+  Phone,
+  Plus,
+  Search,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sofa,
+  Star,
+  Trash2,
+  X,
+} from "lucide-react";
+
+/**
+ * One wrapper around lucide-react (SRS 6.2, plan Phase 1).
+ * Pages import icons from here only: 16 or 20 px, stroke 1.75, outline style.
+ */
+const icons = {
+  "arrow-left": ArrowLeft,
+  "arrow-right": ArrowRight,
+  "arrow-up-right": ArrowUpRight,
+  bath: Bath,
+  bed: BedDouble,
+  building: Building2,
+  calendar: CalendarClock,
+  check: Check,
+  "check-circle": CheckCircle2,
+  "chevron-down": ChevronDown,
+  clock: Clock3,
+  compass: Compass,
+  eye: Eye,
+  heart: Heart,
+  house: House,
+  "image-plus": ImagePlus,
+  inbox: Inbox,
+  layers: Layers,
+  "list-checks": ListChecks,
+  maximize: Maximize,
+  pencil: Pencil,
+  phone: Phone,
+  plus: Plus,
+  search: Search,
+  shield: ShieldCheck,
+  sliders: SlidersHorizontal,
+  sofa: Sofa,
+  star: Star,
+  trash: Trash2,
+  close: X,
+} satisfies Record<string, LucideIcon>;
+
+export type IconName = keyof typeof icons;
+
+export function Icon({
+  name,
+  size = 20,
+  className = "",
+  label,
+  filled = false,
+}: {
+  name: IconName;
+  size?: 16 | 20;
+  className?: string;
+  /** When set, the icon is announced with this label. Otherwise it is hidden from readers. */
+  label?: string;
+  /** Solid fill for the saved-heart state only. */
+  filled?: boolean;
+}) {
+  const Glyph = icons[name];
+  return (
+    <Glyph
+      size={size}
+      strokeWidth={1.75}
+      className={`shrink-0 ${className}`}
+      aria-hidden={label ? undefined : true}
+      role={label ? "img" : undefined}
+      aria-label={label}
+      fill={filled ? "currentColor" : "none"}
+    />
+  );
+}

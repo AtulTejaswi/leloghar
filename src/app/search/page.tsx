@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SlidersHorizontal } from "lucide-react";
 import { site } from "@/config/site";
-import { EmptyState, Pagination } from "@/components/ui";
+import { EmptyState, Icon, Pagination } from "@/components/ui";
 import { ListingCard } from "@/components/listings/ListingCard";
 import { furnishingLabel } from "@/server/listings/labels";
 import { getCurrentUser } from "@/server/auth/session";
@@ -393,7 +392,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           <details className="rounded-[var(--radius-md)] border border-line bg-surface p-3 lg:hidden">
             <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium">
               <span className="inline-flex items-center gap-2">
-                <SlidersHorizontal className="size-4" aria-hidden strokeWidth={1.75} />
+                <Icon name="sliders" size={16} />
                 Filters
               </span>
               <span className="text-[12px] text-ink-soft">{hasFilters(query) ? "Filters active" : "Show"}</span>

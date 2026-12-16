@@ -11,7 +11,7 @@ import { requireUserOrNull } from "@/server/auth/require";
  */
 export async function toggleFavorite(listingId: string) {
   const user = await requireUserOrNull();
-  if (!user) return { success: false, error: "Log in to save a home." };
+  if (!user) return { success: false, error: "Log in to save a home.", loginRequired: true };
 
   if (typeof listingId !== "string" || listingId.length === 0 || listingId.length > 40) {
     return { success: false, error: "Unknown listing." };

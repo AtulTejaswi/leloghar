@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckCircle2, Eye, Pencil, Plus } from "lucide-react";
 import { requireUser } from "@/server/auth/require";
 import { listOwnerListings } from "@/server/listings/queries";
 import { areaTypeLabel, areaUnitLabel, bhkLabel, statusLabel, statusTone } from "@/server/listings/labels";
 import { formatDate, formatRupees } from "@/lib/format";
-import { Badge, Button, EmptyState } from "@/components/ui";
+import { Badge, Button, EmptyState, Icon } from "@/components/ui";
 import { PhotoPlaceholder } from "@/components/listings/PhotoPlaceholder";
 import { deleteListingAction, listingStatusAction } from "@/app/actions/listings";
 import { photoUrl } from "@/server/storage/images";
@@ -36,7 +35,7 @@ export default async function MyListingsPage({ searchParams }: PageProps<"/dashb
         </div>
         <Link href="/dashboard/listings/new">
           <Button size="sm">
-            <Plus className="size-4" aria-hidden strokeWidth={2} />
+            <Icon name="plus" size={16} />
             Post a property
           </Button>
         </Link>
@@ -47,7 +46,7 @@ export default async function MyListingsPage({ searchParams }: PageProps<"/dashb
           role="status"
           className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-brand/25 bg-brand-soft px-3 py-2.5 text-sm text-brand-dark"
         >
-          <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden strokeWidth={1.75} />
+          <Icon name="check-circle" size={16} className="mt-0.5" />
           Listing sent for review. You get an email when a decision is made.
         </p>
       ) : null}
@@ -125,11 +124,11 @@ export default async function MyListingsPage({ searchParams }: PageProps<"/dashb
 
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <Link href={`/dashboard/listings/${listing.id}/edit`} className={actionClass}>
-                        <Pencil className="size-3.5" aria-hidden strokeWidth={1.75} />
+                        <Icon name="pencil" size={16} />
                         Edit
                       </Link>
                       <Link href={`/dashboard/listings/${listing.id}/preview`} className={actionClass}>
-                        <Eye className="size-3.5" aria-hidden strokeWidth={1.75} />
+                        <Icon name="eye" size={16} />
                         Preview
                       </Link>
 

@@ -1,9 +1,12 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { site } from "@/config/site";
 import { getCurrentUser } from "@/server/auth/session";
-import { logoutAction } from "@/app/actions/auth";
-
-const navLink = "rounded-sm px-1 py-1 text-sm text-ink-soft transition-colors hover:text-ink";
+import { db } from "@/server/db";
+import { ButtonLink, Menu } from "@/components/ui";
+import { HeaderNav } from "./header-nav";
+import { HeaderSearch } from "./header-search";
+import { MobileMenu } from "./mobile-menu";
 
 /** An arch, for the wordmark. Simple shapes only, no clip art. */
 function Wordmark() {
@@ -27,100 +30,77 @@ function Wordmark() {
 /** Header shows the logged-in state. Session data comes from the cookie, server-side. */
 export async function SiteHeader() {
   const user = await getCurrentUser();
+  const [savedCount, localities] = await Promise.all([
+    user ? db.favorites.count({ where: { userId: user.id, listing: { status: "PUBLISHED" } } }) : Promise.resolve(0),
+    db.locality.findMany({
+      where: { isActive: true, city: { name: site.city } },
+      orderBy: { name: "asc" },
+      select: { slug: true, name: true },
+      take: 40,
+    }),
+  ]);
 
   return (
     <header className="sticky top-0 z-30 border-b border-line/80 bg-page/95 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-[1200px] items-center gap-3 px-4 py-3 sm:gap-5 sm:px-6">
+      <div className="mx-auto flex w-full max-w-[1200px] items-center gap-3 px-4 py-2.5 sm:gap-5 sm:px-6">
         <Link href="/" aria-label={`${site.name}, home`} className="shrink-0">
           <Wordmark />
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-5 sm:flex">
-          <Link href="/search?type=buy" className={navLink}>
-            Buy
-          </Link>
-          <Link href="/search?type=rent" className={navLink}>
-            Rent
-          </Link>
-        </nav>
+        <Suspense fallback={null}>
+          <HeaderNav />
+        </Suspense>
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          <HeaderSearch localities={localities} />
+
           {user ? (
             <>
               <Link
-                href="/dashboard"
-                className="hidden text-sm font-medium text-ink hover:text-brand sm:inline"
+                href="/post"
+                className="hidden text-sm text-ink-soft transition-colors duration-[var(--duration-fast)] hover:text-ink sm:inline"
               >
-                {user.name}
+                Post a property
               </Link>
-              <form action={logoutAction}>
-                <button
-                  type="submit"
-                  className="h-9 rounded-[var(--radius-sm)] border border-line px-3 text-sm text-ink-soft hover:border-brand hover:text-brand"
-                >
-                  Log out
-                </button>
-              </form>
+              <Link
+                href="/account/favorites"
+                className="hidden min-h-11 items-center gap-1.5 text-sm text-ink-soft transition-colors duration-[var(--duration-fast)] hover:text-ink sm:inline-flex"
+              >
+                Saved
+                {savedCount > 0 ? (
+                  <span className="num rounded-full bg-brand-soft px-2 text-[12px] text-brand-dark">{savedCount}</span>
+                ) : null}
+              </Link>
+              <div className="hidden sm:block">
+                <Menu
+                  label="Your account"
+                  trigger={<span className="max-w-32 truncate">{user.name}</span>}
+                  logout
+                  items={[
+                    { label: "My listings", href: "/dashboard/listings" },
+                    { label: "Enquiries", href: "/dashboard/leads" },
+                    { label: "Profile", href: "/account/profile" },
+                    { label: "Saved homes", href: "/account/favorites" },
+                  ]}
+                />
+              </div>
             </>
           ) : (
             <>
-              <Link href="/login" className="hidden px-1 text-sm text-ink-soft hover:text-ink sm:inline">
+              <Link
+                href="/login"
+                className="hidden min-h-11 items-center px-1 text-sm text-ink-soft transition-colors duration-[var(--duration-fast)] hover:text-ink sm:inline-flex"
+              >
                 Log in
               </Link>
-              <Link
-                href="/signup"
-                className="hidden h-9 items-center rounded-[var(--radius-sm)] border border-brand bg-brand px-3 text-sm font-medium text-white hover:bg-brand-dark sm:inline-flex"
-              >
-                Create account
-              </Link>
+              <ButtonLink href="/post" size="sm" className="hidden sm:inline-flex">
+                Post a property
+              </ButtonLink>
             </>
           )}
-
-          <Link
-            href="/post"
-            className="hidden h-9 items-center rounded-[var(--radius-sm)] border border-accent bg-accent px-3 text-sm font-medium text-[var(--color-ink-deep)] hover:bg-[#e6a52a] sm:inline-flex"
-          >
-            Post a property
-          </Link>
-
-          <details className="relative sm:hidden">
-            <summary
-              aria-label="Open menu"
-              className="flex size-9 cursor-pointer list-none items-center justify-center rounded-[var(--radius-sm)] border border-line text-ink"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
-                <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-              </svg>
-            </summary>
-            <div className="absolute right-0 z-40 mt-2 w-52 rounded-[var(--radius-md)] border border-line bg-surface p-2 shadow-[var(--shadow-lift)]">
-              <nav aria-label="Mobile" className="flex flex-col">
-                <Link href="/search?type=buy" className="rounded-sm px-3 py-2 text-sm hover:bg-brand-soft">
-                  Buy
-                </Link>
-                <Link href="/search?type=rent" className="rounded-sm px-3 py-2 text-sm hover:bg-brand-soft">
-                  Rent
-                </Link>
-                <Link href="/post" className="rounded-sm px-3 py-2 text-sm hover:bg-brand-soft">
-                  Post a property
-                </Link>
-                {user ? (
-                  <Link href="/dashboard" className="rounded-sm px-3 py-2 text-sm hover:bg-brand-soft">
-                    Your dashboard
-                  </Link>
-                ) : (
-                  <>
-                    <Link href="/login" className="rounded-sm px-3 py-2 text-sm hover:bg-brand-soft">
-                      Log in
-                    </Link>
-                    <Link href="/signup" className="rounded-sm px-3 py-2 text-sm hover:bg-brand-soft">
-                      Create account
-                    </Link>
-                  </>
-                )}
-              </nav>
-            </div>
-          </details>
         </div>
+
+        <MobileMenu user={user ? { name: user.name } : null} savedCount={savedCount} />
       </div>
     </header>
   );

@@ -199,10 +199,10 @@ The site should feel like a tool made by people who use property sites, not like
 
 | Token | Rule |
 | --- | --- |
-| Colour | One brand colour (a deep, slightly muted teal or green), warm neutral greys, one red for errors, one amber for warnings. No gradients, no purple-to-blue anything |
-| Type | One sans-serif family with Devanagari support (for example Noto Sans or IBM Plex Sans), two weights, base 16 px, line height 1.5 |
-| Shape | Corner radius 4 px on inputs and buttons, 6 px on cards. No pill-shaped everything |
-| Depth | 1 px borders instead of drop shadows; a shadow only on menus and dialogs |
+| Colour | One brand colour (a deep, slightly muted teal or green) and one warm accent, warm neutral tones, one red for errors, one amber for warnings. No gradients, no purple-to-blue anything |
+| Type | A display serif for headings and prices paired with a humanist sans for text (Instrument Serif + Figtree), with Noto Sans and Noto Sans Devanagari in the fallback stack. Base 16 px |
+| Shape | Corner radius 8 px on inputs and buttons, 14 px on cards, 22 px on large panels. Pills only for avatars and the favourite button |
+| Depth | 1 px borders for most surfaces; subtle warm card shadows are allowed, and one lifted shadow for menus, dialogs and the hero search |
 | Spacing | An 8 px scale; page content max width 1200 px, left-aligned text |
 | Icons | One outline icon set, 20 px, used only where a word would be slower. No emoji as icons |
 | Motion | Under 150 ms, for focus, menus and dialogs only. No scroll animations, no parallax |

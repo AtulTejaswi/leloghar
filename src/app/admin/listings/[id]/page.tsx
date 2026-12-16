@@ -51,12 +51,12 @@ export default async function AdminListingPage({ params, searchParams }: PagePro
       </div>
 
       {error ? (
-        <p role="alert" className="rounded-sm border border-danger bg-[#fdeceb] px-3 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-sm border border-danger bg-danger-soft px-3 py-2 text-sm text-danger">
           {error}
         </p>
       ) : null}
       {ok ? (
-        <p role="status" className="rounded-sm border border-brand/30 bg-brand-soft px-3 py-2 text-sm text-brand-dark">
+        <p role="status" className="rounded-sm border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">
           Saved. The action is in the audit log.
         </p>
       ) : null}
@@ -94,7 +94,7 @@ export default async function AdminListingPage({ params, searchParams }: PagePro
       </section>
 
       {duplicates.length > 0 ? (
-        <section className="rounded-md border border-warn/40 bg-[#fdf6e6] p-3 text-sm">
+        <section className="rounded-md border border-warn-border bg-warn-soft p-3 text-sm">
           <h2 className="font-medium text-warn">Possible duplicate</h2>
           <p className="mt-1 text-ink-soft">
             The same owner already has a listing in this locality with a similar value. This is a hint only.

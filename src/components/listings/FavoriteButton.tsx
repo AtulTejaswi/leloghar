@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Heart } from "lucide-react";
-import { useToast } from "@/components/ui";
+import { usePathname, useRouter } from "next/navigation";
+import { Icon, useToast } from "@/components/ui";
 
 /** Save a home (USER-01). The API reads the user from the session cookie. */
 export function FavoriteButton({
@@ -17,8 +16,13 @@ export function FavoriteButton({
   const [busy, setBusy] = useState(false);
   const { show } = useToast();
   const router = useRouter();
+  const pathname = usePathname();
 
   async function toggle() {
+    if (busy) return;
+    // Optimistic: the heart flips at once and goes back if the request fails.
+    const next = !saved;
+    setSaved(next);
     setBusy(true);
     try {
       const response = await fetch("/api/favorites", {
@@ -26,8 +30,20 @@ export function FavoriteButton({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ listingId }),
       });
-      const result = (await response.json()) as { success?: boolean; favorited?: boolean; error?: string };
+      const result = (await response.json()) as {
+        success?: boolean;
+        favorited?: boolean;
+        error?: string;
+        loginRequired?: boolean;
+      };
+      if (result.loginRequired) {
+        setSaved(!next);
+        show("Log in to save homes.", "info");
+        router.push(`/login?next=${encodeURIComponent(pathname)}`);
+        return;
+      }
       if (!response.ok || !result.success) {
+        setSaved(!next);
         show(result.error ?? "Could not save this home.", "error");
         return;
       }
@@ -36,6 +52,7 @@ export function FavoriteButton({
       // Let server-rendered lists (saved homes, search) show the new state.
       router.refresh();
     } catch {
+      setSaved(!next);
       show("Could not save this home. Check your connection.", "error");
     } finally {
       setBusy(false);
@@ -53,7 +70,7 @@ export function FavoriteButton({
         saved ? "text-clay" : ""
       }`}
     >
-      <Heart className="size-4" aria-hidden fill={saved ? "currentColor" : "none"} strokeWidth={1.75} />
+      <Icon name="heart" size={16} filled={saved} />
     </button>
   );
 }

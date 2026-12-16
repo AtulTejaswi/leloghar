@@ -42,13 +42,13 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
       <p className="text-sm text-ink-soft">We sent a 6-digit code to {destination}.</p>
 
       {params.resent ? (
-        <p role="status" className="rounded-[var(--radius-sm)] border border-brand/30 bg-brand-soft px-3 py-2 text-sm text-brand-dark">
+        <p role="status" className="rounded-[var(--radius-sm)] border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">
           A new code is on its way.
         </p>
       ) : null}
 
       {params.phoneChanged ? (
-        <p className="rounded-[var(--radius-sm)] border border-[#e3c58b] bg-accent-soft px-3 py-2 text-sm text-accent-dark">
+        <p className="rounded-[var(--radius-sm)] border border-accent-border bg-accent-soft px-3 py-2 text-sm text-accent-dark">
           You changed your number. Verify it to receive enquiries.
         </p>
       ) : null}

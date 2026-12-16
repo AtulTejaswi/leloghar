@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, Clock3, House, Inbox, ListChecks } from "lucide-react";
 import { requireUser } from "@/server/auth/require";
 import { db } from "@/server/db";
 import { statusLabel, statusTone } from "@/server/listings/labels";
-import { Badge, EmptyState } from "@/components/ui";
+import { Badge, EmptyState, Icon, type IconName } from "@/components/ui";
 import { formatDate, formatRupees } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -31,11 +30,11 @@ export default async function DashboardPage() {
   const published = listings.filter((listing) => listing.status === "PUBLISHED").length;
   const waiting = listings.filter((listing) => listing.status === "PENDING_REVIEW").length;
 
-  const tiles = [
-    { label: "Live listings", value: published, icon: House },
-    { label: "In review", value: waiting, icon: Clock3 },
-    { label: "All listings", value: listings.length, icon: ListChecks },
-    { label: "Enquiries", value: enquiries.length, icon: Inbox },
+  const tiles: { label: string; value: number; icon: IconName }[] = [
+    { label: "Live listings", value: published, icon: "house" },
+    { label: "In review", value: waiting, icon: "clock" },
+    { label: "All listings", value: listings.length, icon: "list-checks" },
+    { label: "Enquiries", value: enquiries.length, icon: "inbox" },
   ];
 
   return (
@@ -53,13 +52,12 @@ export default async function DashboardPage() {
           className="inline-flex h-11 w-fit items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-brand bg-brand px-4 text-[15px] font-medium text-white transition-colors hover:border-brand-dark hover:bg-brand-dark"
         >
           Post a property
-          <ArrowUpRight className="size-4" aria-hidden strokeWidth={1.75} />
+          <Icon name="arrow-up-right" size={16} />
         </Link>
       </header>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map((tile) => {
-          const Icon = tile.icon;
           return (
             <div
               key={tile.label}
@@ -67,7 +65,7 @@ export default async function DashboardPage() {
             >
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[12px] font-medium tracking-[0.08em] text-ink-soft uppercase">{tile.label}</p>
-                <Icon className="size-4 text-ink-faint" aria-hidden strokeWidth={1.5} />
+                <Icon name={tile.icon} size={16} className="text-ink-faint" />
               </div>
               <p className="num mt-2 font-display text-4xl leading-none text-ink">{tile.value}</p>
             </div>

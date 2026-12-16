@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Trash2 } from "lucide-react";
 import { requireUser } from "@/server/auth/require";
 import { db } from "@/server/db";
-import { EmptyState } from "@/components/ui";
+import { EmptyState, Icon } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { deleteSavedSearchAction } from "@/app/actions/saved-searches";
 
@@ -42,7 +41,7 @@ export default async function SavedSearchesPage({ searchParams }: PageProps<"/ac
       </div>
 
       {removed ? (
-        <p role="status" className="rounded-sm border border-brand/30 bg-brand-soft px-3 py-2 text-sm text-brand-dark">
+        <p role="status" className="rounded-sm border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">
           Saved search removed.
         </p>
       ) : null}
@@ -76,7 +75,7 @@ export default async function SavedSearchesPage({ searchParams }: PageProps<"/ac
                     aria-label={`Remove ${search.name}`}
                     className="inline-flex size-9 items-center justify-center rounded-full border border-line text-ink-soft transition-colors hover:border-danger hover:text-danger"
                   >
-                    <Trash2 className="size-4" aria-hidden strokeWidth={1.75} />
+                    <Icon name="trash" size={16} />
                   </button>
                 </form>
               </div>

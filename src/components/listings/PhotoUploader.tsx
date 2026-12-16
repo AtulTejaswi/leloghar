@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ImagePlus, Star, Trash2 } from "lucide-react";
+import { Icon } from "@/components/ui";
 
 export type UploadedPhoto = {
   id: string;
@@ -126,7 +126,7 @@ export function PhotoUploader({
           }`}
         >
           <span className="flex size-10 items-center justify-center rounded-full border border-line bg-surface text-brand">
-            <ImagePlus className="size-5" aria-hidden strokeWidth={1.75} />
+            <Icon name="image-plus" size={20} />
           </span>
           <span className="text-sm font-medium">{photos.length === 0 ? "Add photos" : "Add more photos"}</span>
           <span className="text-[13px] text-ink-soft">
@@ -147,7 +147,7 @@ export function PhotoUploader({
       </div>
 
       {error ? (
-        <p role="alert" className="rounded-[var(--radius-sm)] border border-danger/40 bg-[#fdeceb] px-3 py-2.5 text-sm text-danger">
+        <p role="alert" className="rounded-[var(--radius-sm)] border border-danger-border bg-danger-soft px-3 py-2.5 text-sm text-danger">
           {error}
         </p>
       ) : null}
@@ -167,12 +167,12 @@ export function PhotoUploader({
                   className="aspect-[4/3] w-full object-cover"
                 />
                 {index === 0 ? (
-                  <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full border border-accent bg-accent px-2 py-0.5 text-[11px] font-semibold text-[var(--color-ink-deep)]">
-                    <Star className="size-3" aria-hidden strokeWidth={2} />
+                  <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full border border-accent bg-accent px-2 py-0.5 text-[11px] font-semibold text-ink-deep">
+                    <Icon name="star" size={16} />
                     Cover
                   </span>
                 ) : (
-                  <span className="num absolute left-2 top-2 rounded-full bg-[var(--color-ink-deep)]/75 px-2 py-0.5 text-[11px] font-medium text-white">
+                  <span className="num absolute left-2 top-2 rounded-full bg-ink-deep/75 px-2 py-0.5 text-[11px] font-medium text-white">
                     #{index + 1}
                   </span>
                 )}
@@ -191,7 +191,7 @@ export function PhotoUploader({
                   className={smallButton}
                   aria-label={`Move photo ${index + 1} left`}
                 >
-                  <ArrowLeft className="size-4" aria-hidden strokeWidth={1.75} />
+                  <Icon name="arrow-left" size={16} />
                 </button>
                 <button
                   type="button"
@@ -199,7 +199,7 @@ export function PhotoUploader({
                   className={smallButton}
                   aria-label={`Move photo ${index + 1} right`}
                 >
-                  <ArrowRight className="size-4" aria-hidden strokeWidth={1.75} />
+                  <Icon name="arrow-right" size={16} />
                 </button>
                 <button
                   type="button"
@@ -207,7 +207,7 @@ export function PhotoUploader({
                   className={`${smallButton} hover:border-danger hover:text-danger`}
                   aria-label={`Remove photo ${index + 1}`}
                 >
-                  <Trash2 className="size-4" aria-hidden strokeWidth={1.75} />
+                  <Icon name="trash" size={16} />
                 </button>
               </div>
             </li>

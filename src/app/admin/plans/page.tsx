@@ -43,12 +43,12 @@ export default async function PlansPage({ searchParams }: PageProps<"/admin/plan
       </div>
 
       {typeof params.err === "string" ? (
-        <p role="alert" className="rounded-sm border border-danger/40 bg-[#fdeceb] px-3 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-sm border border-danger-border bg-danger-soft px-3 py-2 text-sm text-danger">
           {params.err}
         </p>
       ) : null}
       {params.ok ? (
-        <p role="status" className="rounded-sm border border-brand/30 bg-brand-soft px-3 py-2 text-sm text-brand-dark">
+        <p role="status" className="rounded-sm border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">
           Plan saved.
         </p>
       ) : null}

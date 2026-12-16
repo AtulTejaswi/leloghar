@@ -1,17 +1,7 @@
 import Link from "next/link";
 import type { Amenity, City, Listing, ListingPhoto, Locality, PropertyType } from "@prisma/client";
-import {
-  Bath,
-  BedDouble,
-  Building2,
-  CalendarClock,
-  Compass,
-  Layers,
-  Maximize,
-  Sofa,
-} from "lucide-react";
 import { formatDate, formatRupees } from "@/lib/format";
-import { Badge } from "@/components/ui";
+import { Badge, Icon, type IconName } from "@/components/ui";
 import {
   areaTypeLabel,
   areaUnitLabel,
@@ -58,25 +48,25 @@ export function ListingDetail({
         ].toLowerCase()}`
       : null;
 
-  const facts = [
+  const factList: { icon: IconName; label: string | null; hint: string }[] = [
     {
-      icon: BedDouble,
+      icon: "bed",
       label: bhkLabel(listing.bedrooms),
       hint: "Bedrooms",
     },
     {
-      icon: Bath,
+      icon: "bath",
       label: listing.bathrooms === null ? null : `${listing.bathrooms}`,
       hint: "Bathrooms",
     },
-    { icon: Maximize, label: areaText, hint: "Area" },
+    { icon: "maximize", label: areaText, hint: "Area" },
     {
-      icon: Building2,
+      icon: "building",
       label: listing.propertyType?.name ?? null,
       hint: "Property type",
     },
     {
-      icon: Layers,
+      icon: "layers",
       label:
         listing.floor === null && listing.totalFloors === null
           ? null
@@ -84,17 +74,17 @@ export function ListingDetail({
       hint: "Floor",
     },
     {
-      icon: Sofa,
+      icon: "sofa",
       label: listing.furnishing ? furnishingLabel[listing.furnishing] : null,
       hint: "Furnishing",
     },
     {
-      icon: Compass,
+      icon: "compass",
       label: listing.facing ? `${facingLabel[listing.facing]} facing` : null,
       hint: "Facing",
     },
     {
-      icon: CalendarClock,
+      icon: "calendar",
       label: listing.possessionStatus
         ? possessionLabel[listing.possessionStatus]
         : listing.availableFrom
@@ -104,7 +94,8 @@ export function ListingDetail({
             : null,
       hint: "Availability",
     },
-  ].filter((fact) => fact.label);
+  ];
+  const facts = factList.filter((fact) => fact.label);
 
   const extras = [
     { label: "Balconies", value: listing.balconies === null ? null : String(listing.balconies) },
@@ -225,7 +216,7 @@ export function ListingDetail({
             {facts.map((fact) => (
               <div key={fact.hint} className="rounded-[var(--radius-sm)] border border-line bg-surface px-3 py-2.5">
                 <dt className="flex items-center gap-1.5 text-[12px] text-ink-soft">
-                  <fact.icon className="size-3.5" aria-hidden strokeWidth={1.75} />
+                  <Icon name={fact.icon} size={16} />
                   {fact.hint}
                 </dt>
                 <dd className="mt-1 text-sm font-medium text-ink">{fact.label}</dd>

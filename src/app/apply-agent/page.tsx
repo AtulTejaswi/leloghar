@@ -26,7 +26,7 @@ export default async function ApplyAgentPage() {
       }
     >
       {user.role === "AGENT" ? (
-        <p className="rounded-[var(--radius-sm)] border border-brand/30 bg-brand-soft px-3 py-2 text-sm text-brand-dark">
+        <p className="rounded-[var(--radius-sm)] border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">
           You are already an agent.
         </p>
       ) : (

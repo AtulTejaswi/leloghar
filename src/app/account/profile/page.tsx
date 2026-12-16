@@ -35,23 +35,23 @@ export default async function ProfilePage({ searchParams }: PageProps<"/account/
       </div>
 
       {params.verified ? (
-        <p role="status" className="rounded-sm border border-brand/30 bg-brand-soft px-3 py-2 text-sm text-brand-dark">
+        <p role="status" className="rounded-sm border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">
           Account verified.
         </p>
       ) : null}
       {params.reset ? (
-        <p role="status" className="rounded-sm border border-brand/30 bg-brand-soft px-3 py-2 text-sm text-brand-dark">
+        <p role="status" className="rounded-sm border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">
           Password changed. You are logged in on this browser only.
         </p>
       ) : null}
       {params.denied ? (
-        <p role="alert" className="rounded-sm border border-danger bg-[#fdeceb] px-3 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-sm border border-danger bg-danger-soft px-3 py-2 text-sm text-danger">
           You do not have access to that page.
         </p>
       ) : null}
 
       {needsVerification ? (
-        <p className="rounded-sm border border-warn/30 bg-[#fdf6e6] px-3 py-2 text-sm text-warn">
+        <p className="rounded-sm border border-warn-border bg-warn-soft px-3 py-2 text-sm text-warn">
           Your account is not verified.{" "}
           <Link href="/verify" className="font-medium underline">
             Verify now
