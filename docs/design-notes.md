@@ -49,7 +49,7 @@ Import icons only from `src/components/ui/Icon.tsx` (`<Icon name="bed" size={16}
 
 ## Components
 
-The kit is in `src/components/ui`: Button, ButtonLink, IconButton, Input, Textarea, Select, NumberInput, Checkbox, Radio, Switch, SegmentedControl, Card, Badge, Chip, Notice, Tabs, Breadcrumb, Menu, Modal/Sheet, Toast, Table, Pagination, EmptyState, Skeleton set (card, row, detail, table row), Icon and the layout primitives (PageHeader, Section, Stack). Reuse them; do not restyle one page on its own.
+The kit is in `src/components/ui`: Button, ButtonLink, IconButton, Input, PasswordInput, OtpInput, Textarea, Select, NumberInput, Checkbox, Radio, Switch, SegmentedControl, Card, Badge, Chip / FilterChip / ToggleChip, Notice, Tabs, Breadcrumb, Menu, Modal/Sheet, Toast, Table, Pagination, EmptyState, Skeleton set (card, row, detail, table row), Icon and the layout primitives (PageHeader, Section, Stack). Reuse them; do not restyle one page on its own.
 
 Every screen must have four states: loading (Skeleton), empty (EmptyState), error (a danger Notice or field error) and success (a success Notice or a toast).
 
@@ -57,4 +57,6 @@ Every screen must have four states: loading (Skeleton), empty (EmptyState), erro
 
 Open `/design`. It shows every component in every state. Test it at 360 px and 1280 px.
 
-Run `npm run check:kit` to confirm the kit has no hard-coded colours and no raw form controls. Later phases extend that check to pages.
+Run `npm run check:kit` to confirm the kit has no hard-coded colours and no raw form controls. The
+check scans `src/components/ui`, `src/components/auth`, the auth routes and `src/app/account`.
+Hidden inputs are allowed because they carry values, not user controls.

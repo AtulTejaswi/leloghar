@@ -21,7 +21,7 @@ One line per term. Newest terms at the bottom of each group.
 
 | Term | Meaning |
 | --- | --- |
-| PostgreSQL | The relational database that holds users, sessions and (later) listings. |
+| PostgreSQL | The relational database that holds users, sessions, listings, enquiries and audit rows. |
 | Prisma | The library that turns `schema.prisma` into a typed client and SQL. |
 | Migration | A saved SQL change to the database. It is applied once and recorded, so every machine ends with the same tables. |
 | Seed | Sample but realistic starting data, such as the 25 Pune localities. |
@@ -105,4 +105,4 @@ One line per term. Newest terms at the bottom of each group.
 | --- | --- |
 | Exit check | The by-hand test that proves a phase is done (see `docs/PLAYBOOK.md`, Section 3). |
 | Phase report | The written file `docs/phase-N-report.md` that explains what was built and how. |
-| CI | Continuous integration: a machine runs lint, type-check and tests on every push. |
+| CI | Continuous integration: a machine runs lint, `check:kit`, type-check and tests on every push. |

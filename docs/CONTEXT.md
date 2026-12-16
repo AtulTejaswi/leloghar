@@ -3,7 +3,7 @@
 **Read this file first in every session.** It says what is built, what is not, and where things live.
 Update it at the end of every phase. Source of truth for requirements: `docs/SRS.md`.
 
-Last updated: 13 December 2026 (end of Phase 3)
+Last updated: 16 December 2026 (after UI Improvement Plan Phase 7)
 
 ## 1. Decisions taken so far
 
@@ -21,7 +21,7 @@ Last updated: 13 December 2026 (end of Phase 3)
 | Photo sizes | WebP at 1600 / 800 / 320 px, EXIF removed | Yes, resize and strip |
 | Area unit default | sq ft, with sq m and sq yd selectable | Our choice |
 | Rent period default | month | Yes |
-| Listing validity | 60 days, written on publish; the job that expires comes in Phase 5 | Yes |
+| Listing validity | 60 days, written on publish; `scripts/expiry-job.ts` expires listings, not yet scheduled | Yes |
 | Posting by a seeker | One-click switch to an owner account | SRS 3: "one account can be a seeker and an owner" |
 | Admin second factor | TOTP (authenticator app), own implementation on `node:crypto` | ADM-01 |
 | Admin session | A session needs `secondFactorAt` before any admin page opens | ADM-01 |
@@ -50,15 +50,17 @@ All changeable values live in `src/config/site.ts` (name, city) or `.env` (secre
 | 2 | Listings (LIST-01 to LIST-07) | **Done** |
 | 3 | Moderation (ADM-01 to ADM-05, ADM-07, LIST-09, LIST-10) | **Done** |
 | 4 | Search and detail | **Done** |
-| 5 | Leads and dashboard | In progress |
+| 5 | Leads and dashboard | **Done** | `phase-5-done` |
 | 6 | Engagement | **Done** | `phase-6-engagement` |
-| 7 | Payments and projects | **In progress** |
+| 7 | Payments and projects | **Done**, gateway not connected | `phase-7-payments` |
 | 8 | Launch hardening | Not started |
 
-## 4. What works today (end of Phase 3)
+UI Improvement Plan (`Leloghar-UI-Improvement-Plan.md`): phases 0 to 7 are **done** and committed
+without separate tags. Details are in `docs/FRONTEND_PROGRESS.md`.
 
-- Everything from Phases 1 and 2: accounts, listing form with autosave, photo upload, nine-state
-  lifecycle, owner actions, preview.
+## 4. What works today
+
+- Accounts, listing form with autosave, photo upload, nine-state lifecycle, owner actions, preview.
 - `/admin`, reachable only by an `ADMIN` account that also passed the authenticator code in this
   session. A non-admin gets 404; a guest gets the login page.
 - Second factor: enrol with a secret and an `otpauth` link, 8 one-time backup codes, a used code
@@ -71,17 +73,38 @@ All changeable values live in `src/config/site.ts` (name, city) or `.env` (secre
 - Audit log with filters and keyset pagination; append-only, no edit or delete path.
 - Taxonomy screens: add and hide localities and amenities, rename property types.
 - `ListingStatusHistory` row for every status move, written in the same transaction as the move.
+- Home page: search block over real localities, browse by locality, newest listings, trust block.
+- `/search`: list and grid views, filters in the URL, 280 px desktop filter column, mobile filter
+  sheet, sort, pagination, active filter chips, save this search without email alerts.
+- `/property/[id]`: gallery with full-screen lightbox, key facts, price details, amenities,
+  locality only, contact panel with logged phone reveal (`PHONE_REVEALED` in the audit log),
+  enquiry form, report dialog, similar homes, status banners for paused/closed/expired listings,
+  and JSON-LD plus Open Graph / Twitter tags with the cover photo for live listings.
+- Auth screens: one `AuthShell` (left-aligned form, short aside on desktop), segmented signup
+  choice, six-box `OtpInput` with expiry countdown, paste and resend limit, `PasswordInput` with
+  Show/Hide and strength words.
+- `/account`: left nav on desktop and tab strip on phones; profile grouped into contact details,
+  password, owner switch and agent application; favourites grid with Undo toast; saved searches
+  with filter chips; enquiries sent list.
+- `/dashboard/leads`: owner enquiries inbox; `/dashboard`: listing and enquiry overview.
+- Design kit: tokens in `src/app/globals.css`, components in `src/components/ui`, `/design` page.
+  `npm run check:kit` scans the kit, `src/components/auth`, auth routes and `src/app/account`.
+- The public report action writes to the admin reports queue.
 
 ## 5. What is a stub or missing
 
 - No screen adds a **city** or reorders taxonomy lists. ADM-07 is mostly met.
 - The audit log has no detail page; a row shows the summary and the entity id.
 - Suspending a user does not touch their listings.
-- Emails are sent directly (console in development). No queue and no retry until Phase 5.
-- No expiry job (LIST-08, Phase 5): `expiresAt` is written, nothing flips `PUBLISHED` -> `EXPIRED`.
-- `/property/[id]-[slug]` and `/search?type=buy` are live; the public report button writes to the admin queue.
-- CI runs on every push: lint, typecheck, test, build, smoke.
-- All four phases 0-4 are committed and tagged.
+- Emails are sent directly (console in development). No queue and no retry yet.
+- The expiry script `scripts/expiry-job.ts` flips `PUBLISHED` to `EXPIRED` after 60 days and writes
+  a status history row, but it is not scheduled. The 7-day reminder email is not built.
+- Saved searches do not send email alerts; the pages say so.
+- Payment and admin plan endpoints return 501 until a real gateway is connected. Project listings
+  are not built.
+- CI runs on every push: lint, `check:kit`, typecheck, test, build, smoke.
+- Phases 3 to 7 have tags. The UI Improvement Plan phases 0 to 7 are committed on `main` without
+  separate tags.
 
 ## 6. Where things live
 
@@ -89,30 +112,39 @@ All changeable values live in `src/config/site.ts` (name, city) or `.env` (secre
 | --- | --- |
 | `docs/SRS.md`, `docs/PLAYBOOK.md` | The two source documents (unchanged) |
 | `docs/CONTEXT.md` | This file |
-| `docs/phase-1-report.md`, `-2-`, `-3-` | What was built and why, with learning notes |
-| `docs/phase-3-plan.md` | The Phase 3 plan, with what was actually built |
-| `docs/design-notes.md` | How the SRS design tokens map to Tailwind |
+| `docs/FRONTEND_PROGRESS.md` | What each frontend UI phase changed and what is left |
+| `docs/deploy.md`, `docs/operations.md` | Staging deploy steps, backup and restore |
+| `docs/phase-1-report.md`, `-2-`, `-3-`, `phase-4-report.md` | What was built and why, with learning notes |
+| `docs/phase-3-plan.md`, `phase-5-plan.md` | Phase plans, with what was actually built |
+| `docs/design-notes.md` | How the SRS design tokens map to Tailwind and the kit |
 | `docs/glossary.md` | Every term, one line each |
 | `src/app` | Routes and server actions |
-| `src/app/actions/auth.ts`, `listings.ts` | Account actions, listing actions |
+| `src/app/actions` | Auth, listings, enquiries, favourites, saved searches, reports, payments |
+| `src/app/(auth routes)` | `login`, `signup`, `forgot-password`, `reset-password`, `verify`, `apply-agent` |
+| `src/app/search`, `src/app/property/[id]` | Public search and property detail pages |
+| `src/app/account` | Profile, favourites, saved searches, enquiries sent, shared nav |
 | `src/app/admin` | Admin area: queue, listing page, reports, audit, users, taxonomy, agents, 2FA |
-| `src/app/admin/actions.ts` | Every admin form action |
-| `src/app/dashboard` | Owner area: listings list, new, edit, preview |
-| `src/app/api` | Presigned uploads, photo attach, photo order, media streaming |
-| `src/components/ui` | Button, Input, Select, Checkbox, Card, Badge, Modal, Toast, Pagination, EmptyState, Skeleton |
-| `src/components/listings` | ListingForm, PhotoUploader, ListingDetail, ListingCard |
+| `src/app/dashboard` | Owner area: overview, leads, listings list, new, edit, preview |
+| `src/app/design` | `/design` page with every kit component and state |
+| `src/app/api` | Presigned uploads, photo attach, photo order, media streaming, favourites |
+| `src/components/auth/AuthShell.tsx` | Shared frame for every auth screen |
+| `src/components/ui` | Button, Input, PasswordInput, OtpInput, SegmentedControl, Select, Checkbox, Card, Badge, Chip, Notice, Tabs, Modal/Sheet, Toast, Pagination, EmptyState, Skeleton, Icon, PageHeader |
+| `src/components/listings` | ListingForm, PhotoUploader, ListingDetail, ListingCard, Gallery, FavoriteButton, ContactPanel, ReportListing |
 | `src/server/auth` | Password, session, OTP, rate limit, validation, reset ticket, TOTP |
 | `src/server/admin` | require (gate), moderate, credential, audit, history, queries, duplicates, reasons |
-| `src/server/listings` | status.ts (state machine), schema.ts (validation), queries.ts, labels.ts |
+| `src/server/listings` | status.ts (state machine), schema.ts (validation), queries.ts, search.ts, labels.ts |
 | `src/server/storage` | s3.ts (client and links), images.ts (check, resize, strip) |
 | `src/server/email.ts` | Resend in production, console in development |
 | `src/proxy.ts` | Cookie checks on `/account/*`, `/dashboard/*`, `/admin/*` |
 | `prisma/schema.prisma` | Database schema |
 | `prisma/migrations` | Migrations, in order |
-| `prisma/seed.ts` | Pune: 25 localities, 7 property types, 30 amenities, demo reports |
+| `prisma/seed.ts` | Pune: 25 localities, 7 property types, 30 amenities; demo reports when accounts and a live listing exist |
 | `scripts/setup-storage.ts` | Creates the photo bucket |
 | `scripts/create-admin.ts` | Creates the first admin (never through sign-up) |
-| `tests/` | Accounts, state machine, validation, TOTP, admin tests |
+| `scripts/check-kit.mjs` | Fails on hex colours, off-palette classes or raw controls outside the kit |
+| `scripts/expiry-job.ts` | Flips `PUBLISHED` listings to `EXPIRED` after 60 days; not scheduled |
+| `scripts/smoke.mjs` | End-to-end smoke check against a running app |
+| `tests/` | Accounts, state machine, validation, TOTP, admin, search tests |
 
 ## 7. Commands
 
@@ -123,10 +155,13 @@ npm run db:migrate          # apply migrations
 npm run db:seed             # seed Pune taxonomy (safe to repeat)
 npm run admin:create -- admin@example.com "Name"   # first admin, prints the password once
 npm run dev                 # http://127.0.0.1:3000
+npm run check:kit
 npm run lint
 npm run typecheck
 npm run test
 npm run build
+npm run smoke               # against a running server
+npx tsx scripts/expiry-job.ts   # expire listings older than 60 days
 ```
 
 After adding routes, run `npx next typegen` before `npm run typecheck`, or the typed `PageProps`
@@ -134,9 +169,10 @@ helpers will not know the new paths.
 
 ## 8. How a phase ends
 
-One tag per phase, so the repo shows which commit finished which phase. Phase 3 is the first
-phase with its own tag (`phase-3-done`). Phases 1 and 2 share the first project commit, so they
-have no tag of their own.
+One tag per phase, so the repo shows which commit finished which phase. Phases 3 to 7 have tags:
+`phase-3-done`, `phase-4-done`, `phase-5-done`, `phase-6-engagement` and `phase-7-payments`.
+Phases 1 and 2 share the first project commit, so they have no tag of their own. The UI Improvement
+Plan (phases 0 to 7) used one commit per phase on `main` and no tags.
 
 During a phase, commit small steps. One commit per working piece, not one big commit at the end:
 
@@ -176,8 +212,11 @@ script. Never tag a phase twice: the tag is the promise that the phase passed it
   redirect clean. Never treat that cookie as the check.
 - Admin form pages redirect back with `?ok=1` or `?err=<message>`; the page shows the message.
 - `AdminCredential` holds the TOTP secret. To let someone enrol again, delete that row.
-- Demo admin `admin@leloghar.example` / `review-team-2026` has **no** authenticator set up, so the
+- Demo admin `admin@leloghar.example` / `qVhvednjYAth` has **no** authenticator set up, so the
   first `/admin` visit asks for setup. Demo owner `rohit.owner@example.com` / `newpass2026`, demo
   seeker `asha.test@example.com` / `punehome2026`.
-- Demo data: one `PUBLISHED` rent listing in Aundh with 2 photos (waiting in the queue until you
-  approve or reject it), one `CLOSED` old listing, two open user reports, one pending agent request.
+- Demo data in the local database: four `PUBLISHED` listings (Baner 2 BHK rent with 3 photos and
+  its same-locality sibling "3 BHK in Baner with a large balcony" with no photos, Aundh 3 BHK buy,
+  Kothrud 1 BHK rent) and one empty `DRAFT`. No open reports or pending agent requests right now.
+- `npm run check:kit` scans `src/components/ui`, `src/components/auth`, the auth routes and
+  `src/app/account`. Hidden inputs are allowed because they carry values, not user controls.

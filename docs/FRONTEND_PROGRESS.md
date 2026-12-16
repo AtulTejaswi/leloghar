@@ -85,7 +85,7 @@ broke (header overflow at 1440, hidden CTA on mobile, mobile action bar, placeho
 
 ## UI Improvement Plan (Leloghar-UI-Improvement-Plan.md)
 
-Working phase by phase. Commits so far cover Phases 0-3.
+All phases 0 to 7 are done.
 
 ### Phase 0 - repairs
 - `docs/CONTEXT.md` re-saved with the four damaged characters fixed.
@@ -120,7 +120,8 @@ Working phase by phase. Commits so far cover Phases 0-3.
 - `not-found.tsx` has a locality search box; `error.tsx` uses plain text.
 - Every page heading uses `PageHeader`: search, home, dashboard pages, listings, new and edit listing,
   leads, verify, account pages, admin pages, legal pages, auth screens, listing detail, 404 and error.
-  Section layouts (account, admin) keep their sub-navigation under one `PageHeader`.
+  Section layouts keep their sub-navigation. Admin pages share one `PageHeader`; account pages have
+  their own `PageHeader` under the nav (see Phase 7).
 - Reading width: forms and legal pages use a 680 px column (`dashboard/listings/new`,
   `dashboard/listings/[id]/edit`, `account/profile`, `verify`, `legal-page.tsx`, admin 2FA).
 - `PageHeader` takes `bordered={false}` for pages inside a layout that already has a rule.
@@ -133,8 +134,7 @@ Working phase by phase. Commits so far cover Phases 0-3.
   stacked below.
 - Browse by locality: active localities with live counts per type, sorted by total. Zero-listing
   localities are hidden.
-- Newest listings: 6 homes with a Buy/Rent toggle above the list. Uses the current card until Phase 5
-  replaces it.
+- Newest listings: 6 homes with a Buy/Rent toggle above the list. Phase 5 replaced the card.
 - Trust block: 3 numbered facts that match the listing policy, with a link to the policy page.
 - Post a property row near the bottom. Left-aligned; the decorative arch hero card is gone.
 - Empty state when the city has no live listings, with "Post the first property".
@@ -178,15 +178,11 @@ Working phase by phase. Commits so far cover Phases 0-3.
   enquiry form is closed. Only live listings emit JSON-LD (`RealEstateListing`) and Open Graph /
   Twitter tags with the cover photo.
 - `property/[id]/loading.tsx` uses `DetailSkeleton`.
-- Not verified in DB: the seed data has no photos and no same-locality sibling, so the lightbox,
-  og:image and similar listings were checked by code and build only.
-
-## Not done
-
-- The photo grid was only checked in its empty state. No listing in the local database has photos, so the
-  cover badge and move/remove buttons were not seen with an image.
-- No browser test suite: Playwright is not installed in this project, so screenshots came from the preview
-  browser, not from a committed test.
+- Verified in the browser with local dev data: 3 photos on the Baner 2 BHK rent listing and a
+  same-locality sibling. Thumbnail links, lightbox open / arrow / Esc / focus restore, `og:image`,
+  `twitter:image`, JSON-LD images, the image route (200, `image/webp`) and similar homes all work.
+  `prisma/seed.ts` still creates taxonomy only; the photos and sibling were added to the local dev
+  database by hand.
 
 ### Phase 7 - auth and account area (done)
 - `AuthShell`: narrow left-aligned form column and, on desktop, a short plain note beside it on
@@ -206,3 +202,23 @@ Working phase by phase. Commits so far cover Phases 0-3.
   Enquiries sent: list with thumbnail, status badge and date. Profile: grouped cards for contact
   details, password, switch to owner account and apply as agent.
 - `scripts/check-kit.mjs` now scans auth and account screens too (hidden inputs are allowed).
+
+### Phase 7 follow-up - simplification pass (done)
+- `OtpInput` uses two helpers (`place` and `clear`); typing, backspace, paste and arrow keys were
+  checked in the browser.
+- `PasswordInput` keeps one private `strengthHint` function and returns a single hint string.
+- Account layout is a plain grid with one responsive `AccountNav` (tabs on phones, left column from
+  `lg`); the extra signed-in line and the duplicate `Tabs` render are gone.
+- The favourites grid is server-rendered again. The `FavoritesList` wrapper and
+  `favorites-context` were removed. `FavoriteButton` offers Undo in the toast for any removal and
+  calls `router.refresh()` so the server list updates.
+- Live browser checks: OTP typing, paste, expiry countdown and Send again; favourites Remove then
+  Undo; account nav active state.
+
+## Not done
+
+- The owner listing photo grid (cover badge, move and remove buttons) was only checked in its empty
+  state; the gallery on the property page is the photo view checked with real images.
+- No browser test suite: Playwright is not installed in this project, so browser checks used the
+  preview browser, not a committed test.
+- Saved search email alerts are not built; the pages say so.

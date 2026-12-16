@@ -86,8 +86,8 @@ The password is printed once. The first `/admin` visit asks for the authenticato
   SMS, sign-up by email only.
 - Run `npm run smoke` with `SMOKE_BASE_URL=https://<your-domain>` after a deploy. It creates and
   deletes one temporary listing, so do not point it at production data you care about.
-- The GitHub workflow runs lint, typecheck, tests, build and the smoke check on every push. It uses a
-  throwaway Postgres in the runner, never your data.
+- The GitHub workflow runs lint, `check:kit`, typecheck, tests, build and the smoke check on every
+  push. It uses a throwaway Postgres in the runner, never your data.
 - Check `/privacy`, `/terms`, `/listing-policy` and `/grievance` with a lawyer before real users
   arrive. The grievance address in `src/config/site.ts` is a placeholder.
 
@@ -95,8 +95,10 @@ The password is printed once. The first `/admin` visit asks for the authenticato
 
 These come from the SRS and are not part of this deploy:
 
-- Phone numbers after login, enquiry routing and provider dashboard (Phase 5).
-- The expiry job that flips `PUBLISHED` to `EXPIRED` (Phase 5).
+- A daily run for `scripts/expiry-job.ts`, which flips `PUBLISHED` to `EXPIRED` after 60 days. It
+  exists but is not scheduled. The 7-day reminder email is not built.
+- Saved search email alerts.
 - Backups on a schedule. See `docs/operations.md`; a backup on the same machine is not a backup.
 - Analytics consent, sitemap and robots file (Phase 8).
-- A payment gateway, if paid plans happen (Phase 7).
+- A payment gateway; plan and payment endpoints return 501 until one is connected, and project
+  listings are not built (Phase 7).
