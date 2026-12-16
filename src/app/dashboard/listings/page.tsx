@@ -4,7 +4,7 @@ import { requireUser } from "@/server/auth/require";
 import { listOwnerListings } from "@/server/listings/queries";
 import { areaTypeLabel, areaUnitLabel, bhkLabel, statusLabel, statusTone } from "@/server/listings/labels";
 import { formatDate, formatRupees } from "@/lib/format";
-import { Badge, Button, EmptyState, Icon } from "@/components/ui";
+import { Badge, ButtonLink, EmptyState, Icon, PageHeader } from "@/components/ui";
 import { PhotoPlaceholder } from "@/components/listings/PhotoPlaceholder";
 import { deleteListingAction, listingStatusAction } from "@/app/actions/listings";
 import { photoUrl } from "@/server/storage/images";
@@ -23,23 +23,21 @@ export default async function MyListingsPage({ searchParams }: PageProps<"/dashb
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-4 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-[11px] font-semibold tracking-[0.18em] text-clay uppercase">Owner area</p>
-          <h1 className="mt-1 text-3xl sm:text-4xl">My listings</h1>
-          <p className="mt-1.5 text-sm text-ink-soft">
-            {listings.length === 0
-              ? "Post a property and a person reviews it before it goes live."
-              : `${listings.length} ${listings.length === 1 ? "listing" : "listings"}. Live ones appear in search.`}
-          </p>
-        </div>
-        <Link href="/dashboard/listings/new">
-          <Button size="sm">
+      <PageHeader
+        eyebrow="Owner area"
+        title="My listings"
+        description={
+          listings.length === 0
+            ? "Post a property and a person reviews it before it goes live."
+            : `${listings.length} ${listings.length === 1 ? "listing" : "listings"}. Live ones appear in search.`
+        }
+        actions={
+          <ButtonLink href="/dashboard/listings/new" size="sm">
             <Icon name="plus" size={16} />
             Post a property
-          </Button>
-        </Link>
-      </header>
+          </ButtonLink>
+        }
+      />
 
       {params.submitted ? (
         <p

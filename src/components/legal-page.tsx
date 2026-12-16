@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { site } from "@/config/site";
@@ -8,15 +9,12 @@ import { site } from "@/config/site";
  */
 export function LegalPage({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <article className="flex flex-col gap-4 py-2">
-      <header className="border-b border-line pb-4">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-dark">Policy</p>
-        <h1 className="mt-1 text-4xl">{title}</h1>
-        <p className="mt-2 text-sm text-ink-soft">
-          Last updated {site.legalUpdated}. This page is written in plain words. It applies to {site.name} in{" "}
-          {site.city}.
-        </p>
-      </header>
+    <article className="mx-auto flex w-full max-w-[680px] flex-col gap-4 py-2">
+      <PageHeader
+        eyebrow="Policy"
+        title={title}
+        description={`Last updated ${site.legalUpdated}. This page is written in plain words. It applies to ${site.name} in ${site.city}.`}
+      />
 
       <div className="legal-prose">{children}</div>
 

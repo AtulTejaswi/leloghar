@@ -7,20 +7,29 @@ export function PageHeader({
   description,
   actions,
   crumbs,
+  bordered = true,
+  className = "",
 }: {
   title: string;
   eyebrow?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   crumbs?: ReactNode;
+  /** Draws the bottom rule. Turn off when a page sits inside a layout that already has one. */
+  bordered?: boolean;
+  className?: string;
 }) {
   return (
-    <header className="flex flex-col gap-3 border-b border-line pb-5">
+    <header className={`flex flex-col gap-3 ${bordered ? "border-b border-line pb-5" : ""} ${className}`}>
       {crumbs ? <div>{crumbs}</div> : null}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           {eyebrow ? (
-            <div className="text-caption font-semibold uppercase tracking-[0.16em] text-clay">{eyebrow}</div>
+            typeof eyebrow === "string" ? (
+              <div className="text-caption font-semibold uppercase tracking-[0.16em] text-clay">{eyebrow}</div>
+            ) : (
+              <div>{eyebrow}</div>
+            )
           ) : null}
           <h1 className="mt-1 text-title sm:text-4xl">{title}</h1>
           {description ? <p className="mt-1.5 text-sm text-ink-soft">{description}</p> : null}

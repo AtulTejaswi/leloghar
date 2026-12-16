@@ -6,6 +6,7 @@ import { getOwnedListing } from "@/server/listings/queries";
 import { publishProblems } from "@/server/listings/schema";
 import { site } from "@/config/site";
 import { ListingForm, type ListingFormListing } from "@/components/listings/ListingForm";
+import { PageHeader } from "@/components/ui";
 import { photoUrl } from "@/server/storage/images";
 
 export const metadata: Metadata = { title: "Edit listing" };
@@ -95,13 +96,12 @@ export default async function EditListingPage({ params }: PageProps<"/dashboard/
   });
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl">{listing.title || "New listing"}</h1>
-        <p className="text-sm text-ink-soft">
-          {listing.locality?.name ?? site.city} · {listing.propertyType?.name ?? "Type not chosen"}
-        </p>
-      </div>
+    <div className="flex w-full max-w-[680px] flex-col gap-4">
+      <PageHeader
+        eyebrow="Owner area"
+        title={listing.title || "New listing"}
+        description={`${listing.locality?.name ?? site.city} · ${listing.propertyType?.name ?? "Type not chosen"}`}
+      />
 
       <ListingForm
         listing={formListing}

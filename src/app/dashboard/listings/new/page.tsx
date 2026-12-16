@@ -3,7 +3,7 @@ import { requireUser } from "@/server/auth/require";
 import { db } from "@/server/db";
 import { site } from "@/config/site";
 import { becomeOwnerAction, createDraftAction } from "@/app/actions/listings";
-import { Button } from "@/components/ui";
+import { Button, PageHeader } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Post a property" };
 
@@ -23,11 +23,8 @@ export default async function NewListingPage() {
 
   if (user.role === "SEEKER") {
     return (
-      <div className="flex max-w-[560px] flex-col gap-5 py-2">
-        <div>
-          <p className="text-[11px] font-semibold tracking-[0.18em] text-clay uppercase">Owner area</p>
-          <h1 className="mt-1 text-3xl">Post a property</h1>
-        </div>
+      <div className="flex w-full max-w-[680px] flex-col gap-5 py-2">
+        <PageHeader eyebrow="Owner area" title="Post a property" />
         <div className="rounded-[var(--radius-md)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
           <p className="text-[15px] text-ink-soft">
             Your account is a seeker account. One account can do both. Switch it on for posting and you can
@@ -42,14 +39,12 @@ export default async function NewListingPage() {
   }
 
   return (
-    <div className="flex max-w-[560px] flex-col gap-5 py-2">
-      <div>
-        <p className="text-[11px] font-semibold tracking-[0.18em] text-clay uppercase">Owner area</p>
-        <h1 className="mt-1 text-3xl">Post a property</h1>
-        <p className="mt-1.5 text-sm text-ink-soft">
-          First two choices, then a step-by-step form. Your work saves as a draft.
-        </p>
-      </div>
+    <div className="flex w-full max-w-[680px] flex-col gap-5 py-2">
+      <PageHeader
+        eyebrow="Owner area"
+        title="Post a property"
+        description="First two choices, then a step-by-step form. Your work saves as a draft."
+      />
 
       <form
         action={createDraftAction}

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { site } from "@/config/site";
@@ -41,8 +42,7 @@ export function AuthShell({
       </section>
 
       <section className="flex flex-col justify-center">
-        <h1 className="text-3xl">{title}</h1>
-        <p className="mt-1 mb-5 text-sm text-ink-soft">{intro}</p>
+        <PageHeader bordered={false} title={title} description={intro} className="mb-5" />
         <div className="rounded-[var(--radius-lg)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5">
           {children}
         </div>

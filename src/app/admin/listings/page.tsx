@@ -4,7 +4,7 @@ import type { ListingStatus } from "@prisma/client";
 import { requireAdmin } from "@/server/admin/require";
 import { listingQueue } from "@/server/admin/queries";
 import { formatDate, formatRupees } from "@/lib/format";
-import { Badge, EmptyState, Pagination } from "@/components/ui";
+import { Badge, EmptyState, Pagination, PageHeader } from "@/components/ui";
 import { statusLabel, statusTone } from "@/server/listings/labels";
 import { photoUrl } from "@/server/storage/images";
 
@@ -32,12 +32,11 @@ export default async function ReviewQueuePage({ searchParams }: PageProps<"/admi
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-xl">Review queue</h2>
-        <p className="text-[13px] text-ink-soft">
-          {total} listing{total === 1 ? "" : "s"} · oldest first
-        </p>
-      </div>
+      <PageHeader
+        bordered={false}
+        title="Review queue"
+        description={`${total} listing${total === 1 ? "" : "s"} · oldest first`}
+      />
 
       {params.ok ? (
         <p role="status" className="rounded-sm border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">

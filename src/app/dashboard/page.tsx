@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requireUser } from "@/server/auth/require";
 import { db } from "@/server/db";
 import { statusLabel, statusTone } from "@/server/listings/labels";
-import { Badge, EmptyState, Icon, type IconName } from "@/components/ui";
+import { Badge, EmptyState, Icon, type IconName, ButtonLink, PageHeader } from "@/components/ui";
 import { formatDate, formatRupees } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -39,22 +39,17 @@ export default async function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-4 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-[11px] font-semibold tracking-[0.18em] text-clay uppercase">Owner area</p>
-          <h1 className="mt-1 text-3xl sm:text-4xl">Your dashboard</h1>
-          <p className="mt-1.5 text-sm text-ink-soft">
-            Hello, {user.name}. Here is what is happening with your homes.
-          </p>
-        </div>
-        <Link
-          href="/dashboard/listings/new"
-          className="inline-flex h-11 w-fit items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-brand bg-brand px-4 text-[15px] font-medium text-white transition-colors hover:border-brand-dark hover:bg-brand-dark"
-        >
-          Post a property
-          <Icon name="arrow-up-right" size={16} />
-        </Link>
-      </header>
+      <PageHeader
+        eyebrow="Owner area"
+        title="Your dashboard"
+        description={`Hello, ${user.name}. Here is what is happening with your homes.`}
+        actions={
+          <ButtonLink href="/dashboard/listings/new">
+            Post a property
+            <Icon name="arrow-up-right" size={16} />
+          </ButtonLink>
+        }
+      />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map((tile) => {

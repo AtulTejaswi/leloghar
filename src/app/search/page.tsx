@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { site } from "@/config/site";
-import { EmptyState, Icon, Pagination } from "@/components/ui";
+import { EmptyState, Icon, Pagination, PageHeader } from "@/components/ui";
 import { ListingCard } from "@/components/listings/ListingCard";
 import { furnishingLabel } from "@/server/listings/labels";
 import { getCurrentUser } from "@/server/auth/session";
@@ -281,32 +281,31 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
   return (
     <div className="flex flex-col gap-6 py-2">
-      <header className="flex flex-col gap-3 border-b border-line pb-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-3xl sm:text-4xl">{heading}</h1>
-            <p className="mt-1 text-sm text-ink-soft">
-              {total === 0
-                ? "No homes match these filters."
-                : `Showing ${firstOnPage}–${lastOnPage} of ${total} ${total === 1 ? "home" : "homes"}.`}
-            </p>
-          </div>
-
-          <nav aria-label="Sort results" className="flex items-center gap-1 rounded-full border border-line bg-surface p-1">
-            {(Object.keys(sortLabels) as SortKey[]).map((key) => (
-              <Link
-                key={key}
-                href={makeHref(query, { sort: key === "newest" ? undefined : key })}
-                aria-current={query.sort === key ? "true" : undefined}
-                className={`rounded-full px-3 py-1 text-[13px] ${
-                  query.sort === key ? "bg-brand text-white" : "text-ink-soft hover:text-ink"
-                }`}
-              >
-                {sortLabels[key]}
-              </Link>
-            ))}
-          </nav>
-        </div>
+      <div className="flex flex-col gap-3">
+        <PageHeader
+          title={heading}
+          description={
+            total === 0
+              ? "No homes match these filters."
+              : `Showing ${firstOnPage}–${lastOnPage} of ${total} ${total === 1 ? "home" : "homes"}.`
+          }
+          actions={
+            <nav aria-label="Sort results" className="flex items-center gap-1 rounded-full border border-line bg-surface p-1">
+              {(Object.keys(sortLabels) as SortKey[]).map((key) => (
+                <Link
+                  key={key}
+                  href={makeHref(query, { sort: key === "newest" ? undefined : key })}
+                  aria-current={query.sort === key ? "true" : undefined}
+                  className={`rounded-full px-3 py-1 text-[13px] ${
+                    query.sort === key ? "bg-brand text-white" : "text-ink-soft hover:text-ink"
+                  }`}
+                >
+                  {sortLabels[key]}
+                </Link>
+              ))}
+            </nav>
+          }
+        />
 
         {savedNow || savedError ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-line bg-surface px-3 py-2 text-sm">
@@ -384,7 +383,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
             to save this search and run it again later.
           </p>
         )}
-      </header>
+      </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[264px_minmax(0,1fr)]">
         <aside className="lg:sticky lg:top-24 lg:self-start">

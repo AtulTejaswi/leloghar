@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/server/admin/require";
 import { getAuditEvent } from "@/server/admin/queries";
 import { formatDate } from "@/lib/format";
+import { PageHeader } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Audit entry" };
 
@@ -16,12 +17,15 @@ export default async function AuditEntryPage({ params }: PageProps<"/admin/audit
 
   return (
     <div className="flex max-w-3xl flex-col gap-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-xl">Audit entry</h2>
-        <Link href="/admin/audit" className="text-sm text-brand hover:underline">
-          Back to the log
-        </Link>
-      </div>
+      <PageHeader
+        bordered={false}
+        title="Audit entry"
+        actions={
+          <Link href="/admin/audit" className="text-sm text-brand hover:underline">
+            Back to the log
+          </Link>
+        }
+      />
 
       <p role="note" className="rounded-sm border border-line bg-surface px-3 py-2 text-[13px] text-ink-soft">
         This entry cannot be edited or deleted. To undo an action, do the opposite action; it appears as

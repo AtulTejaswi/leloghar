@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/server/admin/require";
 import { adminCounts, listingQueue } from "@/server/admin/queries";
 import { formatDate, formatRupees } from "@/lib/format";
-import { EmptyState } from "@/components/ui";
+import { EmptyState, PageHeader } from "@/components/ui";
 import { statusLabel } from "@/server/listings/labels";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -23,6 +23,11 @@ export default async function AdminHomePage({ searchParams }: PageProps<"/admin"
 
   return (
     <div className="flex flex-col gap-5">
+      <PageHeader
+        bordered={false}
+        title="Overview"
+        description="Counts, and the oldest listings waiting for a decision."
+      />
       {params.ok ? (
         <p role="status" className="rounded-sm border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">
           Done. The action is in the audit log.

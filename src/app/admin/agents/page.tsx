@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/server/admin/require";
 import { agentQueue } from "@/server/admin/queries";
-import { Button, EmptyState } from "@/components/ui";
+import { Button, EmptyState, PageHeader } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { reviewAgentApplicationAction } from "@/app/admin/actions";
 
@@ -16,7 +16,7 @@ export default async function AgentRequestsPage({ searchParams }: PageProps<"/ad
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-xl">Agent requests</h2>
+      <PageHeader bordered={false} title="Agent requests" />
 
       {params.ok ? (
         <p role="status" className="rounded-sm border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">

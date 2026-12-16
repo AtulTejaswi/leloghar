@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/server/auth/require";
 import { db } from "@/server/db";
-import { EmptyState } from "@/components/ui";
+import { EmptyState, PageHeader } from "@/components/ui";
 import { ListingCard } from "@/components/listings/ListingCard";
 
 export const metadata: Metadata = { title: "Saved homes" };
@@ -28,14 +28,15 @@ export default async function SavedPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-xl">Saved homes</h2>
-        <p className="mt-1 text-sm text-ink-soft">
-          {favorites.length === 0
+      <PageHeader
+        bordered={false}
+        title="Saved homes"
+        description={
+          favorites.length === 0
             ? "The homes you keep for later appear here."
-            : `${favorites.length} saved ${favorites.length === 1 ? "home" : "homes"}. Use the heart again to remove one.`}
-        </p>
-      </div>
+            : `${favorites.length} saved ${favorites.length === 1 ? "home" : "homes"}. Use the heart again to remove one.`
+        }
+      />
 
       {favorites.length === 0 ? (
         <EmptyState

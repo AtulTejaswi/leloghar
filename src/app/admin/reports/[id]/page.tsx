@@ -5,7 +5,7 @@ import { requireAdmin } from "@/server/admin/require";
 import { getReport } from "@/server/admin/queries";
 import { reportReasonLabel } from "@/server/admin/reasons";
 import { statusLabel } from "@/server/listings/labels";
-import { Button } from "@/components/ui";
+import { Button, PageHeader } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { reviewReportAction } from "@/app/admin/actions";
 
@@ -28,6 +28,12 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/a
         ← Back to reports
       </Link>
 
+      <PageHeader
+        bordered={false}
+        title="Report"
+        description={`${reportReasonLabel[report.reason]} · ${report.status}`}
+      />
+
       {error ? (
         <p role="alert" className="rounded-sm border border-danger bg-danger-soft px-3 py-2 text-sm text-danger">
           {error}
@@ -35,7 +41,7 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/a
       ) : null}
 
       <section className="rounded-md border border-line bg-surface p-4 text-sm">
-        <h2 className="text-lg">Report</h2>
+        <h2 className="text-lg">What was reported</h2>
         <p className="mt-1 text-ink">
           {reportReasonLabel[report.reason]} · <span className="text-ink-soft">{report.status}</span>
         </p>

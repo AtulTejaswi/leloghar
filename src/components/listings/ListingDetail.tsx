@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Amenity, City, Listing, ListingPhoto, Locality, PropertyType } from "@prisma/client";
 import { formatDate, formatRupees } from "@/lib/format";
-import { Badge, Icon, type IconName } from "@/components/ui";
+import { Badge, Icon, type IconName, PageHeader } from "@/components/ui";
 import {
   areaTypeLabel,
   areaUnitLabel,
@@ -186,28 +186,25 @@ export function ListingDetail({
         <PhotoPlaceholder className="aspect-[4/3] max-h-[420px] w-full rounded-[var(--radius-lg)] border border-line" />
       )}
 
-      <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge tone="brand">{listing.transactionType ? transactionLabel[listing.transactionType] : "Listing"}</Badge>
-          {listing.owner ? <Badge tone="neutral">Posted by {posterLabel}</Badge> : null}
-          {listing.propertyType ? <Badge tone="neutral">{listing.propertyType.name}</Badge> : null}
-        </div>
+      <PageHeader
+        bordered={false}
+        eyebrow={
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="brand">{listing.transactionType ? transactionLabel[listing.transactionType] : "Listing"}</Badge>
+            {listing.owner ? <Badge tone="neutral">Posted by {posterLabel}</Badge> : null}
+            {listing.propertyType ? <Badge tone="neutral">{listing.propertyType.name}</Badge> : null}
+          </div>
+        }
+        title={listing.title || "Untitled listing"}
+        description={[location, listing.society].filter(Boolean).join(" · ") || "Location not given"}
+      />
 
-        <h1 className="text-3xl leading-tight text-ink sm:text-4xl">
-          {listing.title || "Untitled listing"}
-        </h1>
-
-        <p className="text-sm text-ink-soft">
-          {[location, listing.society].filter(Boolean).join(" · ") || "Location not given"}
-        </p>
-
-        <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <p className="font-display text-3xl text-ink">{price ?? "Price on request"}</p>
-          {listing.publishedAt ? (
-            <p className="text-[13px] text-ink-faint">Posted {formatDate(listing.publishedAt)}</p>
-          ) : null}
-        </div>
-      </header>
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <p className="font-display text-3xl text-ink">{price ?? "Price on request"}</p>
+        {listing.publishedAt ? (
+          <p className="text-[13px] text-ink-faint">Posted {formatDate(listing.publishedAt)}</p>
+        ) : null}
+      </div>
 
       {facts.length > 0 ? (
         <section>

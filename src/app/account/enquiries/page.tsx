@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/server/auth/require";
 import { db } from "@/server/db";
-import { Badge, EmptyState } from "@/components/ui";
+import { Badge, EmptyState, PageHeader } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { photoUrl } from "@/server/storage/images";
 
@@ -33,10 +33,7 @@ export default async function EnquiriesPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-xl">My enquiries</h2>
-        <p className="mt-1 text-sm text-ink-soft">Homes you asked about. The owner replies by phone.</p>
-      </div>
+      <PageHeader bordered={false} title="My enquiries" description="Homes you asked about. The owner replies by phone." />
 
       {enquiries.length === 0 ? (
         <EmptyState

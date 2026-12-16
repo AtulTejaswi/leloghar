@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/server/auth/require";
 import { resendOtpAction } from "@/app/actions/auth";
-import { Button } from "@/components/ui";
+import { Button, PageHeader } from "@/components/ui";
 import { VerifyForm } from "./verify-form";
 
 export const metadata: Metadata = { title: "Verify your account" };
@@ -26,9 +26,8 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
 
   if (verified) {
     return (
-      <div className="mx-auto flex max-w-[480px] flex-col gap-3 py-8">
-        <h1 className="text-3xl">Your account is verified</h1>
-        <p className="text-sm text-ink-soft">Nothing else to do here.</p>
+      <div className="mx-auto flex w-full max-w-[680px] flex-col gap-3 py-8">
+        <PageHeader bordered={false} title="Your account is verified" description="Nothing else to do here." />
         <Link href="/account/profile" className="text-sm font-medium text-brand hover:underline">
           Go to your profile
         </Link>
@@ -37,9 +36,12 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
   }
 
   return (
-    <div className="mx-auto flex max-w-[480px] flex-col gap-3 py-6">
-      <h1 className="text-3xl">Check your {isEmail ? "email" : "phone"}</h1>
-      <p className="text-sm text-ink-soft">We sent a 6-digit code to {destination}.</p>
+    <div className="mx-auto flex w-full max-w-[680px] flex-col gap-3 py-6">
+      <PageHeader
+        bordered={false}
+        title={`Check your ${isEmail ? "email" : "phone"}`}
+        description={`We sent a 6-digit code to ${destination}.`}
+      />
 
       {params.resent ? (
         <p role="status" className="rounded-[var(--radius-sm)] border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">

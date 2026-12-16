@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/server/admin/require";
 import { db } from "@/server/db";
-import { Button, EmptyState } from "@/components/ui";
+import { Button, EmptyState, PageHeader } from "@/components/ui";
 import { formatDate, formatRupees } from "@/lib/format";
 import { createPlanAction } from "@/app/admin/actions/plans";
 
@@ -37,10 +37,11 @@ export default async function PlansPage({ searchParams }: PageProps<"/admin/plan
 
   return (
     <div className="flex max-w-4xl flex-col gap-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-xl">Plans</h2>
-        <p className="text-[13px] text-ink-soft">No payment gateway is connected. Nothing can be charged yet.</p>
-      </div>
+      <PageHeader
+        bordered={false}
+        title="Plans"
+        description="No payment gateway is connected. Nothing can be charged yet."
+      />
 
       {typeof params.err === "string" ? (
         <p role="alert" className="rounded-sm border border-danger-border bg-danger-soft px-3 py-2 text-sm text-danger">

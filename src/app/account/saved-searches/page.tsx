@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/server/auth/require";
 import { db } from "@/server/db";
-import { EmptyState, Icon } from "@/components/ui";
+import { EmptyState, Icon, PageHeader } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { deleteSavedSearchAction } from "@/app/actions/saved-searches";
 
@@ -35,10 +35,7 @@ export default async function SavedSearchesPage({ searchParams }: PageProps<"/ac
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-xl">Saved searches</h2>
-        <p className="mt-1 text-sm text-ink-soft">Run a saved search again with one click.</p>
-      </div>
+      <PageHeader bordered={false} title="Saved searches" description="Run a saved search again with one click." />
 
       {removed ? (
         <p role="status" className="rounded-sm border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">

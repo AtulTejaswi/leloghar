@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/server/admin/require";
 import { auditPage } from "@/server/admin/queries";
-import { EmptyState } from "@/components/ui";
+import { EmptyState, PageHeader } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Audit log" };
@@ -29,10 +29,11 @@ export default async function AuditLogPage({ searchParams }: PageProps<"/admin/a
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-xl">Audit log</h2>
-        <p className="text-[13px] text-ink-soft">Newest first · entries cannot be edited or deleted</p>
-      </div>
+      <PageHeader
+        bordered={false}
+        title="Audit log"
+        description="Newest first · entries cannot be edited or deleted"
+      />
 
       <form method="get" action="/admin/audit" className="flex flex-wrap items-end gap-2">
         <div className="flex flex-col gap-1">

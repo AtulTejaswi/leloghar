@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireAdminRole } from "@/server/admin/require";
 import { getAdminCredential } from "@/server/admin/credential";
-import { Button, Input } from "@/components/ui";
+import { Button, Input, PageHeader } from "@/components/ui";
 import {
   confirmEnrolmentAction,
   startEnrolmentAction,
@@ -36,12 +36,12 @@ export default async function AdminSecondFactorPage({ searchParams }: PageProps<
   const error = typeof params.err === "string" ? params.err : null;
 
   return (
-    <div className="max-w-xl">
-      <h2 className="text-xl">Second factor</h2>
-      <p className="mt-1 text-sm text-ink-soft">
-        Admin accounts need a code from an authenticator app, in this browser, before they can open
-        any admin page. A stolen password alone is not enough.
-      </p>
+    <div className="max-w-[680px]">
+      <PageHeader
+        bordered={false}
+        title="Second factor"
+        description="Admin accounts need a code from an authenticator app, in this browser, before they can open any admin page. A stolen password alone is not enough."
+      />
 
       {error ? (
         <p role="alert" className="mt-3 rounded-sm border border-danger bg-danger-soft px-3 py-2 text-sm text-danger">

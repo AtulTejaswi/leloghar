@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { site } from "@/config/site";
 import { db } from "@/server/db";
-import { Button } from "@/components/ui";
+import { Button, PageHeader } from "@/components/ui";
 import { ListingCard } from "@/components/listings/ListingCard";
 import { searchInclude } from "@/server/listings/search";
 
@@ -37,15 +37,12 @@ export default async function HomePage() {
         </div>
 
         <div className="relative flex flex-col gap-5 p-5 sm:p-8 lg:p-10">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent-dark">
-            {site.city} · homes for sale and rent
-          </p>
-          <h1 className="max-w-[18ch] text-4xl leading-[1.05] sm:text-5xl lg:text-6xl">
-            A home in {site.city}, checked by a person before it goes live.
-          </h1>
-          <p className="max-w-lg text-[15px] text-ink-soft">
-            Search by locality or browse what is new. Posting is free for owners and agents.
-          </p>
+          <PageHeader
+            bordered={false}
+            eyebrow={`${site.city} · homes for sale and rent`}
+            title={`A home in ${site.city}, checked by a person before it goes live.`}
+            description="Search by locality or browse what is new. Posting is free for owners and agents."
+          />
 
           <form
             action="/search"

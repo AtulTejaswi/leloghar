@@ -1,17 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@/components/ui";
+import { Button, PageHeader } from "@/components/ui";
 
 /** Friendly fallback. The error text itself is never shown to a visitor. */
 export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <div className="flex flex-col items-start gap-3 py-16">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-dark">Something broke</p>
-      <h1 className="text-4xl">This page did not load</h1>
-      <p className="max-w-md text-sm text-ink-soft">
-        The problem is on our side, not yours. Try again, or go back to the home page.
-      </p>
+      <PageHeader
+        bordered={false}
+        eyebrow="Something broke"
+        title="This page did not load"
+        description="The problem is on our side, not yours. Try again, or go back to the home page."
+      />
       <div className="mt-2 flex flex-wrap gap-2">
         <Button onClick={reset}>Try again</Button>
         <Link

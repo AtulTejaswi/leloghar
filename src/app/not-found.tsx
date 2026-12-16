@@ -1,14 +1,15 @@
 import Link from "next/link";
-import { Button, ButtonLink } from "@/components/ui";
+import { Button, ButtonLink, PageHeader } from "@/components/ui";
 
 export default function NotFoundPage() {
   return (
     <div className="flex flex-col items-start gap-3 py-16">
-      <p className="text-caption font-semibold uppercase tracking-[0.16em] text-accent-dark">404</p>
-      <h1 className="text-display">This page is not here</h1>
-      <p className="max-w-md text-sm text-ink-soft">
-        The link may be old, or the listing may be closed. Search again, or post a property.
-      </p>
+      <PageHeader
+        bordered={false}
+        eyebrow="404"
+        title="This page is not here"
+        description="The link may be old, or the listing may be closed. Search again, or post a property."
+      />
       <form method="get" action="/search" className="mt-2 flex w-full max-w-md flex-wrap items-end gap-2">
         <input type="hidden" name="type" value="buy" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">

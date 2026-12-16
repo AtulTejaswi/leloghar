@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/server/auth/require";
 import { db } from "@/server/db";
-import { Badge, Card } from "@/components/ui";
+import { Badge, Card, PageHeader } from "@/components/ui";
 import { ProfileForm } from "./profile-form";
 
 export const metadata: Metadata = { title: "Your profile" };
@@ -28,11 +28,8 @@ export default async function ProfilePage({ searchParams }: PageProps<"/account/
   const needsVerification = !emailVerified && !phoneVerified;
 
   return (
-    <div className="flex max-w-[640px] flex-col gap-6 py-4">
-      <div>
-        <h2 className="text-2xl">Your profile</h2>
-        <p className="mt-1 text-sm text-ink-soft">Details here appear on the enquiries you send.</p>
-      </div>
+    <div className="flex w-full max-w-[680px] flex-col gap-6 py-4">
+      <PageHeader bordered={false} title="Your profile" description="Details here appear on the enquiries you send." />
 
       {params.verified ? (
         <p role="status" className="rounded-sm border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">

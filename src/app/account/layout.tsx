@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/server/auth/require";
+import { PageHeader } from "@/components/ui";
 
 const link =
   "rounded-full px-3 py-1.5 text-sm text-ink-soft transition-colors hover:bg-brand-soft hover:text-brand-dark";
@@ -10,11 +11,8 @@ export default async function AccountLayout({ children }: { children: React.Reac
 
   return (
     <div className="flex flex-col gap-5 py-2">
-      <header className="flex flex-col gap-3 border-b border-line pb-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="text-3xl">Your account</h1>
-          <p className="text-sm text-ink-soft">{user.email ?? user.phone ?? user.name}</p>
-        </div>
+      <PageHeader title="Your account" description={user.email ?? user.phone ?? user.name} />
+      <div>
         <nav aria-label="Account" className="flex flex-wrap gap-1">
           <Link href="/account/profile" className={link}>
             Profile
@@ -32,7 +30,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
             Owner dashboard
           </Link>
         </nav>
-      </header>
+      </div>
       {children}
     </div>
   );

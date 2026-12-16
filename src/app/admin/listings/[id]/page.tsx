@@ -7,7 +7,7 @@ import { findPossibleDuplicates } from "@/server/admin/duplicates";
 import { moderationReasons, reportReasonLabel } from "@/server/admin/reasons";
 import { statusLabel, statusTone } from "@/server/listings/labels";
 import { ListingDetail } from "@/components/listings/ListingDetail";
-import { Badge, Button, Input, Select } from "@/components/ui";
+import { Badge, Button, Input, Select, PageHeader } from "@/components/ui";
 import { formatDate, formatRupees } from "@/lib/format";
 import {
   decideListingAction,
@@ -49,6 +49,12 @@ export default async function AdminListingPage({ params, searchParams }: PagePro
         </Link>
         <Badge tone={statusTone[listing.status]}>{statusLabel[listing.status]}</Badge>
       </div>
+
+      <PageHeader
+        bordered={false}
+        title={listing.title || "Untitled listing"}
+        description={listing.owner?.name ? `Posted by ${listing.owner.name}` : undefined}
+      />
 
       {error ? (
         <p role="alert" className="rounded-sm border border-danger bg-danger-soft px-3 py-2 text-sm text-danger">

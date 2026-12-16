@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/server/admin/require";
 import { findUsers } from "@/server/admin/queries";
-import { EmptyState } from "@/components/ui";
+import { EmptyState, PageHeader } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { setUserStatusAction } from "@/app/admin/actions";
 
@@ -15,7 +15,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
 
   return (
     <div className="flex max-w-4xl flex-col gap-4">
-      <h2 className="text-xl">Users</h2>
+      <PageHeader bordered={false} title="Users" />
 
       {params.ok ? (
         <p role="status" className="rounded-sm border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">

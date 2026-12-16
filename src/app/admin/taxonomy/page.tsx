@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/server/admin/require";
 import { getTaxonomyData, listAmenities, listPropertyTypes } from "@/server/admin/queries";
-import { Button } from "@/components/ui";
+import { Button, PageHeader } from "@/components/ui";
 import {
   addAmenityAction,
   addCityAction,
@@ -30,7 +30,7 @@ export default async function TaxonomyPage({ searchParams }: PageProps<"/admin/t
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">
-      <h2 className="text-xl">Taxonomy</h2>
+      <PageHeader bordered={false} title="Taxonomy" description="Localities and property types shown in search and post forms." />
 
       {error ? (
         <p role="alert" className="rounded-sm border border-danger bg-danger-soft px-3 py-2 text-sm text-danger">

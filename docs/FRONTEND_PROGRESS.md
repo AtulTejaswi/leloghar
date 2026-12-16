@@ -113,16 +113,17 @@ Working phase by phase. Commits so far cover Phases 0-3.
 - `/design` shows every component and state.
 - `npm run check:kit` (in CI) fails on hex colours, off-palette classes and raw controls in the kit.
 
-### Phase 3 - app shell (in progress)
+### Phase 3 - app shell (done)
 - Header: Buy/Rent with active state, Saved link with count, user Menu with Log out, guest state
   (Log in + Post a property), compact locality search on non-home pages, mobile full-height menu.
 - Footer: four short groups with real locality links; Design system link only outside production.
-- `not-found.tsx` has a locality search box.
-- Still open in Phase 3: move every page heading onto `PageHeader`, reading width on forms/legal.
-
-### Still to do from the plan
-- Phase 3 finish, then Phases 4-11 (home, listing card and search, detail, auth/account, dashboard/form,
-  admin, content/brand, QA). Phases 4-11 are not started.
+- `not-found.tsx` has a locality search box; `error.tsx` uses plain text.
+- Every page heading uses `PageHeader`: search, home, dashboard pages, listings, new and edit listing,
+  leads, verify, account pages, admin pages, legal pages, auth screens, listing detail, 404 and error.
+  Section layouts (account, admin) keep their sub-navigation under one `PageHeader`.
+- Reading width: forms and legal pages use a 680 px column (`dashboard/listings/new`,
+  `dashboard/listings/[id]/edit`, `account/profile`, `verify`, `legal-page.tsx`, admin 2FA).
+- `PageHeader` takes `bordered={false}` for pages inside a layout that already has a rule.
 - Screenshots at 360/1280: the preview browser stopped swapping streamed page content in this session,
   so pages were checked by server HTML and HTTP status, not by screenshot. No `docs/ui-before/` set exists.
 

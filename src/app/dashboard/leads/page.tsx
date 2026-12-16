@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/server/auth/require";
 import { db } from "@/server/db";
-import { Badge, EmptyState } from "@/components/ui";
+import { Badge, EmptyState, PageHeader } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Enquiries" };
@@ -25,10 +25,7 @@ export default async function LeadsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-xl">Enquiries</h2>
-        <p className="mt-1 text-sm text-ink-soft">People who wrote about your listings. Newest first.</p>
-      </div>
+      <PageHeader title="Enquiries" description="People who wrote about your listings. Newest first." />
 
       {enquiries.length === 0 ? (
         <EmptyState
