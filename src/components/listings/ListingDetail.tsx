@@ -1,6 +1,6 @@
-import Link from "next/link";
 import type { Amenity, City, Listing, ListingPhoto, Locality, PropertyType } from "@prisma/client";
-import { formatDate, formatRupees } from "@/lib/format";
+import { site } from "@/config/site";
+import { formatDate, formatRupees, pricePerSqft } from "@/lib/format";
 import { Badge, Icon, type IconName, PageHeader } from "@/components/ui";
 import {
   areaTypeLabel,
@@ -13,7 +13,11 @@ import {
   transactionLabel,
 } from "@/server/listings/labels";
 import { photoUrl } from "@/server/storage/images";
+import { ExpandableText } from "./ExpandableText";
+import { FavoriteButton } from "./FavoriteButton";
+import { Gallery, type GalleryPhoto } from "./Gallery";
 import { PhotoPlaceholder } from "./PhotoPlaceholder";
+import { ShareButton } from "./ShareButton";
 
 export type ListingDetailData = Listing & {
   photos: ListingPhoto[];
@@ -31,14 +35,23 @@ export type ListingDetailData = Listing & {
 export function ListingDetail({
   listing,
   photoIndex = 0,
-  photoHref,
+  favourite = false,
+  isFavorited = false,
+  shareUrl = null,
 }: {
   listing: ListingDetailData;
   photoIndex?: number;
-  photoHref?: (index: number) => string;
+  /** Shows the saved-heart button. The public page turns this on. */
+  favourite?: boolean;
+  isFavorited?: boolean;
+  /** Shows the share button when a public link exists. */
+  shareUrl?: string | null;
 }) {
   const price = listing.price
     ? `${formatRupees(listing.price)}${listing.pricePeriod ? ` ${pricePeriodLabel[listing.pricePeriod]}` : ""}`
+    : null;
+  const perSqft = listing.price !== null && !listing.pricePeriod
+    ? pricePerSqft(listing.price, listing.areaValue, listing.areaUnit)
     : null;
 
   const areaText =
@@ -49,22 +62,10 @@ export function ListingDetail({
       : null;
 
   const factList: { icon: IconName; label: string | null; hint: string }[] = [
-    {
-      icon: "bed",
-      label: bhkLabel(listing.bedrooms),
-      hint: "Bedrooms",
-    },
-    {
-      icon: "bath",
-      label: listing.bathrooms === null ? null : `${listing.bathrooms}`,
-      hint: "Bathrooms",
-    },
+    { icon: "bed", label: bhkLabel(listing.bedrooms), hint: "Bedrooms" },
+    { icon: "bath", label: listing.bathrooms === null ? null : `${listing.bathrooms}`, hint: "Bathrooms" },
     { icon: "maximize", label: areaText, hint: "Area" },
-    {
-      icon: "building",
-      label: listing.propertyType?.name ?? null,
-      hint: "Property type",
-    },
+    { icon: "building", label: listing.propertyType?.name ?? null, hint: "Property type" },
     {
       icon: "layers",
       label:
@@ -73,16 +74,8 @@ export function ListingDetail({
           : `Floor ${listing.floor ?? "—"}${listing.totalFloors ? ` of ${listing.totalFloors}` : ""}`,
       hint: "Floor",
     },
-    {
-      icon: "sofa",
-      label: listing.furnishing ? furnishingLabel[listing.furnishing] : null,
-      hint: "Furnishing",
-    },
-    {
-      icon: "compass",
-      label: listing.facing ? `${facingLabel[listing.facing]} facing` : null,
-      hint: "Facing",
-    },
+    { icon: "sofa", label: listing.furnishing ? furnishingLabel[listing.furnishing] : null, hint: "Furnishing" },
+    { icon: "compass", label: listing.facing ? `${facingLabel[listing.facing]} facing` : null, hint: "Facing" },
     {
       icon: "calendar",
       label: listing.possessionStatus
@@ -97,114 +90,79 @@ export function ListingDetail({
   ];
   const facts = factList.filter((fact) => fact.label);
 
+  // Price details: price, deposit, maintenance and negotiable. Rent shows the monthly total.
+  const renting = listing.transactionType === "RENT";
+  const priceRows: { label: string; value: string }[] = [];
+  if (price) priceRows.push({ label: renting ? "Rent" : "Price", value: price });
+  if (listing.deposit !== null) priceRows.push({ label: "Deposit", value: formatRupees(listing.deposit) });
+  if (listing.maintenance !== null) {
+    priceRows.push({
+      label: "Maintenance",
+      value: listing.maintenanceIncluded ? "Included in rent" : `${formatRupees(listing.maintenance)} per month`,
+    });
+  }
+  if (renting && listing.price !== null && listing.maintenance && !listing.maintenanceIncluded) {
+    priceRows.push({ label: "Total monthly cost", value: `${formatRupees(listing.price + listing.maintenance)} per month` });
+  }
+  if (listing.negotiable) priceRows.push({ label: "Negotiable", value: "Yes" });
+
   const extras = [
     { label: "Balconies", value: listing.balconies === null ? null : String(listing.balconies) },
-    { label: "Property age", value: listing.ageYears === null ? null : listing.ageYears === 0 ? "New" : `${listing.ageYears} years` },
-    { label: "Deposit", value: listing.deposit === null ? null : formatRupees(listing.deposit) },
     {
-      label: "Maintenance",
-      value:
-        listing.maintenance === null
-          ? null
-          : listing.maintenanceIncluded
-            ? "Included in rent"
-            : `${formatRupees(listing.maintenance)} per month`,
+      label: "Property age",
+      value: listing.ageYears === null ? null : listing.ageYears === 0 ? "New" : `${listing.ageYears} years`,
     },
-    { label: "Negotiable", value: listing.negotiable ? "Yes" : null },
     { label: "Society", value: listing.society || null },
   ].filter((item) => item.value);
 
-  const safeIndex = Math.min(Math.max(photoIndex, 0), Math.max(listing.photos.length - 1, 0));
-  const cover = listing.photos[safeIndex];
-  const gallery = listing.photos
-    .map((photo, index) => ({ photo, index }))
-    .filter((item) => item.index !== safeIndex)
-    .slice(0, 4);
+  const photos: GalleryPhoto[] = listing.photos.map((photo) => ({
+    id: photo.id,
+    src: photoUrl(photo.storageKey, "full"),
+    thumb: photoUrl(photo.storageKey, "thumb"),
+    width: photo.width,
+    height: photo.height,
+  }));
 
   const posterLabel = listing.owner?.role === "AGENT" ? "Agent" : "Owner";
   const location = [listing.locality?.name, listing.city?.name].filter(Boolean).join(", ");
+  const title = listing.title || "Untitled listing";
 
   return (
     <article className="flex flex-col gap-6">
-      {cover ? (
-        <div className="flex flex-col gap-2">
-          <div className="relative overflow-hidden rounded-[var(--radius-lg)] border border-line bg-line-soft">
-            {/* eslint-disable-next-line @next/next/no-img-element -- our own image service */}
-            <img
-              src={photoUrl(cover.storageKey, "full")}
-              alt={listing.title || "Property photo"}
-              width={cover.width}
-              height={cover.height}
-              className="aspect-[4/3] w-full object-cover sm:aspect-[16/10]"
-            />
-            {listing.photos.length > 1 ? (
-              <p className="absolute bottom-3 right-3 rounded-full bg-ink-deep/80 px-3 py-1 text-[12px] text-white">
-                {safeIndex + 1} / {listing.photos.length}
-              </p>
-            ) : null}
-          </div>
-
-          {gallery.length > 0 ? (
-            <ul className="grid grid-cols-4 gap-2">
-              {gallery.map(({ photo, index }) =>
-                photoHref ? (
-                  <li key={photo.id}>
-                    <Link
-                      href={photoHref(index)}
-                      aria-label={`Show photo ${index + 1} of ${listing.photos.length}`}
-                      className="block overflow-hidden rounded-[var(--radius-sm)] border border-line hover:border-brand"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element -- our own image service */}
-                      <img
-                        src={photoUrl(photo.storageKey, "thumb")}
-                        alt=""
-                        width={photo.width}
-                        height={photo.height}
-                        className="aspect-[4/3] w-full object-cover"
-                        loading="lazy"
-                      />
-                    </Link>
-                  </li>
-                ) : (
-                  <li key={photo.id}>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- our own image service */}
-                    <img
-                      src={photoUrl(photo.storageKey, "thumb")}
-                      alt=""
-                      width={photo.width}
-                      height={photo.height}
-                      className="aspect-[4/3] w-full rounded-[var(--radius-sm)] border border-line object-cover"
-                      loading="lazy"
-                    />
-                  </li>
-                ),
-              )}
-            </ul>
-          ) : null}
-        </div>
-      ) : (
-        <PhotoPlaceholder className="aspect-[4/3] max-h-[420px] w-full rounded-[var(--radius-lg)] border border-line" />
-      )}
-
       <PageHeader
         bordered={false}
         eyebrow={
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone="brand">{listing.transactionType ? transactionLabel[listing.transactionType] : "Listing"}</Badge>
-            {listing.owner ? <Badge tone="neutral">Posted by {posterLabel}</Badge> : null}
+            <Badge preset={posterLabel === "Agent" ? "agent" : "owner"} />
             {listing.propertyType ? <Badge tone="neutral">{listing.propertyType.name}</Badge> : null}
           </div>
         }
-        title={listing.title || "Untitled listing"}
+        title={title}
         description={[location, listing.society].filter(Boolean).join(" · ") || "Location not given"}
+        actions={
+          shareUrl || favourite ? (
+            <>
+              {shareUrl ? <ShareButton url={shareUrl} /> : null}
+              {favourite ? <FavoriteButton listingId={listing.id} isFavorited={isFavorited} /> : null}
+            </>
+          ) : undefined
+        }
       />
 
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <p className="font-display text-3xl text-ink">{price ?? "Price on request"}</p>
+        <p className="num font-display text-4xl leading-tight text-accent-dark">{price ?? "Price on request"}</p>
+        {perSqft ? <p className="num text-[13px] text-ink-faint">{perSqft}</p> : null}
         {listing.publishedAt ? (
           <p className="text-[13px] text-ink-faint">Posted {formatDate(listing.publishedAt)}</p>
         ) : null}
       </div>
+
+      {photos.length > 0 ? (
+        <Gallery photos={photos} title={title} initialIndex={photoIndex} />
+      ) : (
+        <PhotoPlaceholder className="aspect-[4/3] max-h-[420px] w-full rounded-[var(--radius-lg)] border border-line" />
+      )}
 
       {facts.length > 0 ? (
         <section>
@@ -223,6 +181,55 @@ export function ListingDetail({
         </section>
       ) : null}
 
+      {priceRows.length > 0 ? (
+        <section>
+          <h2 className="mb-2 text-lg">Price details</h2>
+          <dl className="grid gap-x-6 border-t border-line sm:grid-cols-2">
+            {priceRows.map((row) => (
+              <div key={row.label} className="flex justify-between gap-4 border-b border-line-soft py-2 text-sm">
+                <dt className="text-ink-soft">{row.label}</dt>
+                <dd className="num text-right font-medium text-ink">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+
+      {listing.description ? (
+        <section>
+          <h2 className="mb-2 text-lg">About this property</h2>
+          <ExpandableText
+            text={listing.description}
+            className="max-w-[65ch] whitespace-pre-line text-[15px] leading-relaxed text-ink"
+          />
+        </section>
+      ) : null}
+
+      {listing.amenities.length > 0 ? (
+        <section>
+          <h2 className="mb-2 text-lg">Amenities</h2>
+          <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            {listing.amenities.map(({ amenity }) => (
+              <li key={amenity.id} className="flex items-center gap-2 text-sm text-ink">
+                <Icon name="check" size={16} className="text-brand" />
+                {amenity.name}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <section>
+        <h2 className="mb-2 text-lg">Location</h2>
+        <p className="flex items-start gap-2 text-sm text-ink">
+          <Icon name="map-pin" size={16} className="mt-0.5 text-clay" />
+          <span>{location || site.city}</span>
+        </p>
+        <p className="mt-1 text-[13px] text-ink-soft">
+          We show the locality only, never the exact address. Ask the owner for the address.
+        </p>
+      </section>
+
       {extras.length > 0 ? (
         <section>
           <h2 className="mb-2 text-lg">More details</h2>
@@ -234,26 +241,6 @@ export function ListingDetail({
               </div>
             ))}
           </dl>
-        </section>
-      ) : null}
-
-      {listing.description ? (
-        <section>
-          <h2 className="mb-2 text-lg">About this property</h2>
-          <p className="max-w-[65ch] whitespace-pre-line text-[15px] leading-relaxed text-ink">{listing.description}</p>
-        </section>
-      ) : null}
-
-      {listing.amenities.length > 0 ? (
-        <section>
-          <h2 className="mb-2 text-lg">Amenities</h2>
-          <ul className="flex flex-wrap gap-1.5">
-            {listing.amenities.map(({ amenity }) => (
-              <li key={amenity.id}>
-                <Badge>{amenity.name}</Badge>
-              </li>
-            ))}
-          </ul>
         </section>
       ) : null}
     </article>

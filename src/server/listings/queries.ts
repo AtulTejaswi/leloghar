@@ -45,10 +45,10 @@ export async function ownerStatusCounts(ownerId: string) {
   return counts;
 }
 
-/** Used by the preview page before a listing is live. */
-export function getPublicListing(id: string) {
+/** Public page: live listings, plus paused, closed and expired ones so they can show a status banner. */
+export function getListingForPage(id: string) {
   return db.listing.findFirst({
-    where: { id, status: "PUBLISHED" },
+    where: { id, status: { in: ["PUBLISHED", "PAUSED", "CLOSED", "EXPIRED"] } },
     include: listingInclude,
   });
 }

@@ -159,6 +159,28 @@ Working phase by phase. Commits so far cover Phases 0-3.
   Saved search email alerts do not exist, so the page does not promise them.
 - `searchInclude` now returns a photo count; favourites does too.
 
+### Phase 6 - property detail page (done)
+- `ListingDetail`: `PageHeader` with transaction, poster and type badges, plus Share and saved-heart
+  buttons on the live page; price with per-sq-ft text; price details box (deposit, maintenance,
+  negotiable, total monthly cost for rent); Key facts and More details unchanged.
+- Gallery (`src/components/listings/Gallery.tsx`): large 4:3 photo with counter, swipeable thumbnail
+  strip (scrolls on phones), full-screen lightbox with arrow keys, Esc, focus trap and restore.
+  Thumbnails link to `?photo=n`, so they still work without JavaScript.
+- Description collapses past 420 characters with Read more/less. Amenities are a two-column list
+  with check icons. New Location block: locality and city only, with a note that the exact address
+  is not shown.
+- Contact panel: poster, agency, phone reveal for signed-in users (`revealPhoneAction`, logged in the
+  audit log as PHONE_REVEALED), enquiry form with Notice states, and a clear "Log in to contact"
+  block for guests. Report is a quiet link that opens a dialog.
+- Phone bottom bar: Enquire opens the contact sheet; Call reveals the number or goes to login.
+- Breadcrumb uses the `Breadcrumb` component and ends at the listing title.
+- Paused, closed and expired listings show a Notice banner with a link to similar homes, and the
+  enquiry form is closed. Only live listings emit JSON-LD (`RealEstateListing`) and Open Graph /
+  Twitter tags with the cover photo.
+- `property/[id]/loading.tsx` uses `DetailSkeleton`.
+- Not verified in DB: the seed data has no photos and no same-locality sibling, so the lightbox,
+  og:image and similar listings were checked by code and build only.
+
 ## Not done
 
 - The photo grid was only checked in its empty state. No listing in the local database has photos, so the

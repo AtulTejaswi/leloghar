@@ -3,21 +3,34 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { site } from "@/config/site";
-import { getPublicListing } from "@/server/listings/queries";
-import { areaTypeLabel, areaUnitLabel, pricePeriodLabel, reportReasonLabel } from "@/server/listings/labels";
-import { ListingDetail } from "@/components/listings/ListingDetail";
-import { ListingCard } from "@/components/listings/ListingCard";
-import { ShareButton } from "@/components/listings/ShareButton";
-import { Badge, Icon } from "@/components/ui";
-import { reportListingAction } from "@/app/actions/reports";
-import { EnquiryForm } from "@/components/listings/EnquiryForm";
+import { db } from "@/server/db";
+import { getListingForPage } from "@/server/listings/queries";
+import { areaUnitLabel } from "@/server/listings/labels";
+import { photoUrl } from "@/server/storage/images";
 import { searchListings } from "@/server/listings/search";
 import { getCurrentUser } from "@/server/auth/session";
-import { formatDate, formatRupees } from "@/lib/format";
+import { formatShortPrice } from "@/lib/format";
+import { Breadcrumb, ButtonLink, Notice } from "@/components/ui";
+import { ListingDetail } from "@/components/listings/ListingDetail";
+import { ListingCard } from "@/components/listings/ListingCard";
+import { ContactPanel } from "@/components/listings/ContactPanel";
+import { MobileContactBar } from "@/components/listings/MobileContactBar";
+
+function absoluteUrl(url: string, base: string): string {
+  if (url.startsWith("http")) return url;
+  return `${base}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+
+async function requestBase(): Promise<string> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? "http";
+  return `${proto}://${host}`;
+}
 
 export async function generateMetadata({ params }: PageProps<"/property/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const listing = await getPublicListing(id);
+  const listing = await getListingForPage(id);
   if (!listing) return { title: "Listing not found" };
 
   const bits = [
@@ -27,43 +40,78 @@ export async function generateMetadata({ params }: PageProps<"/property/[id]">):
     site.city,
   ].filter(Boolean);
 
+  const title = listing.title || `Property in ${listing.locality?.name ?? site.city}`;
+  const description = `${bits.join(" · ")}. ${listing.description.slice(0, 150)}`.trim();
+
+  if (listing.status !== "PUBLISHED") {
+    return { title, description, robots: { index: false, follow: false } };
+  }
+
+  const base = await requestBase();
+  const cover = listing.photos[0];
+  const image = cover ? absoluteUrl(photoUrl(cover.storageKey, "card"), base) : null;
+  const images = image && cover ? [{ url: image, width: cover.width, height: cover.height, alt: title }] : undefined;
+
   return {
-    title: listing.title || `Property in ${listing.locality?.name ?? site.city}`,
-    description: `${bits.join(" · ")}. ${listing.description.slice(0, 150)}`.trim(),
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "article",
+      url: `${base}/property/${listing.id}`,
+      images,
+    },
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title,
+      description,
+      images: image ? [image] : undefined,
+    },
   };
 }
 
-/** The public property page (SRCH-07 to SRCH-10). Only PUBLISHED listings appear. */
+const statusMessage: Record<string, string> = {
+  PAUSED: "This listing is paused. It is not live right now.",
+  CLOSED: "This listing is closed. The home is sold or rented.",
+  EXPIRED: "This listing has expired.",
+};
+
+/** The public property page (SRCH-07 to SRCH-10). Live listings plus a banner for closed ones. */
 export default async function PropertyPage({ params, searchParams }: PageProps<"/property/[id]">) {
   const { id } = await params;
-  const listing = await getPublicListing(id);
+  const listing = await getListingForPage(id);
   if (!listing) notFound();
 
-  const [query, user] = await Promise.all([searchParams, getCurrentUser()]);
+  const [query, user, base] = await Promise.all([searchParams, getCurrentUser(), requestBase()]);
 
+  const live = listing.status === "PUBLISHED";
   const requested = Number(Array.isArray(query.photo) ? query.photo[0] : query.photo);
   const photoIndex =
     Number.isInteger(requested) && requested >= 0 && requested < listing.photos.length ? requested : 0;
-
   const reported = query.reported === "1";
   const error = typeof query.err === "string" ? query.err : null;
 
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? "http";
-  const shareUrl = `${proto}://${host}/property/${listing.id}`;
+  const shareUrl = `${base}/property/${listing.id}`;
+  const loginHref = `/login?next=${encodeURIComponent(`/property/${listing.id}`)}`;
+  const isFavorited =
+    live && user
+      ? Boolean(
+          await db.favorites.findUnique({
+            where: { userId_listingId: { userId: user.id, listingId: listing.id } },
+            select: { id: true },
+          }),
+        )
+      : false;
 
-  const areaNote =
-    listing.areaValue && listing.areaType && listing.areaUnit
-      ? `${listing.areaValue.toLocaleString("en-IN")} ${areaUnitLabel[listing.areaUnit]} ${areaTypeLabel[
-          listing.areaType
-        ].toLowerCase()}`
-      : null;
+  const transaction = listing.transactionType === "RENT" ? "RENT" : "BUY";
+  const searchType = transaction === "RENT" ? "rent" : "buy";
+  const similarHref = `/search?type=${searchType}${listing.locality ? `&locality=${listing.locality.slug}` : ""}`;
 
   // Same transaction, locality and property type. Never the listing itself.
   const similar = listing.locality
     ? await searchListings({
-        type: listing.transactionType === "RENT" ? "RENT" : "BUY",
+        type: transaction,
         locality: listing.locality.slug,
         propertyType: listing.propertyType?.slug,
         areaUnit: listing.areaUnit ?? "SQ_FT",
@@ -75,151 +123,113 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
     : null;
   const similarRows = (similar?.rows ?? []).filter((row) => row.id !== listing.id).slice(0, 3);
 
-  const posterLabel = listing.owner?.role === "AGENT" ? "Agent" : "Owner";
+  const crumbs = [
+    { label: "Home", href: "/" },
+    { label: transaction === "RENT" ? "Rent" : "Buy", href: `/search?type=${searchType}` },
+    ...(listing.locality
+      ? [{ label: listing.locality.name, href: `/search?type=${searchType}&locality=${listing.locality.slug}` }]
+      : []),
+    { label: listing.title || "Listing" },
+  ];
+
+  const contactUser = user ? { name: user.name, phone: user.phone } : null;
+
+  // Structured data for search engines and link previews (WhatsApp, social).
+  const jsonLd = live
+    ? {
+        "@context": "https://schema.org",
+        "@type": "RealEstateListing",
+        name: listing.title || `Property in ${listing.locality?.name ?? site.city}`,
+        description: listing.description.slice(0, 500) || undefined,
+        url: shareUrl,
+        datePosted: listing.publishedAt?.toISOString(),
+        image: listing.photos.map((photo) => absoluteUrl(photoUrl(photo.storageKey, "full"), base)),
+        numberOfRooms: listing.bedrooms ?? undefined,
+        floorSize:
+          listing.areaValue && listing.areaUnit
+            ? { "@type": "QuantitativeValue", value: listing.areaValue, unitText: areaUnitLabel[listing.areaUnit] }
+            : undefined,
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: listing.locality?.name ?? site.city,
+          addressRegion: listing.city?.name ?? site.city,
+          addressCountry: "IN",
+        },
+        offers:
+          listing.price !== null
+            ? {
+                "@type": "Offer",
+                price: listing.price,
+                priceCurrency: "INR",
+                availability: "https://schema.org/InStock",
+                url: shareUrl,
+              }
+            : undefined,
+      }
+    : null;
 
   return (
-    <div className="flex flex-col gap-6 pb-16 lg:pb-0">
-      <nav aria-label="Breadcrumb" className="text-sm text-ink-soft">
-        <Link href="/" className="hover:text-brand">
-          Home
-        </Link>
-        <span aria-hidden> / </span>
-        <Link
-          href={`/search?type=${listing.transactionType === "RENT" ? "rent" : "buy"}`}
-          className="hover:text-brand"
+    <div className={`flex flex-col gap-6 ${live ? "pb-20 lg:pb-0" : ""}`}>
+      {jsonLd ? (
+        <script
+          type="application/ld+json"
+          // "<" is escaped so listing text can never close the script tag.
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+        />
+      ) : null}
+
+      <Breadcrumb items={crumbs} />
+
+      {reported ? <Notice tone="success">Thank you. The review team will look at this listing.</Notice> : null}
+      {error ? <Notice tone="danger">{error}</Notice> : null}
+
+      {!live ? (
+        <Notice
+          tone="warn"
+          action={
+            <ButtonLink href={similarHref} variant="secondary" size="sm">
+              See similar homes
+            </ButtonLink>
+          }
         >
-          {listing.transactionType === "RENT" ? "Rent" : "Buy"}
-        </Link>
-        <span aria-hidden> / </span>
-        <span>{listing.locality?.name ?? site.city}</span>
-        {areaNote ? (
-          <>
-            <span aria-hidden> / </span>
-            <span className="text-ink-faint">{areaNote}</span>
-          </>
-        ) : null}
-      </nav>
+          {statusMessage[listing.status] ?? "This listing is not live."}
+        </Notice>
+      ) : null}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
-          <ListingDetail listing={listing} photoIndex={photoIndex} photoHref={(index) => `?photo=${index}`} />
-
-          <section className="mt-8 rounded-[var(--radius-md)] border border-line bg-surface p-4">
-            <h2 className="text-base">Something wrong with this listing?</h2>
-            <p className="mt-1 text-sm text-ink-soft">Tell the review team. Reports go to a person, not a bot.</p>
-
-            {reported ? (
-              <p role="status" className="mt-3 rounded-sm border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">
-                Thank you. The review team will look at this listing.
-              </p>
-            ) : null}
-            {error ? (
-              <p role="alert" className="mt-3 rounded-sm border border-danger-border bg-danger-soft px-3 py-2 text-sm text-danger">
-                {error}
-              </p>
-            ) : null}
-
-            <details className="mt-3">
-              <summary className="cursor-pointer text-sm font-medium text-brand">Report this listing</summary>
-              <form action={reportListingAction} className="mt-3 flex max-w-lg flex-col gap-3">
-                <input type="hidden" name="listingId" value={listing.id} />
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="report-reason" className="text-sm font-medium text-ink">
-                    What is wrong?
-                  </label>
-                  <select
-                    id="report-reason"
-                    name="reason"
-                    required
-                    defaultValue=""
-                    className="h-11 rounded-[var(--radius-sm)] border border-line bg-surface px-3 text-[15px]"
-                  >
-                    <option value="" disabled>
-                      Choose a reason
-                    </option>
-                    {Object.entries(reportReasonLabel).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="report-comment" className="text-sm font-medium text-ink">
-                    More detail <span className="font-normal text-ink-soft">(optional)</span>
-                  </label>
-                  <textarea
-                    id="report-comment"
-                    name="comment"
-                    rows={3}
-                    maxLength={1000}
-                    className="rounded-[var(--radius-sm)] border border-line bg-surface px-3 py-2 text-[15px]"
-                    placeholder="For example: the flat is already rented, the owner's phone is wrong."
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="h-10 self-start rounded-[var(--radius-sm)] border border-brand bg-brand px-4 text-sm font-medium text-white hover:bg-brand-dark"
-                >
-                  Send report
-                </button>
-              </form>
-            </details>
-          </section>
+          <ListingDetail
+            listing={listing}
+            photoIndex={photoIndex}
+            favourite={live}
+            isFavorited={isFavorited}
+            shareUrl={live ? shareUrl : null}
+          />
         </div>
 
-        <aside className="flex flex-col gap-3 lg:sticky lg:top-24 lg:self-start">
-          <section id="enquiry" className="rounded-[var(--radius-md)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
-            <div className="flex items-center justify-between gap-2">
-              <Badge tone="brand">Posted by {posterLabel}</Badge>
-              <ShareButton url={shareUrl} />
-            </div>
-
-            <p className="mt-3 text-sm font-medium text-ink">{listing.owner?.name ?? "Owner"}</p>
-            {listing.owner?.agencyName ? <p className="text-[13px] text-ink-soft">{listing.owner.agencyName}</p> : null}
-            <p className="mt-1 text-[13px] text-ink-soft">
-              {listing.publishedAt ? `Posted ${formatDate(listing.publishedAt)}` : `Created ${formatDate(listing.createdAt)}`}
-            </p>
-
-            <p className="mt-3 flex items-start gap-2 rounded-sm bg-brand-soft px-3 py-2 text-[13px] text-brand-dark">
-              <Icon name="shield" size={16} className="mt-0.5" />
-              Every new listing is checked by a person before it goes live.
-            </p>
-
-            <h2 className="mt-4 text-base">Send an enquiry</h2>
-
-            {user ? (
-              <EnquiryForm listingId={listing.id} defaultName={user.name} defaultPhone={user.phone ?? ""} />
-            ) : (
-              <div className="mt-2">
-                <p className="text-sm text-ink-soft">Log in to write to the owner. We do not show phone numbers to guests.</p>
-                <Link
-                  href={`/login?next=/property/${listing.id}`}
-                  className="mt-3 inline-flex h-10 items-center justify-center rounded-[var(--radius-sm)] border border-brand bg-brand px-4 text-sm font-medium text-white hover:bg-brand-dark"
-                >
-                  Log in to enquire
-                </Link>
+        {live ? (
+          <aside className="hidden flex-col gap-3 lg:sticky lg:top-24 lg:flex lg:self-start">
+            <ContactPanel listing={listing} user={contactUser} loginHref={loginHref} />
+          </aside>
+        ) : (
+          <aside className="hidden lg:block">
+            <div className="rounded-[var(--radius-md)] border border-line bg-surface p-4 text-sm text-ink-soft">
+              This listing is not live, so the enquiry form is closed.
+              <div className="mt-3">
+                <ButtonLink href={similarHref} variant="secondary" size="sm">
+                  See similar homes
+                </ButtonLink>
               </div>
-            )}
-          </section>
-
-          <p className="flex items-center gap-2 px-1 text-[13px] text-ink-soft">
-            <Icon name="phone" size={16} />
-            We never show a phone number on a public page.
-          </p>
-        </aside>
+            </div>
+          </aside>
+        )}
       </div>
 
       {similarRows.length > 0 ? (
         <section className="flex flex-col gap-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-xl">Similar homes in {listing.locality?.name}</h2>
-            <Link
-              href={`/search?type=${listing.transactionType === "RENT" ? "rent" : "buy"}&locality=${listing.locality?.slug}`}
-              className="text-sm font-medium text-brand hover:underline"
-            >
+            <h2 className="text-xl">Similar homes{listing.locality ? ` in ${listing.locality.name}` : ` in ${site.city}`}</h2>
+            <Link href={similarHref} className="text-sm font-medium text-brand hover:underline">
               See all
             </Link>
           </div>
@@ -233,25 +243,16 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
         </section>
       ) : null}
 
-      {/* Mobile: one clear action, always in reach. */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 px-4 py-2 backdrop-blur lg:hidden">
-        <div className="flex items-center gap-3">
-          <p className="min-w-0 flex-1 truncate text-[15px] font-semibold">
-            {listing.price === null ? "Price on request" : formatRupees(listing.price)}
-            {listing.price !== null && listing.pricePeriod ? (
-              <span className="ml-1 text-[12px] font-normal text-ink-soft">
-                {pricePeriodLabel[listing.pricePeriod]}
-              </span>
-            ) : null}
-          </p>
-          <a
-            href="#enquiry"
-            className="flex h-11 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-brand bg-brand px-5 text-sm font-semibold text-white"
-          >
-            Send an enquiry
-          </a>
-        </div>
-      </div>
+      {live ? (
+        <MobileContactBar
+          listingId={listing.id}
+          price={listing.price === null ? "Price on request" : formatShortPrice(listing.price, listing.pricePeriod)}
+          loginHref={loginHref}
+          loggedIn={Boolean(user)}
+        >
+          <ContactPanel listing={listing} user={contactUser} loginHref={loginHref} />
+        </MobileContactBar>
+      ) : null}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Button, Checkbox, Input } from "@/components/ui";
+import { Button, Checkbox, Input, Notice } from "@/components/ui";
 import { createEnquiryAction, type EnquiryState } from "@/app/actions/enquiries";
 
 const initial: EnquiryState = {};
@@ -24,9 +24,9 @@ export function EnquiryForm({
 
   if (state.ok) {
     return (
-      <p role="status" className="mt-2 rounded-[var(--radius-sm)] border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">
+      <Notice tone="success" className="mt-2">
         Enquiry sent. The owner can now call you.
-      </p>
+      </Notice>
     );
   }
 
@@ -94,11 +94,7 @@ export function EnquiryForm({
         error={state.fieldErrors?.consent}
       />
 
-      {state.error ? (
-        <p role="alert" className="rounded-[var(--radius-sm)] border border-danger-border bg-danger-soft px-3 py-2 text-sm text-danger">
-          {state.error}
-        </p>
-      ) : null}
+      {state.error ? <Notice tone="danger">{state.error}</Notice> : null}
 
       <Button type="submit" loading={pending} className="h-11 font-semibold">
         {pending ? "Sending…" : "Send enquiry"}
