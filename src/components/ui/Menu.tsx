@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Icon } from "./Icon";
-import { logoutAction } from "@/app/actions/auth";
 
 export type MenuItem = { label: string; href?: string; onSelect?: () => void; danger?: boolean };
 
@@ -16,14 +15,14 @@ export function Menu({
   items,
   align = "right",
   label,
-  logout = false,
+  footer,
 }: {
-  trigger: React.ReactNode;
+  trigger: ReactNode;
   items: MenuItem[];
   align?: "left" | "right";
   label: string;
-  /** Adds a Log out item that posts the logout action. */
-  logout?: boolean;
+  /** Extra content below a rule, for example a log-out form. */
+  footer?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -112,13 +111,7 @@ export function Menu({
               </button>
             ),
           )}
-          {logout ? (
-            <form action={logoutAction} className="mt-1 border-t border-line pt-1">
-              <button type="submit" role="menuitem" className={`${itemClass} text-ink-soft`}>
-                Log out
-              </button>
-            </form>
-          ) : null}
+          {footer ? <div className="mt-1 border-t border-line pt-1">{footer}</div> : null}
         </div>
       ) : null}
     </div>

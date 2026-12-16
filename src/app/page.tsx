@@ -1,158 +1,158 @@
 import Link from "next/link";
 import { site } from "@/config/site";
 import { db } from "@/server/db";
-import { Button, PageHeader } from "@/components/ui";
+import { ButtonLink, EmptyState, Icon, PageHeader } from "@/components/ui";
 import { ListingCard } from "@/components/listings/ListingCard";
+import { SearchBlock } from "@/components/home/SearchBlock";
 import { searchInclude } from "@/server/listings/search";
 
-/** Search first, then real homes. No hero photo, no slogan, no invented numbers. */
-export default async function HomePage() {
-  const localities = await db.locality.findMany({
-    where: { isActive: true, city: { name: site.city } },
-    orderBy: { name: "asc" },
-    select: { name: true, slug: true },
-    take: 18,
-  });
+/** Home: search first, then real localities, the newest homes and how listing works. */
+export default async function HomePage({ searchParams }: PageProps<"/">) {
+  const params = await searchParams;
+  const newestType = params.newest === "rent" ? "rent" : "buy";
+  const newestLabel = newestType === "rent" ? "for rent" : "for sale";
 
-  const newest = await db.listing.findMany({
-    where: { status: "PUBLISHED", city: { name: site.city } },
-    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-    take: 6,
-    include: searchInclude,
-  });
+  const cityWhere = { city: { name: site.city } };
 
-  const [featured, ...rest] = newest;
+  const [localities, countRows, newest, totalPublished] = await Promise.all([
+    db.locality.findMany({
+      where: { isActive: true, ...cityWhere },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, slug: true },
+    }),
+    db.listing.groupBy({
+      by: ["localityId", "transactionType"],
+      where: { status: "PUBLISHED", ...cityWhere, localityId: { not: null } },
+      _count: { _all: true },
+    }),
+    db.listing.findMany({
+      where: { status: "PUBLISHED", ...cityWhere, transactionType: newestType === "rent" ? "RENT" : "BUY" },
+      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+      take: 6,
+      include: searchInclude,
+    }),
+    db.listing.count({ where: { status: "PUBLISHED", ...cityWhere } }),
+  ]);
+
+  // Live counts per locality. Localities with no live listing are hidden.
+  const localityRows = localities
+    .map((locality) => {
+      const sale = countRows.find((row) => row.localityId === locality.id && row.transactionType === "BUY")?._count._all ?? 0;
+      const rent = countRows.find((row) => row.localityId === locality.id && row.transactionType === "RENT")?._count._all ?? 0;
+      return { name: locality.name, slug: locality.slug, sale, rent };
+    })
+    .filter((row) => row.sale + row.rent > 0)
+    .sort((a, b) => b.sale + b.rent - (a.sale + a.rent) || a.name.localeCompare(b.name));
+
+  const options = localities.map((locality) => ({ slug: locality.slug, name: locality.name }));
+  const otherType = newestType === "rent" ? "buy" : "rent";
 
   return (
-    <div className="flex flex-col gap-14 py-2 sm:gap-16">
-      {/* Hero: the search is the point. */}
-      <section className="relative overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface">
-        <div aria-hidden className="pointer-events-none absolute -right-10 -top-10 hidden h-[380px] w-[420px] opacity-70 sm:block">
-          <svg viewBox="0 0 420 380" className="h-full w-full" fill="none">
-            <path d="M60 380V180a90 90 0 0 1 180 0v200" stroke="var(--color-clay-soft)" strokeWidth="26" />
-            <path d="M150 380V180a90 90 0 0 1 180 0v200" stroke="var(--color-accent-soft)" strokeWidth="26" />
-            <path d="M240 380V180a90 90 0 0 1 180 0v200" stroke="var(--color-brand-soft)" strokeWidth="26" />
-            <circle cx="330" cy="70" r="34" fill="var(--color-accent)" opacity="0.55" />
-          </svg>
-        </div>
-
-        <div className="relative flex flex-col gap-5 p-5 sm:p-8 lg:p-10">
-          <PageHeader
-            bordered={false}
-            eyebrow={`${site.city} · homes for sale and rent`}
-            title={`A home in ${site.city}, checked by a person before it goes live.`}
-            description="Search by locality or browse what is new. Posting is free for owners and agents."
-          />
-
-          <form
-            action="/search"
-            method="get"
-            className="mt-2 w-full max-w-2xl rounded-[var(--radius-md)] border border-line bg-page p-3 shadow-[var(--shadow-card)]"
-          >
-            <fieldset className="mb-3 flex gap-2">
-              <legend className="sr-only">Buy or rent</legend>
-              <label className="cursor-pointer rounded-full border border-line bg-surface px-4 py-1.5 text-sm text-ink-soft transition-colors has-checked:border-brand has-checked:bg-brand has-checked:text-white">
-                <input type="radio" name="type" value="buy" defaultChecked className="sr-only" />
-                Buy
-              </label>
-              <label className="cursor-pointer rounded-full border border-line bg-surface px-4 py-1.5 text-sm text-ink-soft transition-colors has-checked:border-brand has-checked:bg-brand has-checked:text-white">
-                <input type="radio" name="type" value="rent" className="sr-only" />
-                Rent
-              </label>
-            </fieldset>
-
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-              <div className="flex flex-1 flex-col gap-1">
-                <label htmlFor="locality" className="text-[13px] font-medium text-ink">
-                  Locality
-                </label>
-                <select
-                  id="locality"
-                  name="locality"
-                  className="h-11 w-full rounded-[var(--radius-sm)] border border-line bg-surface px-3 text-[15px]"
-                >
-                  <option value="">Anywhere in {site.city}</option>
-                  {localities.map((locality) => (
-                    <option key={locality.slug} value={locality.slug}>
-                      {locality.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <Button type="submit" className="sm:w-32">
-                Search
-              </Button>
-            </div>
-          </form>
-        </div>
+    <div className="flex flex-col gap-section-md py-2 sm:gap-section-lg">
+      <section className="flex flex-col gap-5">
+        <PageHeader
+          bordered={false}
+          eyebrow={`${site.city} · homes for sale and rent`}
+          title={`Find a home in ${site.city}`}
+          description="Search by locality, budget and size. A person checks every listing before it goes live."
+        />
+        <SearchBlock localities={options} />
       </section>
 
-      {/* Real localities, not an invented list. */}
-      {localities.length > 0 ? (
-        <section className="flex flex-col gap-3">
+      {localityRows.length > 0 ? (
+        <section aria-labelledby="localities-title" className="flex flex-col gap-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-2xl">Browse by locality</h2>
+            <h2 id="localities-title" className="text-heading">
+              Browse by locality
+            </h2>
             <Link href="/search?type=buy" className="text-sm font-medium text-brand hover:underline">
               All homes
             </Link>
           </div>
-          <ul className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-            {localities.map((locality) => (
-              <li key={locality.slug} className="snap-start">
-                <Link
-                  href={`/search?type=buy&locality=${locality.slug}`}
-                  className="inline-flex whitespace-nowrap rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm text-ink transition-colors hover:border-brand hover:text-brand"
-                >
-                  {locality.name}
+          <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+            {localityRows.map((row) => (
+              <li key={row.slug} className="flex flex-wrap items-baseline gap-x-2 border-b border-line-soft py-2">
+                <Link href={`/search?type=buy&locality=${row.slug}`} className="font-medium text-ink hover:text-brand">
+                  {row.name}
                 </Link>
+                <span className="num text-sm text-ink-soft">
+                  · {row.sale} for sale · {row.rent} for rent
+                </span>
               </li>
             ))}
           </ul>
         </section>
       ) : null}
 
-      <section className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-2">
+      <section id="newest" aria-labelledby="newest-title" className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-3xl">Fresh on {site.name}</h2>
-            <p className="mt-1 text-sm text-ink-soft">The most recent homes that passed review.</p>
+            <h2 id="newest-title" className="text-title">
+              Newest listings
+            </h2>
+            <p className="mt-1 text-sm text-ink-soft">Homes that passed review, newest first.</p>
           </div>
-          <Link href="/search?type=buy" className="text-sm font-medium text-brand hover:underline">
-            See all homes
-          </Link>
+          <nav aria-label="Newest listings type" className="flex items-center gap-1 rounded-full border border-line bg-surface p-1">
+            {(["buy", "rent"] as const).map((type) => (
+              <Link
+                key={type}
+                href={type === "buy" ? "/#newest" : "/?newest=rent#newest"}
+                aria-current={newestType === type ? "true" : undefined}
+                className={`rounded-full px-3 py-1 text-[13px] ${
+                  newestType === type ? "bg-brand text-white" : "text-ink-soft hover:text-ink"
+                }`}
+              >
+                {type === "buy" ? "Buy" : "Rent"}
+              </Link>
+            ))}
+          </nav>
         </div>
 
-        {featured ? (
-          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <li className="sm:col-span-2">
-              <ListingCard listing={featured} href={`/property/${featured.id}`} />
-            </li>
-            {rest.map((listing) => (
-              <li key={listing.id}>
-                <ListingCard listing={listing} href={`/property/${listing.id}`} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="rounded-[var(--radius-md)] border border-dashed border-line bg-surface px-5 py-10">
-            <p className="font-display text-2xl">No homes are live yet</p>
-            <p className="mt-1 max-w-md text-sm text-ink-soft">
-              Every new listing is checked by a person before it appears here. Post the first one.
-            </p>
-            <Link href="/post" className="mt-4 inline-flex h-11 items-center rounded-[var(--radius-sm)] border border-brand bg-brand px-4 text-sm font-medium text-white hover:bg-brand-dark">
-              Post a property
+        {totalPublished === 0 ? (
+          <EmptyState
+            icon={<Icon name="house" size={20} />}
+            title={`No homes in ${site.city} yet`}
+            description="A person checks every listing before it goes live. Post the first property and it can appear here."
+            action={<ButtonLink href="/post">Post the first property</ButtonLink>}
+          />
+        ) : newest.length === 0 ? (
+          <p className="text-sm text-ink-soft">
+            No homes {newestLabel} yet.{" "}
+            <Link href={otherType === "buy" ? "/#newest" : "/?newest=rent#newest"} className="font-medium text-brand underline underline-offset-2">
+              See homes {otherType === "buy" ? "for sale" : "for rent"}
             </Link>
-          </div>
+            .
+          </p>
+        ) : (
+          <>
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {newest.map((listing) => (
+                <li key={listing.id}>
+                  <ListingCard listing={listing} href={`/property/${listing.id}`} />
+                </li>
+              ))}
+            </ul>
+            <Link href={`/search?type=${newestType}`} className="self-start text-sm font-medium text-brand hover:underline">
+              See all homes {newestLabel}
+            </Link>
+          </>
         )}
       </section>
 
-      <section className="grid gap-6 rounded-[var(--radius-lg)] border border-line bg-clay-soft px-5 py-8 sm:grid-cols-[auto_1fr] sm:px-8">
-        <h2 className="max-w-[14ch] text-3xl">How a listing goes live</h2>
+      <section aria-labelledby="trust-title" className="flex flex-col gap-4 rounded-[var(--radius-lg)] border border-line bg-clay-soft px-5 py-8 sm:px-8">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="trust-title" className="text-title">
+            How a listing gets checked
+          </h2>
+          <Link href="/listing-policy" className="text-sm font-medium text-brand hover:underline">
+            Read the listing policy
+          </Link>
+        </div>
         <ol className="grid gap-4 sm:grid-cols-3">
           {[
-            { n: "1", title: "Post the details", body: "Photos, price, area and locality. It takes a few minutes." },
-            { n: "2", title: "A person reviews it", body: "We check the facts and the photos before anything is public." },
-            { n: "3", title: "It goes live", body: "Seekers can find it in search and write to you." },
+            { n: "1", title: "You post the facts", body: "Price, area, locality and photos. The form asks for each one." },
+            { n: "2", title: "A person reviews it", body: "We check the listing before it goes live. We may ask for a change or refuse it with a reason." },
+            { n: "3", title: "Changes go back for review", body: "A live listing that changes price, place, type or area is checked again." },
           ].map((step) => (
             <li key={step.n}>
               <p className="font-display text-4xl leading-none text-clay">{step.n}</p>
@@ -161,19 +161,21 @@ export default async function HomePage() {
             </li>
           ))}
         </ol>
+        <p className="text-[13px] text-ink-soft">
+          We do not check title documents. A listing is not a guarantee. Ask for the papers before you pay.
+        </p>
       </section>
 
-      <section className="flex flex-col items-start gap-3 border-t border-line pt-8">
-        <h2 className="text-3xl">Have a home to rent or sell?</h2>
-        <p className="max-w-lg text-sm text-ink-soft">
-          Post it free. You can pause, close or renew it at any time, and you keep the enquiries.
-        </p>
-        <Link
-          href="/post"
-          className="inline-flex h-11 items-center rounded-[var(--radius-sm)] border border-brand bg-brand px-5 text-sm font-medium text-white hover:bg-brand-dark"
-        >
+      <section className="flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-title">Have a home to rent or sell?</h2>
+          <p className="mt-1 max-w-xl text-sm text-ink-soft">
+            Post it free. You can pause, close or renew it at any time, and you keep the enquiries.
+          </p>
+        </div>
+        <ButtonLink href="/post" className="shrink-0 self-start sm:self-auto">
           Post a property
-        </Link>
+        </ButtonLink>
       </section>
     </div>
   );

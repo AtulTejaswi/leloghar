@@ -7,7 +7,7 @@ export type ButtonSize = "sm" | "md" | "lg";
 const base =
   "inline-flex items-center justify-center gap-2 rounded-[var(--radius-sm)] font-medium transition-colors duration-[var(--duration-fast)] disabled:cursor-not-allowed disabled:opacity-55";
 
-export const buttonVariants: Record<ButtonVariant, string> = {
+const buttonVariants: Record<ButtonVariant, string> = {
   primary: "border border-brand bg-brand text-white hover:border-brand-dark hover:bg-brand-dark",
   secondary: "border border-line bg-surface text-ink hover:border-brand hover:text-brand",
   ghost: "border border-transparent text-ink hover:bg-brand-soft",
@@ -16,7 +16,7 @@ export const buttonVariants: Record<ButtonVariant, string> = {
   accent: "border border-accent bg-accent text-ink-deep hover:border-accent-strong hover:bg-accent-strong",
 };
 
-export const buttonSizes: Record<ButtonSize, string> = {
+const buttonSizes: Record<ButtonSize, string> = {
   sm: "h-9 px-3 text-small",
   md: "h-11 px-4 text-[15px]",
   lg: "h-12 px-5 text-body",

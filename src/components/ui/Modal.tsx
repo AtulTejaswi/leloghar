@@ -8,6 +8,10 @@ import { Icon } from "./Icon";
 function useDialog(open: boolean, onClose: () => void) {
   const panel = useRef<HTMLDivElement>(null);
   const previous = useRef<HTMLElement | null>(null);
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -17,7 +21,7 @@ function useDialog(open: boolean, onClose: () => void) {
     panel.current?.focus();
 
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") close.current();
       if (event.key !== "Tab") return;
       const focusable = panel.current?.querySelectorAll<HTMLElement>(
         'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])',
@@ -39,7 +43,7 @@ function useDialog(open: boolean, onClose: () => void) {
       document.body.style.overflow = overflow;
       previous.current?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   return panel;
 }

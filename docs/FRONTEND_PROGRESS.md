@@ -127,6 +127,19 @@ Working phase by phase. Commits so far cover Phases 0-3.
 - Screenshots at 360/1280: the preview browser stopped swapping streamed page content in this session,
   so pages were checked by server HTML and HTTP status, not by screenshot. No `docs/ui-before/` set exists.
 
+### Phase 4 - home page (done)
+- Search block (`src/components/home/SearchBlock.tsx`): Buy/Rent segmented control, locality type-ahead
+  combobox over real localities, budget and BHK quick selects, one Search button. One row from `lg`,
+  stacked below.
+- Browse by locality: active localities with live counts per type, sorted by total. Zero-listing
+  localities are hidden.
+- Newest listings: 6 homes with a Buy/Rent toggle above the list. Uses the current card until Phase 5
+  replaces it.
+- Trust block: 3 numbered facts that match the listing policy, with a link to the policy page.
+- Post a property row near the bottom. Left-aligned; the decorative arch hero card is gone.
+- Empty state when the city has no live listings, with "Post the first property".
+- `loading.tsx` now matches the home layout using the kit skeletons.
+
 ## Not done
 
 - The photo grid was only checked in its empty state. No listing in the local database has photos, so the

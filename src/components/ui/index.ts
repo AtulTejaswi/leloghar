@@ -1,4 +1,4 @@
-export { Button, ButtonLink, IconButton, buttonVariants, buttonSizes } from "./Button";
+export { Button, ButtonLink, IconButton } from "./Button";
 export { Input } from "./Input";
 export { Textarea } from "./Textarea";
 export { Select } from "./Select";

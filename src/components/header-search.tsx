@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { site } from "@/config/site";
 import { Icon } from "@/components/ui";
 
 /** Compact locality picker in the header on every page except the home page. */
@@ -24,7 +25,7 @@ export function HeaderSearch({ localities }: { localities: { slug: string; name:
         defaultValue=""
         className="h-9 max-w-36 bg-transparent text-sm text-ink-soft outline-none"
       >
-        <option value="">Anywhere in Pune</option>
+        <option value="">Anywhere in {site.city}</option>
         {localities.map((locality) => (
           <option key={locality.slug} value={locality.slug}>
             {locality.name}

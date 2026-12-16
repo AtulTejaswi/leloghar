@@ -4,6 +4,7 @@ import { site } from "@/config/site";
 import { getCurrentUser } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { ButtonLink, Menu } from "@/components/ui";
+import { logoutAction } from "@/app/actions/auth";
 import { HeaderNav } from "./header-nav";
 import { HeaderSearch } from "./header-search";
 import { MobileMenu } from "./mobile-menu";
@@ -75,13 +76,22 @@ export async function SiteHeader() {
                 <Menu
                   label="Your account"
                   trigger={<span className="max-w-32 truncate">{user.name}</span>}
-                  logout
                   items={[
                     { label: "My listings", href: "/dashboard/listings" },
                     { label: "Enquiries", href: "/dashboard/leads" },
                     { label: "Profile", href: "/account/profile" },
-                    { label: "Saved homes", href: "/account/favorites" },
                   ]}
+                  footer={
+                    <form action={logoutAction}>
+                      <button
+                        type="submit"
+                        role="menuitem"
+                        className="flex min-h-11 w-full items-center rounded-[var(--radius-sm)] px-3 text-left text-sm text-ink-soft hover:bg-brand-soft"
+                      >
+                        Log out
+                      </button>
+                    </form>
+                  }
                 />
               </div>
             </>

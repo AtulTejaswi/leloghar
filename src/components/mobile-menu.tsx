@@ -46,11 +46,11 @@ export function MobileMenu({
         aria-expanded={open}
         aria-controls="mobile-menu"
       >
-        <Icon name={open ? "close" : "sliders"} size={20} />
+        <Icon name={open ? "close" : "menu"} size={20} />
       </IconButton>
 
       {open ? (
-        <div id="mobile-menu" className="fixed inset-x-0 bottom-0 top-[57px] z-40 overflow-y-auto border-t border-line bg-page px-4 py-5">
+        <div id="mobile-menu" className="fixed inset-x-0 bottom-0 top-[64px] z-40 overflow-y-auto border-t border-line bg-page px-4 py-5">
           <nav aria-label="Mobile" className="flex flex-col gap-1">
             <Link href="/search?type=buy" className={link} onClick={() => setOpen(false)}>
               Buy
