@@ -7,6 +7,7 @@ import { requireUserOrNull } from "@/server/auth/require";
 /**
  * Save or unsave a listing (USER-01).
  * The browser sends only a listing id; the user comes from the session cookie.
+ * One account can save any number of homes.
  */
 export async function toggleFavorite(listingId: string) {
   const user = await requireUserOrNull();
@@ -22,20 +23,18 @@ export async function toggleFavorite(listingId: string) {
   });
   if (!listing) return { success: false, error: "This listing is not public." };
 
-  // The current schema allows one saved listing per user (userId is unique).
-  const existing = await db.favorites.findFirst({ where: { userId: user.id } });
-  if (existing && existing.listingId === listing.id) {
+  const existing = await db.favorites.findUnique({
+    where: { userId_listingId: { userId: user.id, listingId: listing.id } },
+    select: { id: true },
+  });
+
+  if (existing) {
     await db.favorites.delete({ where: { id: existing.id } });
     revalidatePath("/account/favorites");
     return { success: true, favorited: false };
   }
 
-  if (existing) {
-    await db.favorites.update({ where: { id: existing.id }, data: { listingId: listing.id } });
-  } else {
-    await db.favorites.create({ data: { userId: user.id, listingId: listing.id } });
-  }
-
+  await db.favorites.create({ data: { userId: user.id, listingId: listing.id } });
   revalidatePath("/account/favorites");
   return { success: true, favorited: true };
 }

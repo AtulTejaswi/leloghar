@@ -7,15 +7,13 @@ import { ListingCard } from "@/components/listings/ListingCard";
 
 export const metadata: Metadata = { title: "Saved homes" };
 
-/**
- * The current schema allows one saved listing per account (Favorites.userId is
- * unique). The page says so, instead of pretending a list works.
- */
+/** Every home the signed-in person kept (USER-01). Only live listings are shown. */
 export default async function SavedPage() {
   const user = await requireUser();
 
-  const favorite = await db.favorites.findFirst({
-    where: { userId: user.id },
+  const favorites = await db.favorites.findMany({
+    where: { userId: user.id, listing: { status: "PUBLISHED" } },
+    orderBy: { createdAt: "desc" },
     include: {
       listing: {
         include: {
@@ -32,13 +30,17 @@ export default async function SavedPage() {
     <div className="flex flex-col gap-4">
       <div>
         <h2 className="text-xl">Saved homes</h2>
-        <p className="mt-1 text-sm text-ink-soft">The home you kept for later.</p>
+        <p className="mt-1 text-sm text-ink-soft">
+          {favorites.length === 0
+            ? "The homes you keep for later appear here."
+            : `${favorites.length} saved ${favorites.length === 1 ? "home" : "homes"}. Use the heart again to remove one.`}
+        </p>
       </div>
 
-      {!favorite || favorite.listing.status !== "PUBLISHED" ? (
+      {favorites.length === 0 ? (
         <EmptyState
-          title="No saved home"
-          description="Use the heart on a listing to keep one home here. Only one saved home fits today."
+          title="No saved homes yet"
+          description="Use the heart on any listing to keep it here."
           action={
             <Link href="/search?type=buy" className="text-sm font-medium text-brand hover:underline">
               Search homes
@@ -47,9 +49,14 @@ export default async function SavedPage() {
         />
       ) : (
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <li>
-            <ListingCard listing={favorite.listing} href={`/property/${favorite.listing.id}`} />
-          </li>
+          {favorites.map((favorite) => (
+            <li key={favorite.id}>
+              <ListingCard
+                listing={{ ...favorite.listing, isFavorited: true }}
+                href={`/property/${favorite.listing.id}`}
+              />
+            </li>
+          ))}
         </ul>
       )}
     </div>

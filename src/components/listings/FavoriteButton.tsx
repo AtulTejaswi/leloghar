@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Heart } from "lucide-react";
 import { useToast } from "@/components/ui";
 
@@ -15,6 +16,7 @@ export function FavoriteButton({
   const [saved, setSaved] = useState(isFavorited);
   const [busy, setBusy] = useState(false);
   const { show } = useToast();
+  const router = useRouter();
 
   async function toggle() {
     setBusy(true);
@@ -31,6 +33,8 @@ export function FavoriteButton({
       }
       setSaved(Boolean(result.favorited));
       show(result.favorited ? "Saved to your home." : "Removed from saved homes.", "success");
+      // Let server-rendered lists (saved homes, search) show the new state.
+      router.refresh();
     } catch {
       show("Could not save this home. Check your connection.", "error");
     } finally {

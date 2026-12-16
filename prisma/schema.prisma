@@ -445,19 +445,20 @@ model LeadNote {
 
 model Favorites {
   id          String   @id @default(cuid())
-  userId      String   @unique
+  userId      String
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   listingId   String
   listing     Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
   createdAt   DateTime @default(now())
 
+  @@unique([userId, listingId])
   @@index([userId])
   @@index([listingId])
 }
 
 model SavedSearch {
   id          String   @id @default(cuid())
-  userId      String   @unique
+  userId      String
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   name        String
   filters     String

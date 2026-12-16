@@ -5,6 +5,8 @@ import { site } from "@/config/site";
 import { EmptyState, Pagination } from "@/components/ui";
 import { ListingCard } from "@/components/listings/ListingCard";
 import { furnishingLabel } from "@/server/listings/labels";
+import { getCurrentUser } from "@/server/auth/session";
+import { saveSearchAction } from "@/app/actions/saved-searches";
 import {
   filterHrefs,
   hasFilters,
@@ -254,11 +256,29 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const renting = query.type === "RENT";
   const typeLabel = renting ? "for rent" : "for sale";
 
-  const [{ rows, total, totalPages }, options] = await Promise.all([searchListings(query), searchOptions()]);
+  const [{ rows, total, totalPages }, options, user] = await Promise.all([
+    searchListings(query),
+    searchOptions(),
+    getCurrentUser(),
+  ]);
 
   const heading = `Homes ${typeLabel} in ${site.city}`;
   const firstOnPage = total === 0 ? 0 : (query.page - 1) * SEARCH_PAGE_SIZE + 1;
   const lastOnPage = Math.min(query.page * SEARCH_PAGE_SIZE, total);
+
+  // Save-search form: the exact filters without pagination, and a plain default name.
+  const currentHref = makeHref(query);
+  const currentQuery = currentHref.slice(currentHref.indexOf("?") + 1);
+  const localityName = options.localities.find((locality) => locality.slug === query.locality)?.name;
+  const defaultSearchName = [
+    query.bedrooms ? `${query.bedrooms} BHK` : null,
+    renting ? "for rent" : "for sale",
+    localityName ? `in ${localityName}` : `in ${site.city}`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const savedNow = params.saved === "1";
+  const savedError = typeof params.savedErr === "string" ? params.savedErr : null;
 
   return (
     <div className="flex flex-col gap-6 py-2">
@@ -289,6 +309,23 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           </nav>
         </div>
 
+        {savedNow || savedError ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-line bg-surface px-3 py-2 text-sm">
+            {savedNow ? (
+              <p role="status" className="text-brand-dark">
+                Search saved.{" "}
+                <Link href="/account/saved-searches" className="font-medium text-brand underline underline-offset-2">
+                  See saved searches
+                </Link>
+              </p>
+            ) : (
+              <p role="alert" className="text-danger">
+                {savedError}
+              </p>
+            )}
+          </div>
+        ) : null}
+
         {hasFilters(query) ? (
           <ul className="flex flex-wrap items-center gap-1.5">
             {filterHrefs(query)
@@ -312,6 +349,42 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
             </li>
           </ul>
         ) : null}
+        {user ? (
+          <form action={saveSearchAction} className="flex flex-wrap items-end gap-2">
+            <input type="hidden" name="query" value={currentQuery} />
+            <input type="hidden" name="back" value={currentHref} />
+            <div className="flex min-w-0 flex-1 flex-col gap-1 sm:max-w-xs">
+              <label htmlFor="save-search-name" className="text-[12px] font-medium text-ink-soft">
+                Save this search
+              </label>
+              <input
+                id="save-search-name"
+                name="name"
+                required
+                minLength={2}
+                maxLength={80}
+                defaultValue={defaultSearchName}
+                className={fieldClass}
+              />
+            </div>
+            <button
+              type="submit"
+              className="h-10 rounded-[var(--radius-sm)] border border-brand px-4 text-sm font-medium text-brand hover:bg-brand hover:text-white"
+            >
+              Save search
+            </button>
+          </form>
+        ) : (
+          <p className="text-sm text-ink-soft">
+            <Link
+              href={`/login?next=${encodeURIComponent(currentHref)}`}
+              className="font-medium text-brand underline underline-offset-2"
+            >
+              Log in
+            </Link>{" "}
+            to save this search and run it again later.
+          </p>
+        )}
       </header>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[264px_minmax(0,1fr)]">

@@ -71,6 +71,18 @@ broke (header overflow at 1440, hidden CTA on mobile, mobile action bar, placeho
   buttons for move and remove, and an upload spinner. Upload calls are unchanged.
 - New listing page uses the same card and type scale.
 
+## Favourites and saved searches (data fix)
+
+- `Favorites.userId` and `SavedSearch.userId` were `@unique`, so an account could keep one saved home and one
+  saved search in total. Migration `20261216120000_multiple_favorites_saved_searches` replaces that with
+  `@@unique([userId, listingId])` on favourites and a plain index on saved searches.
+- `toggleFavorite` now adds or removes one (user, listing) row and leaves the other saved homes alone.
+  `FavoriteButton` calls `router.refresh()` so server-rendered lists update after a tap.
+- Saved homes lists every live favourite, newest first.
+- New `src/app/actions/saved-searches.ts`: `saveSearchAction` stores the current filters from a form on
+  `/search` (same filters twice renames the row, capped at 50), and `deleteSavedSearchAction` removes one.
+  The form works without JavaScript, like the other server-action forms.
+
 ## Not done
 
 - The photo grid was only checked in its empty state. No listing in the local database has photos, so the
