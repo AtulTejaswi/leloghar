@@ -8,15 +8,25 @@ photo storage.
 
 ## What is built
 
-- **Phase 1, accounts:** sign-up with email or mobile, OTP verification, login, logout, password reset,
-  profile, agent application, rate limits and lockout.
-- **Phase 2, listings:** six-step listing form with autosave, photo upload with resizing, nine-state
-  lifecycle, owner actions (submit, pause, resume, close, renew, delete draft), preview page.
-- **Phase 3, moderation:** admin area with an authenticator-app second factor, review queue, approve /
+- **Accounts:** sign-up with email or mobile, six-box OTP verification with expiry countdown and
+  resend limit, login, logout, password reset with strength hints, and a profile grouped into contact
+  details, password, owner switch and agent application. Rate limits and lockout are in place.
+- **Listings:** six-step listing form with autosave, photo upload with resizing, nine-state
+  lifecycle, owner actions (submit, pause, resume, close, renew, delete draft) and a preview page.
+- **Moderation:** admin area with an authenticator-app second factor, review queue, approve /
   request changes / reject with a reason, suspend and restore, user reports, agent requests, taxonomy
   screens, an append-only audit log and a status history for every listing.
+- **Search and property page:** list and grid views, filters in the URL, desktop filter column and a
+  mobile filter sheet, save-this-search, gallery with a full-screen lightbox, contact panel with a
+  logged phone reveal, JSON-LD and Open Graph / Twitter tags, and similar homes.
+- **Account area and engagement:** favourites grid with an Undo toast on removal, saved searches
+  with filter chips, enquiries sent list, owner dashboard and leads.
+- **Design kit:** shared components in `src/components/ui`, design tokens in `src/app/globals.css`,
+  and `npm run check:kit` to keep auth, account and kit screens on-system.
 
-See `docs/CONTEXT.md` for the full status.
+UI improvement phases 0 to 7 are done. See `docs/FRONTEND_PROGRESS.md` for the details.
+Payments and project listings are not built yet; the payment endpoints return 501 until a real
+gateway is connected.
 
 ## Setup
 
@@ -40,6 +50,7 @@ Cloudflare R2 or AWS S3 values. No code changes are needed.
 ## Checks
 
 ```bash
+npm run check:kit
 npm run lint
 npm run typecheck
 npm run test
@@ -82,6 +93,8 @@ down the 8 backup codes. If the phone is lost, an admin can enrol again after so
 - `docs/SRS.md` — the requirements, with IDs and phases.
 - `docs/PLAYBOOK.md` — the phase plan and the report template.
 - `docs/CONTEXT.md` — progress, decisions, file map, known gaps.
+- `docs/FRONTEND_PROGRESS.md` — what each frontend UI phase changed and what is left.
+- `docs/deploy.md` and `docs/operations.md` — deployment and day-to-day operations.
 - `docs/phase-1-report.md`, `docs/phase-2-report.md`, `docs/phase-3-report.md` — how accounts,
   listings and moderation work, step by step.
 - `docs/glossary.md` — every term in one line.
