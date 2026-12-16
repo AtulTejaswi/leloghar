@@ -8,6 +8,8 @@ export type SelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, "size"> 
   placeholder?: string;
   /** Optional icon shown inside the field on the left. */
   leading?: ReactNode;
+  /** Keep the label for screen readers only, for compact chip rows. */
+  labelHidden?: boolean;
   size?: "sm" | "md";
 };
 
@@ -18,6 +20,7 @@ export function Select({
   options,
   placeholder,
   leading,
+  labelHidden = false,
   size = "md",
   id,
   className = "",
@@ -28,7 +31,7 @@ export function Select({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={fieldId} className="text-small font-medium text-ink">
+      <label htmlFor={fieldId} className={labelHidden ? "sr-only" : "text-small font-medium text-ink"}>
         {label}
       </label>
       <div className="relative">

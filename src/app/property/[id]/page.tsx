@@ -69,6 +69,7 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
         areaUnit: listing.areaUnit ?? "SQ_FT",
         ready: false,
         sort: "newest",
+        view: "list",
         page: 1,
       })
     : null;

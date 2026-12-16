@@ -10,9 +10,9 @@ export default function RootLoading() {
         <Skeleton className="h-4 w-1/2 max-w-lg" />
       </div>
       <Skeleton className="h-40 w-full rounded-[var(--radius-md)] lg:h-20" />
-      <div className="hidden flex-col gap-3 sm:flex">
+      <div className="flex flex-col gap-3">
         <Skeleton className="h-6 w-48" />
-        <div className="grid grid-cols-2 gap-x-8 gap-y-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }, (_, index) => (
             <Skeleton key={index} className="h-5 w-full" />
           ))}

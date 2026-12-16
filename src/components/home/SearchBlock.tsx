@@ -1,41 +1,25 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Icon, SegmentedControl, Select } from "@/components/ui";
+import { BUDGET_BANDS } from "@/lib/budgets";
 
 export type LocalityOption = { slug: string; name: string };
 
 type Deal = "buy" | "rent";
-
-/** Quick budget bands for the two deal types. Values become minPrice / maxPrice. */
-const BUDGETS: Record<Deal, { label: string; min?: number; max?: number }[]> = {
-  buy: [
-    { label: "Any budget" },
-    { label: "Under ₹50 L", max: 5_000_000 },
-    { label: "₹50 L – ₹1 Cr", min: 5_000_000, max: 10_000_000 },
-    { label: "₹1 – 2 Cr", min: 10_000_000, max: 20_000_000 },
-    { label: "₹2 Cr +", min: 20_000_000 },
-  ],
-  rent: [
-    { label: "Any budget" },
-    { label: "Under ₹15,000", max: 15_000 },
-    { label: "₹15,000 – 30,000", min: 15_000, max: 30_000 },
-    { label: "₹30,000 – 50,000", min: 30_000, max: 50_000 },
-    { label: "₹50,000 +", min: 50_000 },
-  ],
-};
 
 const BHK_OPTIONS = [1, 2, 3, 4, 5].map((count) => ({
   value: String(count),
   label: count === 5 ? "5+" : `${count}+`,
 }));
 
+const LIST_ID = "home-locality-list";
+
 /**
  * Home search: Buy/Rent control, locality type-ahead, budget and BHK quick
  * selects, one Search button. A plain GET form to /search.
  */
 export function SearchBlock({ localities }: { localities: LocalityOption[] }) {
-  const listId = useId();
   const root = useRef<HTMLDivElement>(null);
 
   const [deal, setDeal] = useState<Deal>("buy");
@@ -45,10 +29,11 @@ export function SearchBlock({ localities }: { localities: LocalityOption[] }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
 
-  const matches = useMemo(() => {
-    const query = text.trim().toLowerCase();
-    return localities.filter((locality) => !query || locality.name.toLowerCase().includes(query)).slice(0, 8);
-  }, [localities, text]);
+  const query = text.trim().toLowerCase();
+  const matches = localities.filter((locality) => !query || locality.name.toLowerCase().includes(query)).slice(0, 8);
+
+  // A typed full name, or the only match, counts even if nothing was clicked.
+  const chosenSlug = slug || (matches.length === 1 ? matches[0].slug : "");
 
   useEffect(() => {
     if (!open) return;
@@ -68,14 +53,12 @@ export function SearchBlock({ localities }: { localities: LocalityOption[] }) {
 
   function onTextChange(value: string) {
     setText(value);
-    // A typed full name counts even if the visitor never picks from the list.
-    const exact = localities.find((locality) => locality.name.toLowerCase() === value.trim().toLowerCase());
-    setSlug(exact?.slug ?? "");
+    setSlug(localities.find((locality) => locality.name.toLowerCase() === value.trim().toLowerCase())?.slug ?? "");
     setOpen(true);
     setActive(-1);
   }
 
-  const band = BUDGETS[deal][budget] ?? BUDGETS[deal][0];
+  const band = BUDGET_BANDS[deal][budget] ?? BUDGET_BANDS[deal][0];
   const activeOption = open && active >= 0 ? matches[active] : undefined;
 
   return (
@@ -118,13 +101,14 @@ export function SearchBlock({ localities }: { localities: LocalityOption[] }) {
           onChange={(event) => onTextChange(event.target.value)}
           onFocus={() => setOpen(true)}
           onKeyDown={(event) => {
-            if (event.key === "ArrowDown") {
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
               event.preventDefault();
               setOpen(true);
-              setActive((current) => (matches.length === 0 ? -1 : (current + 1) % matches.length));
-            } else if (event.key === "ArrowUp") {
-              event.preventDefault();
-              setActive((current) => (matches.length === 0 ? -1 : (current - 1 + matches.length) % matches.length));
+              if (matches.length === 0) return;
+              const step = event.key === "ArrowDown" ? 1 : -1;
+              setActive((current) =>
+                current < 0 ? (step === 1 ? 0 : matches.length - 1) : (current + step + matches.length) % matches.length,
+              );
             } else if (event.key === "Enter" && activeOption) {
               event.preventDefault();
               choose(activeOption);
@@ -133,16 +117,16 @@ export function SearchBlock({ localities }: { localities: LocalityOption[] }) {
             }
           }}
           aria-expanded={open && matches.length > 0}
-          aria-controls={listId}
+          aria-controls={LIST_ID}
           aria-autocomplete="list"
-          aria-activedescendant={activeOption ? `${listId}-${activeOption.slug}` : undefined}
+          aria-activedescendant={activeOption ? `${LIST_ID}-${activeOption.slug}` : undefined}
           className="h-11 w-full rounded-[var(--radius-sm)] border border-line bg-surface px-3 text-[15px] text-ink transition-colors duration-[var(--duration-fast)] placeholder:text-ink-faint focus:border-brand"
         />
-        <input type="hidden" name="locality" value={slug} />
+        <input type="hidden" name="locality" value={chosenSlug} />
 
         {open && matches.length > 0 ? (
           <ul
-            id={listId}
+            id={LIST_ID}
             role="listbox"
             aria-label="Localities"
             className="absolute top-full left-0 z-20 mt-1 w-full overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface py-1 shadow-[var(--shadow-lift)]"
@@ -150,7 +134,7 @@ export function SearchBlock({ localities }: { localities: LocalityOption[] }) {
             {matches.map((locality, index) => (
               <li
                 key={locality.slug}
-                id={`${listId}-${locality.slug}`}
+                id={`${LIST_ID}-${locality.slug}`}
                 role="option"
                 aria-selected={index === active}
                 onMouseDown={(event) => {
@@ -174,7 +158,7 @@ export function SearchBlock({ localities }: { localities: LocalityOption[] }) {
           label="Budget"
           value={String(budget)}
           onChange={(event) => setBudget(Number(event.target.value))}
-          options={BUDGETS[deal].map((option, index) => ({ value: String(index), label: option.label }))}
+          options={BUDGET_BANDS[deal].map((option, index) => ({ value: String(index), label: option.label }))}
         />
         {band.min !== undefined ? <input type="hidden" name="minPrice" value={band.min} /> : null}
         {band.max !== undefined ? <input type="hidden" name="maxPrice" value={band.max} /> : null}

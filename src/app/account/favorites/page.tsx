@@ -18,6 +18,7 @@ export default async function SavedPage() {
       listing: {
         include: {
           photos: { orderBy: { sortOrder: "asc" }, take: 1 },
+          _count: { select: { photos: true } },
           locality: true,
           propertyType: true,
           owner: { select: { name: true, role: true, agencyName: true } },

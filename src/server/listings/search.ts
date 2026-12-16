@@ -1,6 +1,8 @@
 import type { AreaType, Furnishing, Prisma, TransactionType } from "@prisma/client";
 import { site } from "@/config/site";
 import { db } from "@/server/db";
+import { formatShortPrice } from "@/lib/format";
+import { areaUnitLabel, furnishingLabel } from "@/server/listings/labels";
 
 /**
  * Public search (SRCH-01 to SRCH-06).
@@ -34,6 +36,8 @@ export type SearchQuery = {
   ready: boolean;
   postedBy?: "owner" | "agent";
   sort: SortKey;
+  /** Results layout. List is the default. */
+  view: "list" | "grid";
   page: number;
 };
 
@@ -79,6 +83,7 @@ export function parseSearchParams(params: RawParams): SearchQuery {
     ready: first(params.ready) === "1",
     postedBy: oneOf(first(params.postedBy), ["owner", "agent"] as const),
     sort: oneOf(first(params.sort), SORT_KEYS) ?? "newest",
+    view: first(params.view) === "grid" ? "grid" : "list",
     page,
   };
 }
@@ -98,54 +103,124 @@ export function hasFilters(query: SearchQuery): boolean {
   );
 }
 
-/** A filter counts as "tight" when removing it could bring more results back. */
+/** Search URL with some filters removed (undefined) or set. Keeps sort and view. */
+function hrefWith(query: SearchQuery, changes: Record<string, string | undefined>): string {
+  const params = new URLSearchParams();
+  params.set("type", query.type === "RENT" ? "rent" : "buy");
+  const current: [string, string | undefined][] = [
+    ["locality", query.locality],
+    ["propertyType", query.propertyType],
+    ["minPrice", query.minPrice === undefined ? undefined : String(query.minPrice)],
+    ["maxPrice", query.maxPrice === undefined ? undefined : String(query.maxPrice)],
+    ["bedrooms", query.bedrooms === undefined ? undefined : String(query.bedrooms)],
+    ["furnishing", query.furnishing],
+    ["areaMin", query.areaMin === undefined ? undefined : String(query.areaMin)],
+    ["areaMax", query.areaMax === undefined ? undefined : String(query.areaMax)],
+    ["areaType", query.areaType],
+    ["areaUnit", query.areaUnit],
+    ["ready", query.ready ? "1" : undefined],
+    ["postedBy", query.postedBy],
+    ["sort", query.sort === "newest" ? undefined : query.sort],
+    ["view", query.view === "grid" ? "grid" : undefined],
+  ];
+  for (const [key, value] of current) {
+    if (value) params.set(key, value);
+  }
+  for (const [key, value] of Object.entries(changes)) {
+    if (value === undefined) params.delete(key);
+    else params.set(key, value);
+  }
+  return `/search?${params.toString()}`;
+}
+
+/** Ways to loosen the search, shown in the empty state. */
 export function filterHrefs(query: SearchQuery): { label: string; href: string }[] {
-  const base = new URLSearchParams();
-  base.set("type", query.type === "RENT" ? "rent" : "buy");
-
-  const without = (drop: string[]) => {
-    const copy = new URLSearchParams(base);
-    const keys: [string, string | undefined][] = [
-      ["locality", query.locality],
-      ["propertyType", query.propertyType],
-      ["minPrice", query.minPrice === undefined ? undefined : String(query.minPrice)],
-      ["maxPrice", query.maxPrice === undefined ? undefined : String(query.maxPrice)],
-      ["bedrooms", query.bedrooms === undefined ? undefined : String(query.bedrooms)],
-      ["furnishing", query.furnishing],
-      ["areaMin", query.areaMin === undefined ? undefined : String(query.areaMin)],
-      ["areaMax", query.areaMax === undefined ? undefined : String(query.areaMax)],
-      ["areaUnit", query.areaUnit],
-      ["postedBy", query.postedBy],
-      ["ready", query.ready ? "1" : undefined],
-    ];
-    for (const [key, value] of keys) {
-      if (value && !drop.includes(key)) copy.set(key, value);
-    }
-    return `/search?${copy.toString()}`;
-  };
-
   const ways: { label: string; href: string }[] = [];
-  if (query.locality) ways.push({ label: `Search all of ${site.city}`, href: without(["locality"]) });
+  if (query.locality) ways.push({ label: `Search all of ${site.city}`, href: hrefWith(query, { locality: undefined }) });
   if (query.minPrice !== undefined || query.maxPrice !== undefined)
-    ways.push({ label: "Any budget", href: without(["minPrice", "maxPrice"]) });
-  if (query.bedrooms) ways.push({ label: "Any number of bedrooms", href: without(["bedrooms"]) });
-  if (query.propertyType) ways.push({ label: "Any property type", href: without(["propertyType"]) });
-  if (query.furnishing) ways.push({ label: "Any furnishing", href: without(["furnishing"]) });
+    ways.push({ label: "Any budget", href: hrefWith(query, { minPrice: undefined, maxPrice: undefined }) });
+  if (query.bedrooms) ways.push({ label: "Any number of bedrooms", href: hrefWith(query, { bedrooms: undefined }) });
+  if (query.propertyType) ways.push({ label: "Any property type", href: hrefWith(query, { propertyType: undefined }) });
+  if (query.furnishing) ways.push({ label: "Any furnishing", href: hrefWith(query, { furnishing: undefined }) });
   if (query.areaMin !== undefined || query.areaMax !== undefined)
-    ways.push({ label: "Any area", href: without(["areaMin", "areaMax", "areaType", "areaUnit"]) });
-  if (query.postedBy) ways.push({ label: "Owners and agents", href: without(["postedBy"]) });
-  if (query.ready) ways.push({ label: "Any availability", href: without(["ready"]) });
+    ways.push({
+      label: "Any area",
+      href: hrefWith(query, { areaMin: undefined, areaMax: undefined, areaType: undefined }),
+    });
+  if (query.postedBy) ways.push({ label: "Owners and agents", href: hrefWith(query, { postedBy: undefined }) });
+  if (query.ready) ways.push({ label: "Any availability", href: hrefWith(query, { ready: undefined }) });
 
   // Always offer the widest way back to the full market.
   ways.push({
     label: query.type === "RENT" ? "All homes for rent" : "All homes for sale",
-    href: `/search?type=${query.type === "RENT" ? "rent" : "buy"}`,
+    href: hrefWith(query, {
+      locality: undefined,
+      propertyType: undefined,
+      minPrice: undefined,
+      maxPrice: undefined,
+      bedrooms: undefined,
+      furnishing: undefined,
+      areaMin: undefined,
+      areaMax: undefined,
+      areaType: undefined,
+      areaUnit: undefined,
+      ready: undefined,
+      postedBy: undefined,
+    }),
   });
   return ways;
 }
 
+/** Removable chips for the active-filters bar, each with a link that drops that filter. */
+export function activeFilterChips(
+  query: SearchQuery,
+  options: { localities: { slug: string; name: string }[]; propertyTypes: { slug: string; name: string }[] },
+): { label: string; href: string }[] {
+  const chips: { label: string; href: string }[] = [];
+
+  if (query.locality) {
+    const name = options.localities.find((locality) => locality.slug === query.locality)?.name ?? query.locality;
+    chips.push({ label: name, href: hrefWith(query, { locality: undefined }) });
+  }
+  if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+    const label =
+      query.minPrice !== undefined && query.maxPrice !== undefined
+        ? `${formatShortPrice(query.minPrice)} – ${formatShortPrice(query.maxPrice)}`
+        : query.maxPrice !== undefined
+          ? `Under ${formatShortPrice(query.maxPrice)}`
+          : `${formatShortPrice(query.minPrice ?? 0)}+`;
+    chips.push({ label, href: hrefWith(query, { minPrice: undefined, maxPrice: undefined }) });
+  }
+  if (query.bedrooms) {
+    chips.push({ label: `${query.bedrooms}+ BHK`, href: hrefWith(query, { bedrooms: undefined }) });
+  }
+  if (query.propertyType) {
+    const name = options.propertyTypes.find((type) => type.slug === query.propertyType)?.name ?? query.propertyType;
+    chips.push({ label: name, href: hrefWith(query, { propertyType: undefined }) });
+  }
+  if (query.furnishing) {
+    chips.push({ label: furnishingLabel[query.furnishing], href: hrefWith(query, { furnishing: undefined }) });
+  }
+  if (query.areaMin !== undefined || query.areaMax !== undefined) {
+    const unit = areaUnitLabel[query.areaUnit];
+    const min = query.areaMin?.toLocaleString("en-IN");
+    const max = query.areaMax?.toLocaleString("en-IN");
+    const label =
+      min && max ? `${min}–${max} ${unit}` : max ? `Up to ${max} ${unit}` : `${min}+ ${unit}`;
+    chips.push({ label, href: hrefWith(query, { areaMin: undefined, areaMax: undefined, areaType: undefined }) });
+  }
+  if (query.ready) {
+    chips.push({ label: query.type === "RENT" ? "Available now" : "Ready to move", href: hrefWith(query, { ready: undefined }) });
+  }
+  if (query.postedBy) {
+    chips.push({ label: query.postedBy === "agent" ? "Agent" : "Owner", href: hrefWith(query, { postedBy: undefined }) });
+  }
+  return chips;
+}
+
 export const searchInclude = {
   photos: { orderBy: { sortOrder: "asc" }, take: 1 },
+  _count: { select: { photos: true } },
   locality: true,
   propertyType: true,
   owner: { select: { name: true, role: true, agencyName: true } },

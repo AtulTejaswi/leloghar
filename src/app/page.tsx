@@ -35,13 +35,19 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   ]);
 
   // Live counts per locality. Localities with no live listing are hidden.
+  const counts = new Map<string, { sale: number; rent: number }>();
+  for (const row of countRows) {
+    if (!row.localityId) continue;
+    const entry = counts.get(row.localityId) ?? { sale: 0, rent: 0 };
+    entry[row.transactionType === "RENT" ? "rent" : "sale"] += row._count._all;
+    counts.set(row.localityId, entry);
+  }
   const localityRows = localities
-    .map((locality) => {
-      const sale = countRows.find((row) => row.localityId === locality.id && row.transactionType === "BUY")?._count._all ?? 0;
-      const rent = countRows.find((row) => row.localityId === locality.id && row.transactionType === "RENT")?._count._all ?? 0;
-      return { name: locality.name, slug: locality.slug, sale, rent };
+    .flatMap((locality) => {
+      const entry = counts.get(locality.id);
+      if (!entry) return [];
+      return [{ name: locality.name, slug: locality.slug, ...entry }];
     })
-    .filter((row) => row.sale + row.rent > 0)
     .sort((a, b) => b.sale + b.rent - (a.sale + a.rent) || a.name.localeCompare(b.name));
 
   const options = localities.map((locality) => ({ slug: locality.slug, name: locality.name }));

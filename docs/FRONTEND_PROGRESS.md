@@ -140,6 +140,25 @@ Working phase by phase. Commits so far cover Phases 0-3.
 - Empty state when the city has no live listings, with "Post the first property".
 - `loading.tsx` now matches the home layout using the kit skeletons.
 
+### Phase 5 - listing card and search results (done)
+- `ListingCard` rewritten: price first with short lakh/crore or "/ month" text, price per sq ft when
+  known, facts with bed/area/floor icons, locality, title line, poster badge (agency name for agents),
+  posted date. Sponsored tag for featured listings, New tag for the last 3 days, photo-count chip,
+  neutral no-photo block with a house icon. One stretched link; the heart button stays separate.
+  Hover changes border colour only. `ListingRow` adds the 280 px photo row layout for desktop.
+- `FavoriteButton` is 36 px and has no shadow.
+- `PhotoPlaceholder` is now a neutral well with an outline house and "No photo yet".
+- Search page: 280 px sticky filter column on desktop; on phones one Filters button with a count
+  opens a bottom Sheet, and Locality / Budget / BHK quick selects sit above the results.
+- Filters grouped as Essentials and More filters with collapsible `details`. Selects and the
+  ready checkbox submit at once; number fields wait for Apply. Budget presets follow Buy or Rent.
+  Area type filter uses the real enum values (SUPER_BUILT_UP and the rest).
+- Active filter chips with Clear all; sort select and list/grid toggle (view kept in the URL);
+  one result summary line; pagination shows "1–24 of 87".
+- Empty state keeps the remove-one-filter links and offers Save this search (or log in to save).
+  Saved search email alerts do not exist, so the page does not promise them.
+- `searchInclude` now returns a photo count; favourites does too.
+
 ## Not done
 
 - The photo grid was only checked in its empty state. No listing in the local database has photos, so the

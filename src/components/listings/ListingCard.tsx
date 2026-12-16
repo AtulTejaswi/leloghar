@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { Listing, ListingPhoto, Locality, PropertyType } from "@prisma/client";
-import { formatDate, formatRupees, isRecent } from "@/lib/format";
-import { Badge } from "@/components/ui";
-import { areaTypeLabel, areaUnitLabel, bhkLabel, pricePeriodLabel } from "@/server/listings/labels";
+import { formatDate, formatShortPrice, isRecent, pricePerSqft } from "@/lib/format";
+import { Badge, Icon } from "@/components/ui";
+import { areaUnitLabel, bhkLabel } from "@/server/listings/labels";
 import { photoUrl } from "@/server/storage/images";
 import { FavoriteButton } from "./FavoriteButton";
 import { PhotoPlaceholder } from "./PhotoPlaceholder";
@@ -13,123 +13,177 @@ export type ListingWithBits = Listing & {
   propertyType: PropertyType | null;
   owner?: { name: string; role: string; agencyName: string | null } | null;
   isFavorited?: boolean;
+  _count?: { photos: number } | null;
 };
 
-/** A short price for a card: ₹85 L, ₹1.2 Cr, or ₹28,000 a month. */
-export function shortPrice(value: number, period: string | null): string {
-  if (period === "MONTH" || period === "YEAR") {
-    return `${formatRupees(value)}${period === "MONTH" ? " / mo" : " / yr"}`;
-  }
-  if (value >= 10_000_000) {
-    const crore = value / 10_000_000;
-    return `₹${crore % 1 === 0 ? crore.toFixed(0) : crore.toFixed(1)} Cr`;
-  }
-  if (value >= 100_000) {
-    const lakh = value / 100_000;
-    return `₹${lakh % 1 === 0 ? lakh.toFixed(0) : lakh.toFixed(1)} L`;
-  }
-  return formatRupees(value);
+function ordinal(n: number): string {
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+  return `${n}${["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 }
 
-/** One result card: photo, price, the facts a buyer compares (SRCH-04). */
-export function ListingCard({ listing, href }: { listing: ListingWithBits; href: string }) {
-  const cover = listing.photos[0];
-  const area =
-    listing.areaValue && listing.areaType && listing.areaUnit
-      ? `${listing.areaValue.toLocaleString("en-IN")} ${areaUnitLabel[listing.areaUnit]} ${areaTypeLabel[
-          listing.areaType
-        ].toLowerCase()}`
-      : null;
-  const bhk = bhkLabel(listing.bedrooms);
-  const price = listing.price ? shortPrice(listing.price, listing.pricePeriod) : null;
-  const isNew = isRecent(listing.publishedAt);
+function floorText(floor: number | null, total: number | null): string | null {
+  if (floor === null) return null;
+  if (floor === 0) return total ? `Ground of ${total}` : "Ground floor";
+  return total ? `${ordinal(floor)} of ${total}` : `${ordinal(floor)} floor`;
+}
 
+function areaText(listing: ListingWithBits): string | null {
+  if (!listing.areaValue || !listing.areaUnit) return null;
+  return `${listing.areaValue.toLocaleString("en-IN")} ${areaUnitLabel[listing.areaUnit]}`;
+}
+
+function listingTitle(listing: ListingWithBits): string {
+  return listing.title || `${listing.transactionType === "RENT" ? "Rent" : "Sale"} listing`;
+}
+
+function priceText(listing: ListingWithBits): string {
+  return listing.price === null ? "Price on request" : formatShortPrice(listing.price, listing.pricePeriod);
+}
+
+function perSqftText(listing: ListingWithBits): string | null {
+  if (listing.price === null || listing.pricePeriod) return null;
+  return pricePerSqft(listing.price, listing.areaValue, listing.areaUnit);
+}
+
+/** Bed, area and floor icons at 16 px, only when the value exists. Locality last. */
+function Facts({ listing }: { listing: ListingWithBits }) {
+  const bhk = bhkLabel(listing.bedrooms);
+  const area = areaText(listing);
+  const floor = floorText(listing.floor, listing.totalFloors);
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface transition-shadow duration-200 hover:shadow-[var(--shadow-card)]">
-      <Link href={href} className="block overflow-hidden" tabIndex={-1} aria-hidden>
-        {cover ? (
-          // eslint-disable-next-line @next/next/no-img-element -- sizes come from our own image service
-          <img
-            src={photoUrl(cover.storageKey, "card")}
-            alt=""
-            width={cover.width}
-            height={cover.height}
-            className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-            loading="lazy"
-          />
-        ) : (
-          <PhotoPlaceholder className="aspect-[4/3] w-full" />
-        )}
-      </Link>
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-soft">
+      {bhk ? (
+        <span className="inline-flex items-center gap-1">
+          <Icon name="bed" size={16} />
+          {bhk}
+        </span>
+      ) : null}
+      {area ? (
+        <span className="inline-flex items-center gap-1">
+          <Icon name="ruler" size={16} />
+          {area}
+        </span>
+      ) : null}
+      {floor ? (
+        <span className="inline-flex items-center gap-1">
+          <Icon name="layers" size={16} />
+          {floor}
+        </span>
+      ) : null}
+      {listing.locality?.name ? <span>{listing.locality.name}</span> : null}
+    </p>
+  );
+}
+
+function Poster({ listing }: { listing: ListingWithBits }) {
+  const isAgent = listing.owner?.role === "AGENT";
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1.5 text-caption text-ink-faint">
+      <Badge preset={isAgent ? "agent" : "owner"} />
+      {isAgent && listing.owner?.agencyName ? <span className="truncate text-ink-soft">{listing.owner.agencyName}</span> : null}
+    </span>
+  );
+}
+
+/** 4:3 photo with badges, the saved heart (36 px, top right) and a photo-count chip. */
+function Photo({ listing, className = "" }: { listing: ListingWithBits; className?: string }) {
+  const cover = listing.photos[0];
+  const count = listing._count?.photos ?? listing.photos.length;
+  return (
+    <div className={`relative overflow-hidden ${className}`}>
+      {cover ? (
+        // eslint-disable-next-line @next/next/no-img-element -- sizes come from our own image service
+        <img
+          src={photoUrl(cover.storageKey, "card")}
+          alt=""
+          width={cover.width}
+          height={cover.height}
+          className="aspect-[4/3] h-full w-full object-cover"
+          loading="lazy"
+        />
+      ) : (
+        <PhotoPlaceholder className="aspect-[4/3] h-full w-full" />
+      )}
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-2">
         <div className="flex flex-wrap gap-1">
-          <Badge tone="neutral">{listing.owner?.role === "AGENT" ? "Agent" : "Owner"}</Badge>
-          {isNew ? <Badge tone="brand">New</Badge> : null}
+          {listing.featured ? <Badge preset="sponsored" /> : null}
+          {isRecent(listing.publishedAt, 3) ? <Badge preset="new" /> : null}
         </div>
         <div className="pointer-events-auto">
           <FavoriteButton listingId={listing.id} isFavorited={listing.isFavorited} />
         </div>
       </div>
 
+      {count > 0 ? (
+        <span className="num pointer-events-none absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-ink-deep/75 px-2 py-0.5 text-[11px] font-medium text-white">
+          <Icon name="photo" size={16} />
+          {count} {count === 1 ? "photo" : "photos"}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+/** Facts first: price, facts line, title, then poster and date. Whole card is one link. */
+export function ListingCard({ listing, href }: { listing: ListingWithBits; href: string }) {
+  const perSqft = perSqftText(listing);
+  return (
+    <article className="relative flex flex-col overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface transition-colors duration-[var(--duration-fast)] hover:border-brand">
+      <Link href={href} className="absolute inset-0 z-10 rounded-[var(--radius-md)]" aria-label={listingTitle(listing)} />
+
+      <Photo listing={listing} />
+
       <div className="flex flex-1 flex-col gap-1.5 p-3">
-        <p className="font-display text-[21px] leading-tight text-ink">{price ?? "Price on request"}</p>
-        <Link href={href} className="line-clamp-2 text-sm font-medium leading-snug text-ink hover:text-brand">
-          {listing.title || `${listing.transactionType === "RENT" ? "Rent" : "Sale"} listing`}
-        </Link>
-        <p className="text-[13px] text-ink-soft">
-          {[bhk, area].filter(Boolean).join(" · ") || "Details not given"}
-        </p>
-        <div className="mt-auto flex flex-wrap items-center gap-x-2 pt-1 text-[12px] text-ink-faint">
-          <span>{listing.locality?.name ?? "Pune"}</span>
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <p className="num font-display text-[26px] leading-tight text-accent-dark">{priceText(listing)}</p>
+          {perSqft ? <span className="num text-[12px] text-ink-faint">{perSqft}</span> : null}
+        </div>
+        <Facts listing={listing} />
+        <p className="line-clamp-2 text-[13px] leading-snug text-ink-soft">{listingTitle(listing)}</p>
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-2">
+          <Poster listing={listing} />
           {listing.publishedAt ? (
-            <>
-              <span aria-hidden>·</span>
-              <span>Posted {formatDate(listing.publishedAt)}</span>
-            </>
+            <span className="num text-caption text-ink-faint">Posted {formatDate(listing.publishedAt)}</span>
           ) : null}
-          {listing.pricePeriod ? <span className="sr-only">Price {pricePeriodLabel[listing.pricePeriod]}</span> : null}
         </div>
       </div>
     </article>
   );
 }
 
-export function ListingCardSkeleton() {
+/** List view: photo left (280 px), facts in the middle, price column on the right. */
+export function ListingRow({ listing, href }: { listing: ListingWithBits; href: string }) {
+  const perSqft = perSqftText(listing);
   return (
-    <div className="overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface">
-      <div className="aspect-[4/3] w-full bg-line-soft" />
-      <div className="flex flex-col gap-2 p-3">
-        <div className="h-5 w-1/2 rounded-sm bg-line-soft" />
-        <div className="h-4 w-4/5 rounded-sm bg-line-soft" />
-        <div className="h-3 w-2/3 rounded-sm bg-line-soft" />
+    <>
+      <div className="sm:hidden">
+        <ListingCard listing={listing} href={href} />
       </div>
-    </div>
-  );
-}
 
-export function ListingGrid({ listings, emptyHref = "/post" }: { listings: ListingWithBits[]; emptyHref?: string }) {
-  if (listings.length === 0) {
-    return (
-      <div className="rounded-[var(--radius-md)] border border-dashed border-line bg-surface px-4 py-8">
-        <p className="text-[15px] font-medium text-ink">No listings yet</p>
-        <p className="mt-1 text-sm text-ink-soft">
-          Post a property to see it here. A person checks every new listing before it goes live.
-        </p>
-        <Link href={emptyHref} className="mt-3 inline-block text-sm font-medium text-brand hover:underline">
-          Post a property
-        </Link>
-      </div>
-    );
-  }
+      <article className="relative hidden gap-4 rounded-[var(--radius-md)] border border-line bg-surface p-3 transition-colors duration-[var(--duration-fast)] hover:border-brand sm:flex">
+        <Link href={href} className="absolute inset-0 z-10 rounded-[var(--radius-md)]" aria-label={listingTitle(listing)} />
 
-  return (
-    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {listings.map((listing) => (
-        <li key={listing.id}>
-          <ListingCard listing={listing} href={`/property/${listing.id}`} />
-        </li>
-      ))}
-    </ul>
+        <Photo listing={listing} className="w-[280px] shrink-0 rounded-[var(--radius-sm)]" />
+
+        <div className="flex min-w-0 flex-1 flex-col gap-2 py-1">
+          <p className="line-clamp-2 text-base font-medium leading-snug text-ink">{listingTitle(listing)}</p>
+          <Facts listing={listing} />
+          {listing.propertyType?.name ? <p className="text-[13px] text-ink-faint">{listing.propertyType.name}</p> : null}
+        </div>
+
+        <div className="flex w-44 shrink-0 flex-col items-end gap-1 py-1 text-right">
+          <p className="num font-display text-[28px] leading-tight text-accent-dark">{priceText(listing)}</p>
+          {perSqft ? <p className="num text-[12px] text-ink-faint">{perSqft}</p> : null}
+          <div className="mt-auto flex flex-col items-end gap-1">
+            <Poster listing={listing} />
+            {listing.publishedAt ? (
+              <span className="num text-caption text-ink-faint">Posted {formatDate(listing.publishedAt)}</span>
+            ) : null}
+          </div>
+        </div>
+      </article>
+    </>
   );
 }

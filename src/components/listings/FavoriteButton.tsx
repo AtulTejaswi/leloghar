@@ -66,7 +66,7 @@ export function FavoriteButton({
       disabled={busy}
       aria-pressed={saved}
       aria-label={saved ? "Remove from saved homes" : "Save this home"}
-      className={`inline-flex size-9 items-center justify-center rounded-full border border-line bg-surface/90 text-ink shadow-[var(--shadow-card)] transition-colors hover:border-brand hover:text-brand disabled:opacity-60 ${
+      className={`relative z-20 inline-flex size-9 items-center justify-center rounded-full border border-line bg-surface/95 text-ink transition-colors duration-[var(--duration-fast)] hover:border-brand hover:text-brand disabled:opacity-60 ${
         saved ? "text-clay" : ""
       }`}
     >

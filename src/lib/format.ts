@@ -10,6 +10,28 @@ export function formatRupees(value: number): string {
   return `₹${formatInr(value)}`;
 }
 
+/** Short price: ₹85 L, ₹1.2 Cr, or ₹25,000 / month for rent. */
+export function formatShortPrice(value: number, period?: string | null): string {
+  if (period === "MONTH" || period === "YEAR") {
+    return `${formatRupees(value)} / ${period === "MONTH" ? "month" : "year"}`;
+  }
+  if (value >= 10_000_000) {
+    const crore = value / 10_000_000;
+    return `₹${Number.isInteger(crore) ? crore.toFixed(0) : crore.toFixed(1)} Cr`;
+  }
+  if (value >= 100_000) {
+    const lakh = value / 100_000;
+    return `₹${Number.isInteger(lakh) ? lakh.toFixed(0) : lakh.toFixed(1)} L`;
+  }
+  return formatRupees(value);
+}
+
+/** Price per sq ft, only when price and area are both known in sq ft. */
+export function pricePerSqft(price: number | null, areaValue: number | null, areaUnit: string | null): string | null {
+  if (!price || !areaValue || areaUnit !== "SQ_FT") return null;
+  return `${formatRupees(Math.round(price / areaValue))} / sq ft`;
+}
+
 /** 850 -> "850 sq ft" */
 export function formatArea(value: number, unit = "sq ft"): string {
   return `${formatInr(value)} ${unit}`;
