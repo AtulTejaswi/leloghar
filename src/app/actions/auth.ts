@@ -168,7 +168,10 @@ export async function resendOtpAction(): Promise<void> {
   const channel = user.email ? "EMAIL" : "PHONE";
   const destination = (user.email ?? user.phone) as string;
 
-  await issueOtp({ userId: user.id, purpose: "SIGNUP", channel, destination });
+  const result = await issueOtp({ userId: user.id, purpose: "SIGNUP", channel, destination });
+  if (!result.ok) {
+    redirect(result.reason === "RESEND_LIMIT" ? "/verify?resend=limit" : "/verify?resend=failed");
+  }
   redirect("/verify?resent=1");
 }
 
@@ -260,7 +263,8 @@ export async function requestPasswordResetAction(
   formData: FormData,
 ): Promise<FormState> {
   const parsed = resetRequestSchema.safeParse({ identifier: formData.get("identifier") });
-  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
+  if (!parsed.success)
+    return { fieldErrors: fieldErrors(parsed.error), values: keepValues(formData, ["identifier"]) };
 
   const ip = await clientIp();
   const ipLimit = await consumeRateLimit(`reset-ip:${ip}`, 10, 60 * 60 * 1000);
@@ -303,7 +307,7 @@ export async function resetPasswordAction(_prev: FormState, formData: FormData):
       ...(code.success ? {} : fieldErrors(code.error)),
       ...(passwords.success ? {} : fieldErrors(passwords.error)),
     };
-    return { fieldErrors: errors };
+    return { fieldErrors: errors, values: keepValues(formData, ["code"]) };
   }
 
   const check = await verifyOtp({ userId, purpose: "PASSWORD_RESET", code: code.data.code });
@@ -314,7 +318,7 @@ export async function resetPasswordAction(_prev: FormState, formData: FormData):
       TOO_MANY_ATTEMPTS: "Too many wrong tries. Start again from Forgot password.",
       WRONG_CODE: "That code is not correct.",
     };
-    return { error: messages[check.reason] };
+    return { error: messages[check.reason], values: keepValues(formData, ["code"]) };
   }
 
   await db.user.update({

@@ -2,17 +2,18 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { Button, Checkbox, Input } from "@/components/ui";
+import { Button, Checkbox, Input, Notice, PasswordInput, SegmentedControl } from "@/components/ui";
 import { signupAction, type FormState } from "@/app/actions/auth";
 
 const initial: FormState = {};
 
 export function SignupForm() {
   const [state, action, pending] = useActionState(signupAction, initial);
-  const [channel, setChannel] = useState<"EMAIL" | "PHONE">("EMAIL");
-  // React clears an uncontrolled form after a server action. These values put
-  // back what the user typed when validation failed (SRS 6.4).
   const v = state.values;
+  const [channel, setChannel] = useState<"EMAIL" | "PHONE">(
+    v?.channel === "PHONE" ? "PHONE" : "EMAIL",
+  );
+  const accountType = v?.accountType === "OWNER" ? "OWNER" : "SEEKER";
 
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
@@ -27,62 +28,39 @@ export function SignupForm() {
         error={state.fieldErrors?.name}
       />
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1.5 text-sm font-medium text-ink">I am</legend>
-        <div className="flex flex-col gap-2 sm:flex-row sm:gap-6">
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="radio"
-              name="accountType"
-              value="SEEKER"
-              defaultChecked={(v?.accountType ?? "SEEKER") === "SEEKER"}
-              className="accent-brand"
-            />
-            Looking to buy or rent
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="radio"
-              name="accountType"
-              value="OWNER"
-              defaultChecked={v?.accountType === "OWNER"}
-              className="accent-brand"
-            />
-            Selling or renting out
-          </label>
-        </div>
+      <div className="flex flex-col gap-1.5">
+        <SegmentedControl
+          key={`account-${accountType}`}
+          name="accountType"
+          label="I am"
+          showLabel
+          defaultValue={accountType}
+          options={[
+            { value: "SEEKER", label: "I'm looking" },
+            { value: "OWNER", label: "I'm posting" },
+          ]}
+        />
+        <p className="text-[13px] text-ink-soft">
+          {accountType === "OWNER"
+            ? "You can post a property once your account is verified."
+            : "Save homes and send enquiries. You can switch to posting later."}
+        </p>
         {state.fieldErrors?.accountType ? (
           <p className="text-[13px] text-danger">{state.fieldErrors.accountType}</p>
         ) : null}
-      </fieldset>
+      </div>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1.5 text-sm font-medium text-ink">Sign up with</legend>
-        <div className="flex flex-col gap-2 sm:flex-row sm:gap-6">
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="radio"
-              name="channel"
-              value="EMAIL"
-              checked={channel === "EMAIL"}
-              onChange={() => setChannel("EMAIL")}
-              className="accent-brand"
-            />
-            Email
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="radio"
-              name="channel"
-              value="PHONE"
-              checked={channel === "PHONE"}
-              onChange={() => setChannel("PHONE")}
-              className="accent-brand"
-            />
-            Mobile number
-          </label>
-        </div>
-      </fieldset>
+      <SegmentedControl
+        name="channel"
+        label="Sign up with"
+        showLabel
+        value={channel}
+        onValueChange={(value) => setChannel(value === "PHONE" ? "PHONE" : "EMAIL")}
+        options={[
+          { value: "EMAIL", label: "Email" },
+          { value: "PHONE", label: "Mobile number" },
+        ]}
+      />
 
       {channel === "EMAIL" ? (
         <Input
@@ -110,13 +88,13 @@ export function SignupForm() {
         />
       )}
 
-      <Input
+      <PasswordInput
         label="Password"
         name="password"
-        type="password"
         autoComplete="new-password"
         minLength={8}
         required
+        showStrength
         hint="At least 8 characters."
         error={state.fieldErrors?.password}
       />
@@ -138,22 +116,12 @@ export function SignupForm() {
         .
       </p>
 
-      {state.error ? (
-        <p role="alert" className="rounded-sm border border-danger bg-danger-soft px-3 py-2 text-sm text-danger">
-          {state.error}
-        </p>
-      ) : null}
+      {state.error ? <Notice tone="danger">{state.error}</Notice> : null}
 
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" loading={pending}>
         {pending ? "Creating account…" : "Continue"}
       </Button>
 
-      <p className="text-sm text-ink-soft">
-        Already have an account?{" "}
-        <Link href="/login" className="font-medium text-brand hover:underline">
-          Log in
-        </Link>
-      </p>
       <p className="text-sm text-ink-soft">
         Work as an agent?{" "}
         <Link href="/apply-agent" className="font-medium text-brand hover:underline">

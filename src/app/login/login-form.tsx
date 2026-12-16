@@ -1,15 +1,14 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import Link from "next/link";
-import { Button, Input } from "@/components/ui";
+import { Button, Input, Notice, PasswordInput } from "@/components/ui";
 import { loginAction, type FormState } from "@/app/actions/auth";
 
 const initial: FormState = {};
 
 export function LoginForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(loginAction, initial);
-  const [showPassword, setShowPassword] = useState(false);
   const identifier = state.values?.identifier;
 
   return (
@@ -26,29 +25,15 @@ export function LoginForm({ next }: { next?: string }) {
         error={state.fieldErrors?.identifier}
       />
 
-      <Input
+      <PasswordInput
         label="Password"
         name="password"
-        type={showPassword ? "text" : "password"}
         autoComplete="current-password"
         required
         error={state.fieldErrors?.password}
-        trailing={
-          <button
-            type="button"
-            onClick={() => setShowPassword((value) => !value)}
-            className="text-[13px] text-ink-soft hover:text-brand"
-          >
-            {showPassword ? "Hide" : "Show"}
-          </button>
-        }
       />
 
-      {state.error ? (
-        <p role="alert" className="rounded-[var(--radius-sm)] border border-danger-border bg-[#fbe9e7] px-3 py-2 text-sm text-danger">
-          {state.error}
-        </p>
-      ) : null}
+      {state.error ? <Notice tone="danger">{state.error}</Notice> : null}
 
       <Button type="submit" loading={pending}>
         {pending ? "Logging in…" : "Log in"}

@@ -1,37 +1,21 @@
-import Link from "next/link";
 import { requireUser } from "@/server/auth/require";
-import { PageHeader } from "@/components/ui";
+import { AccountNav } from "./account-nav";
 
-const link =
-  "rounded-full px-3 py-1.5 text-sm text-ink-soft transition-colors hover:bg-brand-soft hover:text-brand-dark";
-
-/** Account area: one header, one sub-navigation for every page under it. */
+/** Account area: one left nav (tabs on phones) for every page under it. */
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
 
   return (
-    <div className="flex flex-col gap-5 py-2">
-      <PageHeader title="Your account" description={user.email ?? user.phone ?? user.name} />
-      <div>
-        <nav aria-label="Account" className="flex flex-wrap gap-1">
-          <Link href="/account/profile" className={link}>
-            Profile
-          </Link>
-          <Link href="/account/enquiries" className={link}>
-            Enquiries
-          </Link>
-          <Link href="/account/favorites" className={link}>
-            Saved homes
-          </Link>
-          <Link href="/account/saved-searches" className={link}>
-            Saved searches
-          </Link>
-          <Link href="/dashboard" className={link}>
-            Owner dashboard
-          </Link>
-        </nav>
+    <div className="grid w-full gap-6 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-10">
+      <div className="min-w-0">
+        <p className="mb-3 hidden truncate text-sm text-ink-soft lg:block">
+          Signed in as <span className="font-medium text-ink">{user.email ?? user.phone ?? user.name}</span>
+        </p>
+        <div className="lg:sticky lg:top-6">
+          <AccountNav />
+        </div>
       </div>
-      {children}
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }

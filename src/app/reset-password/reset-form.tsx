@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Button, Input } from "@/components/ui";
+import { Button, Notice, OtpInput, PasswordInput } from "@/components/ui";
 import { resetPasswordAction, type FormState } from "@/app/actions/auth";
 
 const initial: FormState = {};
@@ -11,41 +11,34 @@ export function ResetForm() {
 
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
-      <Input
+      <OtpInput
         label="6-digit code"
         name="code"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        maxLength={6}
-        required
+        defaultValue={state.values?.code ?? ""}
+        hint="The code works once and expires in 10 minutes."
         error={state.fieldErrors?.code}
       />
-      <Input
+      <PasswordInput
         label="New password"
         name="password"
-        type="password"
         autoComplete="new-password"
         minLength={8}
         required
+        showStrength
         hint="At least 8 characters."
         error={state.fieldErrors?.password}
       />
-      <Input
+      <PasswordInput
         label="Repeat new password"
         name="confirm"
-        type="password"
         autoComplete="new-password"
         required
         error={state.fieldErrors?.confirm}
       />
 
-      {state.error ? (
-        <p role="alert" className="rounded-sm border border-danger bg-danger-soft px-3 py-2 text-sm text-danger">
-          {state.error}
-        </p>
-      ) : null}
+      {state.error ? <Notice tone="danger">{state.error}</Notice> : null}
 
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" loading={pending}>
         {pending ? "Saving…" : "Set new password"}
       </Button>
     </form>

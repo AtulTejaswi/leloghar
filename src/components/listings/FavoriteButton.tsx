@@ -3,8 +3,20 @@
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Icon, useToast } from "@/components/ui";
+import { useFavoriteList } from "./favorites-context";
 
-/** Save a home (USER-01). The API reads the user from the session cookie. */
+type ToggleResult = {
+  success?: boolean;
+  favorited?: boolean;
+  error?: string;
+  loginRequired?: boolean;
+};
+
+/**
+ * Save a home (USER-01). The API reads the user from the session cookie.
+ * Inside a list that provides FavoriteListProvider it hides the removed card
+ * and offers Undo in the toast.
+ */
 export function FavoriteButton({
   listingId,
   isFavorited = false,
@@ -17,6 +29,42 @@ export function FavoriteButton({
   const { show } = useToast();
   const router = useRouter();
   const pathname = usePathname();
+  const list = useFavoriteList();
+
+  async function sendToggle(): Promise<ToggleResult | null> {
+    try {
+      const response = await fetch("/api/favorites", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ listingId }),
+      });
+      return (await response.json()) as ToggleResult;
+    } catch {
+      return null;
+    }
+  }
+
+  async function undo() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = await sendToggle();
+      if (!result) {
+        show("Could not save this home. Check your connection.", "error");
+        return;
+      }
+      if (!result.success || !result.favorited) {
+        show(result.error ?? "Could not save this home.", "error");
+        return;
+      }
+      setSaved(true);
+      list?.onChange(listingId, true);
+      router.refresh();
+      show("Added back to saved homes.", "success");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function toggle() {
     if (busy) return;
@@ -25,35 +73,34 @@ export function FavoriteButton({
     setSaved(next);
     setBusy(true);
     try {
-      const response = await fetch("/api/favorites", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ listingId }),
-      });
-      const result = (await response.json()) as {
-        success?: boolean;
-        favorited?: boolean;
-        error?: string;
-        loginRequired?: boolean;
-      };
+      const result = await sendToggle();
+      if (!result) {
+        setSaved(!next);
+        show("Could not save this home. Check your connection.", "error");
+        return;
+      }
       if (result.loginRequired) {
         setSaved(!next);
         show("Log in to save homes.", "info");
         router.push(`/login?next=${encodeURIComponent(pathname)}`);
         return;
       }
-      if (!response.ok || !result.success) {
+      if (!result.success) {
         setSaved(!next);
         show(result.error ?? "Could not save this home.", "error");
         return;
       }
-      setSaved(Boolean(result.favorited));
-      show(result.favorited ? "Saved to your home." : "Removed from saved homes.", "success");
-      // Let server-rendered lists (saved homes, search) show the new state.
+      const favorited = Boolean(result.favorited);
+      setSaved(favorited);
+      list?.onChange(listingId, favorited);
+      if (favorited) {
+        show("Saved to your home.", "success");
+      } else if (list) {
+        show("Removed from saved homes.", "info", { label: "Undo", onClick: () => void undo() });
+      } else {
+        show("Removed from saved homes.", "info");
+      }
       router.refresh();
-    } catch {
-      setSaved(!next);
-      show("Could not save this home. Check your connection.", "error");
     } finally {
       setBusy(false);
     }

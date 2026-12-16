@@ -4,9 +4,13 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 
 type ToastTone = "info" | "success" | "error";
 
-type Toast = { id: number; message: string; tone: ToastTone };
+type ToastAction = { label: string; onClick: () => void };
 
-const ToastContext = createContext<{ show: (message: string, tone?: ToastTone) => void } | null>(null);
+type Toast = { id: number; message: string; tone: ToastTone; action?: ToastAction };
+
+const ToastContext = createContext<{
+  show: (message: string, tone?: ToastTone, action?: ToastAction) => void;
+} | null>(null);
 
 const tones: Record<ToastTone, string> = {
   info: "border-line bg-surface text-ink",
@@ -17,10 +21,11 @@ const tones: Record<ToastTone, string> = {
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  const show = useCallback((message: string, tone: ToastTone = "info") => {
+  const show = useCallback((message: string, tone: ToastTone = "info", action?: ToastAction) => {
     const id = Date.now() + Math.random();
-    setToasts((current) => [...current.slice(-2), { id, message, tone }]);
-    setTimeout(() => setToasts((current) => current.filter((toast) => toast.id !== id)), 4000);
+    setToasts((current) => [...current.slice(-2), { id, message, tone, action }]);
+    const lifetime = action ? 7000 : 4000;
+    setTimeout(() => setToasts((current) => current.filter((toast) => toast.id !== id)), lifetime);
   }, []);
 
   const value = useMemo(() => ({ show }), [show]);
@@ -33,9 +38,22 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.id}
             role={toast.tone === "error" ? "alert" : "status"}
-            className={`pointer-events-auto max-w-sm rounded-[var(--radius-sm)] border px-3 py-2 text-sm shadow-[var(--shadow-lift)] ${tones[toast.tone]}`}
+            className={`pointer-events-auto flex max-w-sm items-center gap-3 rounded-[var(--radius-sm)] border px-3 py-2 text-sm shadow-[var(--shadow-lift)] ${tones[toast.tone]}`}
           >
-            {toast.message}
+            <span className="min-w-0 flex-1">{toast.message}</span>
+            {toast.action ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const action = toast.action;
+                  setToasts((current) => current.filter((item) => item.id !== toast.id));
+                  action?.onClick();
+                }}
+                className="shrink-0 font-medium underline underline-offset-2"
+              >
+                {toast.action.label}
+              </button>
+            ) : null}
           </div>
         ))}
       </div>

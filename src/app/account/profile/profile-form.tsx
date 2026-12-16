@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Button, Checkbox, Input } from "@/components/ui";
+import { Button, Checkbox, Input, Notice } from "@/components/ui";
 import { updateProfileAction, type FormState } from "@/app/actions/auth";
 
 const initial: FormState = {};
@@ -26,6 +26,7 @@ export function ProfileForm({
         key={`name-${v?.name ?? name}`}
         label="Name"
         name="name"
+        autoComplete="name"
         defaultValue={v?.name ?? name}
         maxLength={80}
         required
@@ -37,6 +38,7 @@ export function ProfileForm({
         name="phone"
         type="tel"
         inputMode="numeric"
+        autoComplete="tel"
         defaultValue={v?.phone ?? phone}
         hint="Changing this number means you verify it again."
         error={state.fieldErrors?.phone}
@@ -48,19 +50,11 @@ export function ProfileForm({
         <Checkbox label="SMS alerts" name="notifySms" defaultChecked={notifySms} />
       </fieldset>
 
-      {state.error ? (
-        <p role="alert" className="rounded-sm border border-danger bg-danger-soft px-3 py-2 text-sm text-danger">
-          {state.error}
-        </p>
-      ) : null}
-      {state.notice ? (
-        <p role="status" className="rounded-sm border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">
-          {state.notice}
-        </p>
-      ) : null}
+      {state.error ? <Notice tone="danger">{state.error}</Notice> : null}
+      {state.notice ? <Notice tone="success">{state.notice}</Notice> : null}
 
       <div>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" loading={pending}>
           {pending ? "Saving…" : "Save changes"}
         </Button>
       </div>

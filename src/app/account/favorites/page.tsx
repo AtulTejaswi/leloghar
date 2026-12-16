@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requireUser } from "@/server/auth/require";
 import { db } from "@/server/db";
-import { EmptyState, PageHeader } from "@/components/ui";
+import { ButtonLink, EmptyState, PageHeader } from "@/components/ui";
 import { ListingCard } from "@/components/listings/ListingCard";
+import { FavoritesList } from "./favorites-list";
 
-export const metadata: Metadata = { title: "Saved homes" };
+export const metadata: Metadata = { title: "Favourites" };
 
 /** Every home the signed-in person kept (USER-01). Only live listings are shown. */
-export default async function SavedPage() {
+export default async function FavoritesPage() {
   const user = await requireUser();
 
   const favorites = await db.favorites.findMany({
@@ -28,10 +28,10 @@ export default async function SavedPage() {
   });
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <PageHeader
         bordered={false}
-        title="Saved homes"
+        title="Favourites"
         description={
           favorites.length === 0
             ? "The homes you keep for later appear here."
@@ -44,22 +44,23 @@ export default async function SavedPage() {
           title="No saved homes yet"
           description="Use the heart on any listing to keep it here."
           action={
-            <Link href="/search?type=buy" className="text-sm font-medium text-brand hover:underline">
+            <ButtonLink href="/search?type=buy" variant="secondary">
               Search homes
-            </Link>
+            </ButtonLink>
           }
         />
       ) : (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {favorites.map((favorite) => (
-            <li key={favorite.id}>
+        <FavoritesList
+          items={favorites.map((favorite) => ({
+            id: favorite.listing.id,
+            node: (
               <ListingCard
                 listing={{ ...favorite.listing, isFavorited: true }}
                 href={`/property/${favorite.listing.id}`}
               />
-            </li>
-          ))}
-        </ul>
+            ),
+          }))}
+        />
       )}
     </div>
   );

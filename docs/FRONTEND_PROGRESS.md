@@ -187,3 +187,22 @@ Working phase by phase. Commits so far cover Phases 0-3.
   cover badge and move/remove buttons were not seen with an image.
 - No browser test suite: Playwright is not installed in this project, so screenshots came from the preview
   browser, not from a committed test.
+
+### Phase 7 - auth and account area (done)
+- `AuthShell`: narrow left-aligned form column and, on desktop, a short plain note beside it on
+  what an account is for. No card, no gradient panel. Login, signup, forgot, reset, verify and
+  apply-agent all use it.
+- Signup uses a segmented "I'm looking" / "I'm posting" control and Email / Mobile number switch,
+  showing only the contact field that applies. Values come back after an error.
+- New kit pieces: `OtpInput` (six boxes, auto-advance, backspace, paste, arrow keys,
+  `autocomplete="one-time-code"`) and `PasswordInput` (Show/Hide in the label row, strength hint in
+  words). `SegmentedControl` also works as a controlled control now.
+- Verify page shows the code expiry countdown, a "Send again" button, the 3-codes-per-hour limit,
+  and a notice when the limit is reached. Resend action redirects with the real result.
+- Account layout: 200 px left nav on desktop (Profile, Favourites, Saved searches, Enquiries sent,
+  plus Owner dashboard), tab strip on phones.
+- Favourites: grid of `ListingCard`, Undo in the "Removed from saved homes" toast re-saves the
+  listing. Saved searches: filter chips, saved date, Open search and kit Remove buttons.
+  Enquiries sent: list with thumbnail, status badge and date. Profile: grouped cards for contact
+  details, password, switch to owner account and apply as agent.
+- `scripts/check-kit.mjs` now scans auth and account screens too (hidden inputs are allowed).

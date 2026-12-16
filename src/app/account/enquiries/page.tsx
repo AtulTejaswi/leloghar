@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/server/auth/require";
 import { db } from "@/server/db";
-import { Badge, EmptyState, PageHeader } from "@/components/ui";
+import { Badge, ButtonLink, EmptyState, PageHeader } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { photoUrl } from "@/server/storage/images";
 
-export const metadata: Metadata = { title: "My enquiries" };
+export const metadata: Metadata = { title: "Enquiries sent" };
 
 const toneFor = (status: string) =>
   status === "New" ? "brand" : status === "Contacted" ? "warn" : status === "Visit planned" ? "warn" : "neutral";
@@ -32,25 +32,29 @@ export default async function EnquiriesPage() {
   });
 
   return (
-    <div className="flex flex-col gap-4">
-      <PageHeader bordered={false} title="My enquiries" description="Homes you asked about. The owner replies by phone." />
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        bordered={false}
+        title="Enquiries sent"
+        description="Homes you asked about. The owner replies by phone."
+      />
 
       {enquiries.length === 0 ? (
         <EmptyState
           title="No enquiries yet"
           description="Open a home you like and write to the owner. Your message appears here."
           action={
-            <Link href="/search?type=buy" className="text-sm font-medium text-brand hover:underline">
+            <ButtonLink href="/search?type=buy" variant="secondary">
               Search homes
-            </Link>
+            </ButtonLink>
           }
         />
       ) : (
-        <ul className="divide-y divide-line rounded-md border border-line bg-surface">
+        <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface">
           {enquiries.map((enquiry) => {
             const photo = enquiry.listing?.photos[0];
             return (
-              <li key={enquiry.id} className="flex gap-3 p-3">
+              <li key={enquiry.id} className="flex gap-3 p-3 sm:p-4">
                 {photo ? (
                   // eslint-disable-next-line @next/next/no-img-element -- our own image service
                   <img
@@ -58,23 +62,30 @@ export default async function EnquiriesPage() {
                     alt=""
                     width={96}
                     height={72}
-                    className="h-16 w-24 shrink-0 rounded-sm border border-line object-cover"
+                    className="h-16 w-24 shrink-0 rounded-[var(--radius-sm)] border border-line object-cover"
                     loading="lazy"
                   />
                 ) : (
-                  <div className="h-16 w-24 shrink-0 rounded-sm bg-line-soft" aria-hidden />
+                  <div className="h-16 w-24 shrink-0 rounded-[var(--radius-sm)] bg-well" aria-hidden />
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <Link href={`/property/${enquiry.listing?.id}`} className="truncate text-sm font-medium hover:text-brand">
+                    <Link
+                      href={`/property/${enquiry.listing?.id}`}
+                      className="truncate text-sm font-medium hover:text-brand"
+                    >
                       {enquiry.listing?.title ?? "Listing removed"}
                     </Link>
                     <Badge tone={toneFor(enquiry.status)}>{enquiry.status}</Badge>
                   </div>
-                  <p className="text-[13px] text-ink-soft">
-                    {[enquiry.provider?.name, enquiry.provider?.agencyName, formatDate(enquiry.createdAt)]
-                      .filter(Boolean)
-                      .join(" · ")}
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-ink-soft">
+                    <span className="num">{formatDate(enquiry.createdAt)}</span>
+                    {enquiry.provider?.name ? <span aria-hidden>·</span> : null}
+                    {enquiry.provider?.name || enquiry.provider?.agencyName ? (
+                      <span>
+                        {[enquiry.provider?.name, enquiry.provider?.agencyName].filter(Boolean).join(" · ")}
+                      </span>
+                    ) : null}
                   </p>
                   <p className="mt-1 line-clamp-2 text-sm text-ink">{enquiry.message}</p>
                 </div>

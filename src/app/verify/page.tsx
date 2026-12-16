@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requireUser } from "@/server/auth/require";
-import { resendOtpAction } from "@/app/actions/auth";
-import { Button, PageHeader } from "@/components/ui";
+import { db } from "@/server/db";
+import { AuthShell } from "@/components/auth/AuthShell";
+import { ButtonLink, Notice } from "@/components/ui";
 import { VerifyForm } from "./verify-form";
 
 export const metadata: Metadata = { title: "Verify your account" };
@@ -26,50 +26,44 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
 
   if (verified) {
     return (
-      <div className="mx-auto flex w-full max-w-[680px] flex-col gap-3 py-8">
-        <PageHeader bordered={false} title="Your account is verified" description="Nothing else to do here." />
-        <Link href="/account/profile" className="text-sm font-medium text-brand hover:underline">
+      <AuthShell title="Your account is verified" intro="Nothing else to do here.">
+        <ButtonLink href="/account/profile" variant="secondary" className="self-start">
           Go to your profile
-        </Link>
-      </div>
+        </ButtonLink>
+      </AuthShell>
     );
   }
 
+  const code = await db.otpCode.findFirst({
+    where: { userId: user.id, purpose: "SIGNUP", consumedAt: null },
+    orderBy: { createdAt: "desc" },
+    select: { expiresAt: true },
+  });
+
   return (
-    <div className="mx-auto flex w-full max-w-[680px] flex-col gap-3 py-6">
-      <PageHeader
-        bordered={false}
-        title={`Check your ${isEmail ? "email" : "phone"}`}
-        description={`We sent a 6-digit code to ${destination}.`}
-      />
+    <AuthShell
+      title={`Check your ${isEmail ? "email" : "phone"}`}
+      intro={`We sent a 6-digit code to ${destination}.`}
+    >
+      <div className="flex flex-col gap-3">
+        {params.resent ? <Notice tone="success">A new code is on its way.</Notice> : null}
 
-      {params.resent ? (
-        <p role="status" className="rounded-[var(--radius-sm)] border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">
-          A new code is on its way.
-        </p>
-      ) : null}
+        {params.resend === "limit" ? (
+          <Notice tone="warn">
+            You have sent 3 codes in the last hour. Try again later.
+          </Notice>
+        ) : null}
 
-      {params.phoneChanged ? (
-        <p className="rounded-[var(--radius-sm)] border border-accent-border bg-accent-soft px-3 py-2 text-sm text-accent-dark">
-          You changed your number. Verify it to receive enquiries.
-        </p>
-      ) : null}
+        {params.resend === "failed" ? (
+          <Notice tone="danger">We could not send the code. Try again in a moment.</Notice>
+        ) : null}
 
-      <div className="mt-2">
-        <VerifyForm />
+        {params.phoneChanged ? (
+          <Notice tone="info">You changed your number. Verify it to receive enquiries.</Notice>
+        ) : null}
+
+        <VerifyForm expiresAt={code?.expiresAt.toISOString()} />
       </div>
-
-      <div className="mt-4 border-t border-line pt-4 text-sm text-ink-soft">
-        <p>No code yet? Check spam, or send a new one.</p>
-        <form action={resendOtpAction} className="mt-2">
-          <Button type="submit" variant="secondary" size="sm">
-            Send a new code
-          </Button>
-        </form>
-        <p className="mt-3 text-[13px]">
-          In development the code is printed in the terminal that runs <code>npm run dev</code>.
-        </p>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

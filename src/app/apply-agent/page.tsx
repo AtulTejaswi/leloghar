@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireUser } from "@/server/auth/require";
 import { db } from "@/server/db";
 import { AuthShell } from "@/components/auth/AuthShell";
+import { Notice } from "@/components/ui";
 import { AgentForm } from "./agent-form";
 
 export const metadata: Metadata = { title: "Apply as an agent" };
@@ -26,9 +27,7 @@ export default async function ApplyAgentPage() {
       }
     >
       {user.role === "AGENT" ? (
-        <p className="rounded-[var(--radius-sm)] border border-success-border bg-brand-soft px-3 py-2 text-sm text-brand-dark">
-          You are already an agent.
-        </p>
+        <Notice tone="success">You are already an agent.</Notice>
       ) : (
         <AgentForm disabled={Boolean(pending)} />
       )}

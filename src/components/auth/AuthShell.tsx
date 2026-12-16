@@ -4,8 +4,8 @@ import Link from "next/link";
 import { site } from "@/config/site";
 
 /**
- * One frame for every account screen: a warm brand panel on the left, the form
- * on the right. On a phone the panel becomes a short header.
+ * One frame for every auth screen: a narrow, left-aligned form column and a
+ * short plain note beside it on desktop that says what an account is for.
  */
 export function AuthShell({
   title,
@@ -19,35 +19,29 @@ export function AuthShell({
   footer?: ReactNode;
 }) {
   return (
-    <div className="grid gap-6 py-2 lg:grid-cols-[0.9fr_1fr] lg:gap-10">
-      <section className="relative overflow-hidden rounded-[var(--radius-lg)] bg-ink-deep px-5 py-6 text-page sm:px-8 sm:py-10 lg:min-h-[460px]">
-        <div aria-hidden className="pointer-events-none absolute -right-16 bottom-0 w-72 opacity-25">
-          <svg viewBox="0 0 300 260" fill="none" className="h-full w-full">
-            <path d="M20 260V140a70 70 0 0 1 140 0v120" stroke="var(--color-accent)" strokeWidth="18" />
-            <path d="M140 260V140a70 70 0 0 1 140 0v120" stroke="var(--color-brand-soft)" strokeWidth="18" />
-          </svg>
-        </div>
+    <div className="grid w-full gap-8 py-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-16 lg:py-8">
+      <section className="flex min-w-0 flex-col">
+        <PageHeader bordered={false} title={title} description={intro} className="mb-6" />
+        {children}
+        {footer ? <div className="mt-5">{footer}</div> : null}
+      </section>
 
-        <div className="relative flex h-full flex-col gap-4">
-          <Link href="/" className="font-display text-3xl leading-none text-page">
-            {site.name}
+      <aside className="hidden border-l border-line pl-10 lg:block" aria-label="About your account">
+        <p className="text-caption font-semibold uppercase tracking-[0.16em] text-clay">About your account</p>
+        <p className="mt-3 max-w-[22ch] font-display text-3xl leading-tight text-ink">
+          One account for looking and for listing.
+        </p>
+        <ul className="mt-6 flex max-w-sm flex-col gap-3 text-sm text-ink-soft">
+          <li>Save homes and searches, and come back to them on any device.</li>
+          <li>Post a property for free. A person checks every new listing before it goes live.</li>
+          <li>Your phone number stays hidden until you choose to show it. Each reveal is logged.</li>
+        </ul>
+        <p className="mt-6 text-sm text-ink-soft">
+          <Link href="/" className="font-medium text-brand hover:underline">
+            Back to {site.name}
           </Link>
-          <p className="max-w-[16ch] font-display text-3xl leading-tight sm:text-4xl">
-            Homes in {site.city}, checked by a person.
-          </p>
-          <p className="mt-auto max-w-xs text-sm text-on-dark-soft">
-            Posting is free. Every new listing is reviewed before it goes live.
-          </p>
-        </div>
-      </section>
-
-      <section className="flex flex-col justify-center">
-        <PageHeader bordered={false} title={title} description={intro} className="mb-5" />
-        <div className="rounded-[var(--radius-lg)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5">
-          {children}
-        </div>
-        {footer ? <div className="mt-4">{footer}</div> : null}
-      </section>
+        </p>
+      </aside>
     </div>
   );
 }
