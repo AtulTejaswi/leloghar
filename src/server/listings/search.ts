@@ -226,6 +226,31 @@ export const searchInclude = {
   owner: { select: { name: true, role: true, agencyName: true } },
 } as const;
 
+/** A few live homes in the same locality and deal type, never the listing itself (SRCH-09). */
+export async function similarListings(
+  listing: {
+    id: string;
+    transactionType: TransactionType | null;
+    localityId: string | null;
+    propertyTypeId: string | null;
+  },
+  take = 3,
+) {
+  if (!listing.localityId) return [];
+  return db.listing.findMany({
+    where: {
+      status: "PUBLISHED",
+      transactionType: listing.transactionType ?? "BUY",
+      localityId: listing.localityId,
+      ...(listing.propertyTypeId ? { propertyTypeId: listing.propertyTypeId } : {}),
+      id: { not: listing.id },
+    },
+    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+    take,
+    include: searchInclude,
+  });
+}
+
 function orderFor(sort: SortKey): Prisma.ListingOrderByWithRelationInput[] {
   if (sort === "price_asc") {
     // Rows with no price go last, never first.

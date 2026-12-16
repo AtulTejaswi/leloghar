@@ -7,7 +7,7 @@ import { db } from "@/server/db";
 import { getListingForPage } from "@/server/listings/queries";
 import { areaUnitLabel } from "@/server/listings/labels";
 import { photoUrl } from "@/server/storage/images";
-import { searchListings } from "@/server/listings/search";
+import { similarListings } from "@/server/listings/search";
 import { getCurrentUser } from "@/server/auth/session";
 import { formatShortPrice } from "@/lib/format";
 import { Breadcrumb, ButtonLink, Notice } from "@/components/ui";
@@ -108,20 +108,7 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
   const searchType = transaction === "RENT" ? "rent" : "buy";
   const similarHref = `/search?type=${searchType}${listing.locality ? `&locality=${listing.locality.slug}` : ""}`;
 
-  // Same transaction, locality and property type. Never the listing itself.
-  const similar = listing.locality
-    ? await searchListings({
-        type: transaction,
-        locality: listing.locality.slug,
-        propertyType: listing.propertyType?.slug,
-        areaUnit: listing.areaUnit ?? "SQ_FT",
-        ready: false,
-        sort: "newest",
-        view: "list",
-        page: 1,
-      })
-    : null;
-  const similarRows = (similar?.rows ?? []).filter((row) => row.id !== listing.id).slice(0, 3);
+  const similarRows = await similarListings(listing);
 
   const crumbs = [
     { label: "Home", href: "/" },
