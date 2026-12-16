@@ -83,6 +83,49 @@ broke (header overflow at 1440, hidden CTA on mobile, mobile action bar, placeho
   `/search` (same filters twice renames the row, capped at 50), and `deleteSavedSearchAction` removes one.
   The form works without JavaScript, like the other server-action forms.
 
+## UI Improvement Plan (Leloghar-UI-Improvement-Plan.md)
+
+Working phase by phase. Commits so far cover Phases 0-3.
+
+### Phase 0 - repairs
+- `docs/CONTEXT.md` re-saved with the four damaged characters fixed.
+- Enquiry form is now a client component (`src/components/listings/EnquiryForm.tsx`) using `useActionState`;
+  `createEnquiryAction` returns field errors and keeps values. Field names unchanged.
+- `FavoriteButton` toggles optimistically and sends guests to `/login?next=...`.
+- No TODOs left in `actions/enquiries.ts`; the provider email is still not sent (noted above).
+- Off-system classes were listed for later phases; the hex values are replaced with tokens.
+
+### Phase 1 - identity and tokens
+- Tokens in `globals.css`: adds `well`, `on-dark` text set, status colours with `-soft`/`-border`
+  (success, warn, danger, info), `accent-strong`, `accent-border`, `radius-chip`, type scale
+  (`text-display` ... `text-caption`), spacing (`section-sm/md/lg`, `reading`), `--duration-fast`.
+- Reduced-motion reset added; `.rise` is 120 ms.
+- Icon wrapper `src/components/ui/Icon.tsx`; all page icon imports now go through it.
+- `src/app/icon.svg` favicon and `public/logo.svg` wordmark.
+- `docs/design-notes.md` rewritten; SRS 6.2 amended for colour, type, shape and depth.
+
+### Phase 2 - UI kit rebuild
+- New kit parts: ButtonLink, IconButton, Textarea, NumberInput, Radio, Switch, SegmentedControl,
+  Chip / FilterChip / ToggleChip, Notice, Tabs, Breadcrumb, Menu, Sheet, Table, skeleton set,
+  PageHeader / Section / Stack, Badge presets (owner, agent, verified, new, sponsored).
+- Modal has a focus trap, restores focus and locks body scroll. Pagination has 44 px targets and an
+  optional "1-12 of 87" line. EmptyState takes an icon and a second action.
+- `/design` shows every component and state.
+- `npm run check:kit` (in CI) fails on hex colours, off-palette classes and raw controls in the kit.
+
+### Phase 3 - app shell (in progress)
+- Header: Buy/Rent with active state, Saved link with count, user Menu with Log out, guest state
+  (Log in + Post a property), compact locality search on non-home pages, mobile full-height menu.
+- Footer: four short groups with real locality links; Design system link only outside production.
+- `not-found.tsx` has a locality search box.
+- Still open in Phase 3: move every page heading onto `PageHeader`, reading width on forms/legal.
+
+### Still to do from the plan
+- Phase 3 finish, then Phases 4-11 (home, listing card and search, detail, auth/account, dashboard/form,
+  admin, content/brand, QA). Phases 4-11 are not started.
+- Screenshots at 360/1280: the preview browser stopped swapping streamed page content in this session,
+  so pages were checked by server HTML and HTTP status, not by screenshot. No `docs/ui-before/` set exists.
+
 ## Not done
 
 - The photo grid was only checked in its empty state. No listing in the local database has photos, so the
