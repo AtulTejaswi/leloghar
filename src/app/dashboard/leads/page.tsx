@@ -86,10 +86,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/dashboard/
     })),
   ];
 
-  const filterKey = `${statusParam ?? ""}:${listingParam ?? ""}`;
   const backHref = href({ status: statusParam, listing: listingParam });
-  const listVisible = "flex";
-  const detailVisible = "hidden lg:flex";
 
   return (
     <div className="flex flex-col gap-4">
@@ -150,13 +147,13 @@ export default async function LeadsPage({ searchParams }: PageProps<"/dashboard/
               {/* List pane */}
               <section
                 aria-label="Enquiries list"
-                className={`flex-col gap-2 ${selected ? "hidden lg:flex" : listVisible}`}
+                className={`flex-col gap-2 ${selected ? "hidden lg:flex" : "flex"}`}
               >
                 <ul className="flex flex-col gap-2">
                   {visible.map((enquiry) => {
                     const active = selected?.id === enquiry.id;
                     return (
-                      <li key={`${filterKey}-${enquiry.id}`}>
+                      <li key={enquiry.id}>
                         <Link
                           href={href({ status: statusParam, listing: listingParam, enquiry: enquiry.id })}
                           aria-current={active ? "true" : undefined}
@@ -186,7 +183,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/dashboard/
               <section
                 aria-label="Enquiry details"
                 className={`flex-col gap-4 rounded-[var(--radius-md)] border border-line bg-surface p-4 ${
-                  selected ? detailVisible : "hidden lg:flex"
+                  selected ? "flex" : "hidden lg:flex"
                 }`}
               >
                 {selected ? (

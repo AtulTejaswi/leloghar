@@ -177,7 +177,8 @@ function numberOrNull(value: string): number | null {
 
 /** The preview gets card URLs; the card wants the storage key again. */
 function keyFromCardUrl(url: string): string {
-  return url.replace(/^\/api\/media\//, "").replace(/-card\.webp$/, "");
+  // Works whether the URL starts with /api/media or an S3 base URL.
+  return url.replace(/^.*(?=listings\/)/, "").replace(/-card\.webp$/, "");
 }
 
 export function ListingForm({
@@ -820,8 +821,10 @@ export function ListingForm({
 
               {/* Step 6 */}
               <div hidden={step !== 5} className="flex flex-col gap-4">
-                <div className="grid gap-4 md:grid-cols-[minmax(0,280px)_minmax(0,1fr)] md:items-start">
-                  <ListingCard listing={previewListing} href={`/dashboard/listings/${listing.id}/preview`} preview />
+                <div className="flex flex-col gap-4">
+                  <div className="w-full max-w-[280px]">
+                    <ListingCard listing={previewListing} href={`/dashboard/listings/${listing.id}/preview`} preview />
+                  </div>
 
                   <div className="flex flex-col gap-3">
                     <div>
