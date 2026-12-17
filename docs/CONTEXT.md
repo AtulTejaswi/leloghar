@@ -3,7 +3,7 @@
 **Read this file first in every session.** It says what is built, what is not, and where things live.
 Update it at the end of every phase. Source of truth for requirements: `docs/SRS.md`.
 
-Last updated: 16 December 2026 (after UI Improvement Plan Phase 7)
+Last updated: 17 December 2026 (after UI Improvement Plan Phase 8)
 
 ## 1. Decisions taken so far
 
@@ -55,7 +55,7 @@ All changeable values live in `src/config/site.ts` (name, city) or `.env` (secre
 | 7 | Payments and projects | **Done**, gateway not connected | `phase-7-payments` |
 | 8 | Launch hardening | Not started |
 
-UI Improvement Plan (`Leloghar-UI-Improvement-Plan.md`): phases 0 to 7 are **done** and committed
+UI Improvement Plan (`Leloghar-UI-Improvement-Plan.md`): phases 0 to 8 are **done** and committed
 without separate tags. Details are in `docs/FRONTEND_PROGRESS.md`.
 
 ## 4. What works today
@@ -86,9 +86,16 @@ without separate tags. Details are in `docs/FRONTEND_PROGRESS.md`.
 - `/account`: left nav on desktop and tab strip on phones; profile grouped into contact details,
   password, owner switch and agent application; favourites grid with Undo toast; saved searches
   with filter chips; enquiries sent list.
-- `/dashboard/leads`: owner enquiries inbox; `/dashboard`: listing and enquiry overview.
+- `/dashboard`: "Needs your attention" list (changes requested, expiring in 7 days, new enquiries),
+  recent listings and enquiries. `/dashboard/listings`: status tabs, desktop table and phone cards,
+  row menu with confirm dialogs. `/dashboard/leads`: two-pane inbox with status tabs, listing
+  filter, call/WhatsApp links (consent only), status update and private notes.
+- Listing form: live `ListingCard` side preview, review checklist, step progress on phones, field
+  error summary, drop-zone photo uploader with per-file progress and drag reorder, and
+  "Saved HH:MM" autosave text.
 - Design kit: tokens in `src/app/globals.css`, components in `src/components/ui`, `/design` page.
-  `npm run check:kit` scans the kit, `src/components/auth`, auth routes and `src/app/account`.
+  `npm run check:kit` scans the kit, `src/components/auth`, auth routes, `src/app/account`,
+  `src/app/dashboard` and `src/components/listings`.
 - The public report action writes to the admin reports queue.
 
 ## 5. What is a stub or missing

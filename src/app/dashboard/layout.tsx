@@ -4,9 +4,9 @@ import { requireUser } from "@/server/auth/require";
 const item =
   "rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft transition-colors hover:bg-brand-soft hover:text-brand-dark";
 
-/** Owner area: sidebar on desktop, a tab row on a phone. */
+/** Owner area: sidebar on desktop, a tab row on a phone. Owners, agents and admins only. */
 export default async function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
-  const user = await requireUser();
+  const user = await requireUser(["OWNER", "AGENT", "ADMIN"]);
 
   return (
     <div className="grid gap-6 py-2 lg:grid-cols-[220px_minmax(0,1fr)]">

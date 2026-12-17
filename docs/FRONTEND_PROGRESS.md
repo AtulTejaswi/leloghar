@@ -85,7 +85,7 @@ broke (header overflow at 1440, hidden CTA on mobile, mobile action bar, placeho
 
 ## UI Improvement Plan (Leloghar-UI-Improvement-Plan.md)
 
-All phases 0 to 7 are done.
+All phases 0 to 8 are done.
 
 ### Phase 0 - repairs
 - `docs/CONTEXT.md` re-saved with the four damaged characters fixed.
@@ -215,8 +215,38 @@ All phases 0 to 7 are done.
 - Live browser checks: OTP typing, paste, expiry countdown and Send again; favourites Remove then
   Undo; account nav active state.
 
+### Phase 8 - owner dashboard and listing form (done)
+- Dashboard: the count tiles are replaced by a "Needs your attention" list: listings with changes
+  requested (with the reviewer's reason), live listings that expire in the next 7 days (Renew) and
+  new enquiries (Open enquiry), plus a row for any further new enquiries. Recent listings and
+  enquiries stay below. Dashboard layout requires OWNER, AGENT or ADMIN.
+- My listings: status tabs with counts, a dense table on desktop (home, price, status, time left,
+  actions) and stacked cards on phones. Row actions are in a `Menu`: Edit, Preview, Pause, Resume,
+  Renew, Mark sold or rented and Delete draft. Close and delete ask first in a `Modal`.
+- Listing form: transaction type uses `SegmentedControl`, description uses `Textarea`, price and
+  number fields use `NumberInput`. On phones the step header reads "Step 2 of 6: Details" above a
+  progress bar; the step list stays on desktop. Autosave shows "Saved HH:MM", "Saving…" or
+  "Could not save". Field errors show as a summary at the top of the step; submit jumps to the
+  first error and focuses it. A live `ListingCard` preview sits beside the form from `xl` and the
+  review step shows the card with a checklist (locality, price, one photo, 3+ photos, title and
+  description).
+- Photo uploader: drop zone for files, validation for type, 8 MB size and the 15-photo limit,
+  per-file progress bar, drag to reorder (new `reorder` action on the photo PATCH route), cover
+  label, move arrows, remove, and a short photo tip.
+- Enquiries inbox: status tabs with counts and a listing filter; two panes on desktop, list then
+  detail on phones. Call link and a WhatsApp link only when the person gave consent. New actions
+  `updateEnquiryStatusAction` and `addLeadNoteAction` (ownership checked) set the status and save
+  private notes.
+- `check:kit` now scans `src/app/dashboard` and `src/components/listings`; raw `type="file"`
+  inputs are allowed next to hidden inputs. `photoUrl` moved to `src/lib/media.ts` so the client
+  preview can render `ListingCard` without pulling `sharp` into the browser bundle.
+- Checks passed: `npm run check:kit`, `npm run lint`, `npm run typecheck`, `npm test` (87 passed),
+  `npm run build`. The new screens were not viewed in a browser in this pass.
+
 ## Not done
 
+- Phase 8 screens (dashboard, listings table, inbox, form preview and photo reorder) were not
+  checked in a browser yet.
 - The owner listing photo grid (cover badge, move and remove buttons) was only checked in its empty
   state; the gallery on the property page is the photo view checked with real images.
 - No browser test suite: Playwright is not installed in this project, so browser checks used the

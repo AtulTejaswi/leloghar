@@ -1,21 +1,16 @@
 import sharp, { type Metadata } from "sharp";
+import { PHOTO_WIDTHS, photoUrl, type PhotoSize } from "@/lib/media";
 import { putObject } from "./s3";
+
+export { PHOTO_WIDTHS, photoUrl };
+export type { PhotoSize };
 
 export const MAX_PHOTO_BYTES = 8 * 1024 * 1024; // 8 MB
 export const MAX_PHOTOS_PER_LISTING = 15;
 export const ACCEPTED_MIME = ["image/jpeg", "image/png", "image/webp"] as const;
 
-/** Three sizes cover the card, the gallery and the thumbnail. */
-export const PHOTO_WIDTHS = { full: 1600, card: 800, thumb: 320 } as const;
-export type PhotoSize = keyof typeof PHOTO_WIDTHS;
-
 export function photoKey(listingId: string, photoId: string, size: PhotoSize): string {
   return `listings/${listingId}/${photoId}-${size}.webp`;
-}
-
-export function photoUrl(baseKey: string, size: PhotoSize): string {
-  const base = (process.env.S3_PUBLIC_URL ?? "/api/media").replace(/\/$/, "");
-  return `${base}/${baseKey}-${size}.webp`;
 }
 
 export type ProcessedPhoto = {

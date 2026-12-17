@@ -3,7 +3,7 @@ import type { Listing, ListingPhoto, Locality, PropertyType } from "@prisma/clie
 import { formatDate, formatShortPrice, isRecent, pricePerSqft } from "@/lib/format";
 import { Badge, Icon } from "@/components/ui";
 import { areaUnitLabel, bhkLabel } from "@/server/listings/labels";
-import { photoUrl } from "@/server/storage/images";
+import { photoUrl } from "@/lib/media";
 import { FavoriteButton } from "./FavoriteButton";
 import { PhotoPlaceholder } from "./PhotoPlaceholder";
 
@@ -87,7 +87,15 @@ function Poster({ listing }: { listing: ListingWithBits }) {
 }
 
 /** 4:3 photo with badges, the saved heart (36 px, top right) and a photo-count chip. */
-function Photo({ listing, className = "" }: { listing: ListingWithBits; className?: string }) {
+function Photo({
+  listing,
+  className = "",
+  showFavorite = true,
+}: {
+  listing: ListingWithBits;
+  className?: string;
+  showFavorite?: boolean;
+}) {
   const cover = listing.photos[0];
   const count = listing._count?.photos ?? listing.photos.length;
   return (
@@ -111,9 +119,11 @@ function Photo({ listing, className = "" }: { listing: ListingWithBits; classNam
           {listing.featured ? <Badge preset="sponsored" /> : null}
           {isRecent(listing.publishedAt, 3) ? <Badge preset="new" /> : null}
         </div>
-        <div className="pointer-events-auto">
-          <FavoriteButton listingId={listing.id} isFavorited={listing.isFavorited} />
-        </div>
+        {showFavorite ? (
+          <div className="pointer-events-auto">
+            <FavoriteButton listingId={listing.id} isFavorited={listing.isFavorited} />
+          </div>
+        ) : null}
       </div>
 
       {count > 0 ? (
@@ -126,14 +136,31 @@ function Photo({ listing, className = "" }: { listing: ListingWithBits; classNam
   );
 }
 
-/** Facts first: price, facts line, title, then poster and date. Whole card is one link. */
-export function ListingCard({ listing, href }: { listing: ListingWithBits; href: string }) {
+/**
+ * Facts first: price, facts line, title, then poster and date. Whole card is one link.
+ * With preview, the card is a still picture: no link and no saved heart.
+ */
+export function ListingCard({
+  listing,
+  href,
+  preview = false,
+}: {
+  listing: ListingWithBits;
+  href: string;
+  preview?: boolean;
+}) {
   const perSqft = perSqftText(listing);
   return (
-    <article className="relative flex flex-col overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface transition-colors duration-[var(--duration-fast)] hover:border-brand">
-      <Link href={href} className="absolute inset-0 z-10 rounded-[var(--radius-md)]" aria-label={listingTitle(listing)} />
+    <article
+      className={`relative flex flex-col overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface ${
+        preview ? "" : "transition-colors duration-[var(--duration-fast)] hover:border-brand"
+      }`}
+    >
+      {preview ? null : (
+        <Link href={href} className="absolute inset-0 z-10 rounded-[var(--radius-md)]" aria-label={listingTitle(listing)} />
+      )}
 
-      <Photo listing={listing} />
+      <Photo listing={listing} showFavorite={!preview} />
 
       <div className="flex flex-1 flex-col gap-1.5 p-3">
         <div className="flex flex-wrap items-baseline gap-x-2">

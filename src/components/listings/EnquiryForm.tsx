@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Button, Checkbox, Input, Notice } from "@/components/ui";
+import { Button, Checkbox, Input, Notice, Textarea } from "@/components/ui";
 import { createEnquiryAction, type EnquiryState } from "@/app/actions/enquiries";
 
 const initial: EnquiryState = {};
@@ -60,32 +60,19 @@ export function EnquiryForm({
         className="h-11 text-[15px]"
       />
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="enquiry-message" className="text-sm font-medium text-ink">
-          Message
-        </label>
-        <textarea
-          key={`message-${values?.message ?? ""}`}
-          id="enquiry-message"
-          name="message"
-          rows={3}
-          required
-          minLength={10}
-          maxLength={1000}
-          defaultValue={values?.message ?? ""}
-          aria-invalid={state.fieldErrors?.message ? true : undefined}
-          aria-describedby={state.fieldErrors?.message ? "enquiry-message-error" : undefined}
-          className={`rounded-[var(--radius-sm)] border bg-surface px-3 py-2 text-[15px] ${
-            state.fieldErrors?.message ? "border-danger" : "border-line"
-          }`}
-          placeholder="I would like to see this flat this week."
-        />
-        {state.fieldErrors?.message ? (
-          <p id="enquiry-message-error" className="text-[13px] text-danger">
-            {state.fieldErrors.message}
-          </p>
-        ) : null}
-      </div>
+      <Textarea
+        key={`message-${values?.message ?? ""}`}
+        id="enquiry-message"
+        label="Message"
+        name="message"
+        rows={3}
+        required
+        minLength={10}
+        maxLength={1000}
+        defaultValue={values?.message ?? ""}
+        error={state.fieldErrors?.message}
+        placeholder="I would like to see this flat this week."
+      />
 
       <Checkbox
         name="consent"

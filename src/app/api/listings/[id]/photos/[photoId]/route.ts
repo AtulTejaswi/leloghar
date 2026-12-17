@@ -46,7 +46,7 @@ export async function DELETE(
   return NextResponse.json({ ok: true });
 }
 
-/** Makes a photo the cover, or moves it one place left or right. */
+/** Makes a photo the cover, moves it one place left or right, or applies a full order. */
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string; photoId: string }> },
@@ -58,7 +58,7 @@ export async function PATCH(
   const found = await ownedPhoto(id, photoId, user.id);
   if (!found) return NextResponse.json({ error: "Not found." }, { status: 404 });
 
-  let body: { action?: "cover" | "left" | "right" };
+  let body: { action?: "cover" | "left" | "right" | "reorder"; order?: string[] };
   try {
     body = await request.json();
   } catch {
@@ -70,9 +70,26 @@ export async function PATCH(
     orderBy: { sortOrder: "asc" },
     select: { id: true },
   });
+  const current = photos.map((row) => row.id);
 
-  const index = photos.findIndex((row) => row.id === found.photo.id);
-  const order = photos.map((row) => row.id);
+  if (body.action === "reorder") {
+    const order = body.order ?? [];
+    const isPermutation =
+      order.length === current.length &&
+      new Set(order).size === current.length &&
+      order.every((value) => current.includes(value));
+    if (!isPermutation) return NextResponse.json({ error: "Unknown photo order." }, { status: 400 });
+
+    await db.$transaction(
+      order.map((value, position) =>
+        db.listingPhoto.update({ where: { id: value }, data: { sortOrder: position } }),
+      ),
+    );
+    return NextResponse.json({ ok: true, order });
+  }
+
+  const index = current.indexOf(found.photo.id);
+  const order = [...current];
   order.splice(index, 1);
 
   if (body.action === "cover") order.unshift(found.photo.id);

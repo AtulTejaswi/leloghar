@@ -4,7 +4,19 @@ import { useActionState, useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ListingStatus } from "@prisma/client";
-import { Badge, Button, Checkbox, Icon, Input, Select } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  Checkbox,
+  Icon,
+  Input,
+  Notice,
+  NumberInput,
+  SegmentedControl,
+  Select,
+  Textarea,
+} from "@/components/ui";
+import { ListingCard, type ListingWithBits } from "@/components/listings/ListingCard";
 import { PhotoUploader, type UploadedPhoto } from "@/components/listings/PhotoUploader";
 import { saveListingAction, submitListingAction, type ListingFormState } from "@/app/actions/listings";
 import { statusLabel, statusTone } from "@/server/listings/labels";
@@ -54,6 +66,59 @@ const STEP_HINTS = [
   "Check the list, then send it to the review team.",
 ];
 
+/** Which step each field belongs to, so errors show where they can be fixed. */
+const FIELD_STEPS: Record<string, number> = {
+  transactionType: 0,
+  propertyTypeId: 0,
+  localityId: 1,
+  society: 1,
+  price: 2,
+  pricePeriod: 2,
+  deposit: 2,
+  maintenance: 2,
+  areaValue: 2,
+  areaType: 2,
+  areaUnit: 2,
+  bedrooms: 2,
+  bathrooms: 2,
+  balconies: 2,
+  floor: 2,
+  totalFloors: 2,
+  furnishing: 2,
+  facing: 2,
+  availableFrom: 2,
+  possessionStatus: 2,
+  ageYears: 2,
+  title: 4,
+  description: 4,
+};
+
+const FIELD_LABELS: Record<string, string> = {
+  transactionType: "Sell or rent",
+  propertyTypeId: "Property type",
+  localityId: "Locality",
+  society: "Society or project",
+  price: "Price",
+  pricePeriod: "Rent period",
+  deposit: "Deposit",
+  maintenance: "Maintenance",
+  areaValue: "Area",
+  areaType: "Area type",
+  areaUnit: "Area unit",
+  bedrooms: "Bedrooms",
+  bathrooms: "Bathrooms",
+  balconies: "Balconies",
+  floor: "Floor",
+  totalFloors: "Total floors",
+  furnishing: "Furnishing",
+  facing: "Facing",
+  availableFrom: "Available from",
+  possessionStatus: "Possession status",
+  ageYears: "Age of property",
+  title: "Title",
+  description: "Description",
+};
+
 const areaTypeOptions = [
   { value: "CARPET", label: "Carpet area" },
   { value: "BUILT_UP", label: "Built-up area" },
@@ -89,6 +154,32 @@ const possessionOptions = [
   { value: "UNDER_CONSTRUCTION", label: "Under construction" },
 ];
 
+type PreviewSnapshot = {
+  title: string;
+  description: string;
+  transactionType: "BUY" | "RENT";
+  propertyTypeId: string;
+  localityId: string;
+  price: string;
+  pricePeriod: string;
+  areaValue: string;
+  areaUnit: string;
+  bedrooms: string;
+  floor: string;
+  totalFloors: string;
+};
+
+function numberOrNull(value: string): number | null {
+  if (value.trim() === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/** The preview gets card URLs; the card wants the storage key again. */
+function keyFromCardUrl(url: string): string {
+  return url.replace(/^\/api\/media\//, "").replace(/-card\.webp$/, "");
+}
+
 export function ListingForm({
   listing,
   propertyTypes,
@@ -109,10 +200,23 @@ export function ListingForm({
   const router = useRouter();
 
   const [step, setStep] = useState(0);
-  const [transactionType, setTransactionType] = useState(listing.transactionType ?? "BUY");
-  const [propertyTypeId, setPropertyTypeId] = useState(
-    listing.propertyTypeId ?? propertyTypes[0]?.id ?? "",
-  );
+  const [transactionType, setTransactionType] = useState<"BUY" | "RENT">(listing.transactionType ?? "BUY");
+  const [propertyTypeId, setPropertyTypeId] = useState(listing.propertyTypeId ?? propertyTypes[0]?.id ?? "");
+  const [photos, setPhotos] = useState<UploadedPhoto[]>(listing.photos);
+  const [snapshot, setSnapshot] = useState<PreviewSnapshot>(() => ({
+    title: listing.title,
+    description: listing.description,
+    transactionType: listing.transactionType ?? "BUY",
+    propertyTypeId: listing.propertyTypeId ?? propertyTypes[0]?.id ?? "",
+    localityId: listing.localityId ?? "",
+    price: listing.price,
+    pricePeriod: listing.pricePeriod || "MONTH",
+    areaValue: listing.areaValue,
+    areaUnit: listing.areaUnit || "SQ_FT",
+    bedrooms: listing.bedrooms,
+    floor: listing.floor,
+    totalFloors: listing.totalFloors,
+  }));
   const [save, setSave] = useState<{
     status: "idle" | "saving" | "saved" | "error";
     at?: number;
@@ -126,22 +230,28 @@ export function ListingForm({
   const isPlot = propertyTypes.find((type) => type.id === propertyTypeId)?.name.toLowerCase().includes("plot") ?? false;
   const locked = !["DRAFT", "NEEDS_CHANGES", "PUBLISHED", "PAUSED"].includes(listing.status);
 
-  const saveNow = useCallback(async () => {
-    if (!formRef.current || locked) return;
+  const saveNow = useCallback(async (): Promise<ListingFormState | null> => {
+    if (!formRef.current || locked) return null;
     setSave((current) => ({ ...current, status: "saving" }));
     const result = await saveListingAction({}, new FormData(formRef.current));
     if (result.error) {
       setSave({ status: "error", error: result.error });
-      return;
+      return result;
     }
-    if (result.fieldErrors) {
-      setSave({ status: "error", fieldErrors: result.fieldErrors, error: "Some fields need a fix." });
-      return;
+    if (result.fieldErrors && Object.keys(result.fieldErrors).length > 0) {
+      setSave((current) => ({
+        status: "error",
+        fieldErrors: result.fieldErrors,
+        error: "Some fields need a fix.",
+        problems: current.problems,
+      }));
+      return result;
     }
     setSave({ status: "saved", at: result.savedAt, problems: result.problems ?? [] });
     // A material edit moves a live listing back to review. Refresh so the badge and
     // the read-only state match the database.
     if (result.status && result.status !== listing.status) router.refresh();
+    return result;
   }, [locked, listing.status, router]);
 
   /** Debounced autosave: wait 1.5 seconds after the last change. */
@@ -163,36 +273,137 @@ export function ListingForm({
     };
   }, [saveNow]);
 
+  /** Reads the form again so the side preview and the review step stay current. */
+  function syncPreview(overrides?: Partial<PreviewSnapshot>) {
+    const form = formRef.current;
+    if (!form) return;
+    const data = new FormData(form);
+    const value = (name: string) => {
+      const raw = data.get(name);
+      return typeof raw === "string" ? raw : "";
+    };
+    setSnapshot({
+      title: value("title"),
+      description: value("description"),
+      transactionType: overrides?.transactionType ?? transactionType,
+      propertyTypeId: overrides?.propertyTypeId ?? propertyTypeId,
+      localityId: value("localityId"),
+      price: value("price"),
+      pricePeriod: value("pricePeriod") || "MONTH",
+      areaValue: value("areaValue"),
+      areaUnit: value("areaUnit") || "SQ_FT",
+      bedrooms: value("bedrooms"),
+      floor: value("floor"),
+      totalFloors: value("totalFloors"),
+    });
+  }
+
+  function handleFormChange(overrides?: Partial<PreviewSnapshot>) {
+    syncPreview(overrides);
+    scheduleSave();
+  }
+
   function go(next: number) {
     setStep(next);
     void saveNow();
   }
 
+  function jumpToFirstError(errors: Record<string, string>) {
+    const first = Object.keys(errors)[0];
+    if (!first) return;
+    const target = FIELD_STEPS[first];
+    if (target !== undefined && target !== step) setStep(target);
+    window.setTimeout(() => {
+      document.getElementById(`step-errors-${listing.id}`)?.scrollIntoView({ block: "center" });
+      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus({ preventScroll: true });
+    }, 60);
+  }
+
   async function submitForReview() {
-    await saveNow();
+    const result = await saveNow();
+    if (!result) return;
+    if (result.fieldErrors && Object.keys(result.fieldErrors).length > 0) {
+      jumpToFirstError(result.fieldErrors);
+      return;
+    }
+    if (result.error) return;
+    if ((result.problems ?? []).length > 0) {
+      setStep(5);
+      return;
+    }
     const target = document.getElementById(`submit-${listing.id}`) as HTMLFormElement | null;
     target?.requestSubmit();
   }
 
   const problems = save.problems ?? initialProblems;
   const amenityGroups = Array.from(new Set(amenities.map((amenity) => amenity.category)));
+  const savedTime = save.at
+    ? new Date(save.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false })
+    : null;
   const saveLabel = locked
     ? "Read-only in this state"
     : save.status === "saving"
       ? "Saving…"
       : save.status === "saved"
-        ? "Draft saved"
+        ? `Saved ${savedTime ?? ""}`.trim()
         : save.status === "error"
-          ? "Not saved"
+          ? "Could not save"
           : "Changes save as you type";
 
+  const fieldErrors = save.fieldErrors ?? {};
+  const errorNames = Object.keys(fieldErrors);
+  const currentErrors = errorNames
+    .filter((name) => FIELD_STEPS[name] === step || FIELD_STEPS[name] === undefined)
+    .map((name) => ({ name, label: FIELD_LABELS[name] ?? name, message: fieldErrors[name] }));
+  const otherErrorSteps = Array.from(
+    new Set(errorNames.map((name) => FIELD_STEPS[name]).filter((value): value is number => value !== undefined && value !== step)),
+  ).sort((a, b) => a - b);
+
+  const localityName = localities.find((locality) => locality.id === snapshot.localityId)?.name ?? null;
+  const typeName = propertyTypes.find((type) => type.id === snapshot.propertyTypeId)?.name ?? null;
+  const previewPrice = numberOrNull(snapshot.price);
+
+  const previewListing = {
+    id: listing.id,
+    transactionType: snapshot.transactionType,
+    title: snapshot.title,
+    price: previewPrice,
+    pricePeriod: snapshot.transactionType === "RENT" && previewPrice !== null ? snapshot.pricePeriod || "MONTH" : null,
+    areaValue: numberOrNull(snapshot.areaValue),
+    areaUnit: snapshot.areaUnit,
+    bedrooms: numberOrNull(snapshot.bedrooms),
+    floor: numberOrNull(snapshot.floor),
+    totalFloors: numberOrNull(snapshot.totalFloors),
+    featured: false,
+    publishedAt: null,
+    photos: photos.map((photo) => ({
+      storageKey: keyFromCardUrl(photo.url),
+      width: 800,
+      height: 600,
+    })),
+    locality: snapshot.localityId ? { id: snapshot.localityId, name: localityName ?? "Locality" } : null,
+    propertyType: snapshot.propertyTypeId ? { id: snapshot.propertyTypeId, name: typeName ?? "Property" } : null,
+    owner: { name: "You", role: "OWNER", agencyName: null },
+    isFavorited: false,
+    _count: { photos: photos.length },
+  } as unknown as ListingWithBits;
+
+  const checklist = [
+    { label: "Locality chosen", ok: Boolean(snapshot.localityId) },
+    { label: "Price added", ok: previewPrice !== null && previewPrice > 0 },
+    { label: "At least one photo", ok: photos.length > 0 },
+    { label: "3 photos or more", ok: photos.length >= 3 },
+    {
+      label: "Title and 40+ character description",
+      ok: snapshot.title.trim().length > 0 && snapshot.description.trim().length >= 40,
+    },
+  ];
+
   return (
-    <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
-      <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
-        <div className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-line bg-surface p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={statusTone[listing.status]}>{statusLabel[listing.status]}</Badge>
-          </div>
+    <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_300px]">
+      <aside className="flex flex-col gap-3 lg:sticky lg:top-24 lg:self-start">
+        <div className="flex flex-wrap items-center gap-3 rounded-[var(--radius-md)] border border-line bg-surface p-3 lg:flex-col lg:items-start lg:p-4">
+          <Badge tone={statusTone[listing.status]}>{statusLabel[listing.status]}</Badge>
           <p className="flex items-center gap-2 text-[13px] text-ink-soft" aria-live="polite">
             <span
               aria-hidden
@@ -217,8 +428,8 @@ export function ListingForm({
           </Link>
         </div>
 
-        <nav aria-label="Form steps" className="rounded-[var(--radius-md)] border border-line bg-surface p-2">
-          <ol className="flex flex-wrap gap-1 lg:flex-col">
+        <nav aria-label="Form steps" className="hidden rounded-[var(--radius-md)] border border-line bg-surface p-2 lg:block">
+          <ol className="flex flex-col gap-1">
             {STEPS.map((label, index) => {
               const current = index === step;
               const done = index < step;
@@ -229,9 +440,7 @@ export function ListingForm({
                     onClick={() => go(index)}
                     aria-current={current ? "step" : undefined}
                     className={`flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-left text-sm transition-colors ${
-                      current
-                        ? "bg-brand-soft font-medium text-brand-dark"
-                        : "text-ink-soft hover:bg-line-soft hover:text-ink"
+                      current ? "bg-brand-soft font-medium text-brand-dark" : "text-ink-soft hover:bg-line-soft hover:text-ink"
                     }`}
                   >
                     <span
@@ -255,19 +464,12 @@ export function ListingForm({
       </aside>
 
       <div className="flex min-w-0 flex-col gap-4">
-        {save.error ? (
-          <p
-            role="alert"
-            className="rounded-[var(--radius-sm)] border border-danger-border bg-danger-soft px-3 py-2.5 text-sm text-danger"
-          >
-            {save.error}
-          </p>
-        ) : null}
+        {save.error && !save.fieldErrors ? <Notice tone="danger">{save.error}</Notice> : null}
 
         <form
           ref={formRef}
-          onInput={scheduleSave}
-          onChange={scheduleSave}
+          onInput={() => handleFormChange()}
+          onChange={() => handleFormChange()}
           onSubmit={(event) => event.preventDefault()}
           className="overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface shadow-[var(--shadow-card)]"
           noValidate
@@ -279,48 +481,73 @@ export function ListingForm({
               <p className="text-[11px] font-semibold tracking-[0.16em] text-clay uppercase">
                 Step {step + 1} of {STEPS.length}
               </p>
-              <h2 className="mt-0.5 text-xl">{STEPS[step]}</h2>
+              <h2 className="mt-0.5 text-xl">
+                <span className="lg:hidden">
+                  Step {step + 1} of {STEPS.length}: {STEPS[step]}
+                </span>
+                <span className="hidden lg:inline">{STEPS[step]}</span>
+              </h2>
             </div>
             <p className="max-w-xs text-[13px] text-ink-soft">{STEP_HINTS[step]}</p>
           </div>
+
+          {/* Phone progress bar */}
+          <div className="h-1 w-full bg-well lg:hidden" aria-hidden>
+            <div
+              className="h-full bg-brand transition-[width] duration-[var(--duration-fast)]"
+              style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
+            />
+          </div>
+
+          {currentErrors.length > 0 ? (
+            <div id={`step-errors-${listing.id}`} className="px-4 pt-4 sm:px-5">
+              <Notice tone="danger">
+                <p className="font-medium">Fix these fields:</p>
+                <ul className="mt-1 list-disc pl-5">
+                  {currentErrors.map((item) => (
+                    <li key={item.name}>
+                      {item.label}: {item.message}
+                    </li>
+                  ))}
+                </ul>
+              </Notice>
+            </div>
+          ) : otherErrorSteps.length > 0 ? (
+            <div className="px-4 pt-4 sm:px-5">
+              <Notice tone="warn">
+                Some fields in Step {otherErrorSteps[0] + 1} ({STEPS[otherErrorSteps[0]]}) need a fix before you submit.
+              </Notice>
+            </div>
+          ) : null}
 
           <fieldset disabled={locked} className="flex flex-col border-0 p-0">
             <div className="flex flex-col gap-5 px-4 py-5 sm:px-5">
               {/* Step 1 */}
               <div hidden={step !== 0} className="flex flex-col gap-4">
-                <fieldset className="flex flex-col gap-2">
-                  <legend className="mb-1 text-sm font-medium text-ink">Selling or renting out?</legend>
-                  <div className="flex gap-6">
-                    <label className="flex items-center gap-2 text-sm">
-                      <input
-                        type="radio"
-                        name="transactionType"
-                        value="BUY"
-                        checked={transactionType === "BUY"}
-                        onChange={() => setTransactionType("BUY")}
-                        className="accent-brand"
-                      />
-                      Sell
-                    </label>
-                    <label className="flex items-center gap-2 text-sm">
-                      <input
-                        type="radio"
-                        name="transactionType"
-                        value="RENT"
-                        checked={transactionType === "RENT"}
-                        onChange={() => setTransactionType("RENT")}
-                        className="accent-brand"
-                      />
-                      Rent out
-                    </label>
-                  </div>
-                </fieldset>
+                <SegmentedControl
+                  label="Selling or renting out?"
+                  showLabel
+                  name="transactionType"
+                  value={transactionType}
+                  onValueChange={(value) => {
+                    const next = value === "RENT" ? "RENT" : "BUY";
+                    setTransactionType(next);
+                    handleFormChange({ transactionType: next });
+                  }}
+                  options={[
+                    { value: "BUY", label: "Sell" },
+                    { value: "RENT", label: "Rent out" },
+                  ]}
+                />
 
                 <Select
                   label="Property type"
                   name="propertyTypeId"
                   value={propertyTypeId}
-                  onChange={(event) => setPropertyTypeId(event.target.value)}
+                  onChange={(event) => {
+                    setPropertyTypeId(event.target.value);
+                    handleFormChange({ propertyTypeId: event.target.value });
+                  }}
                   options={propertyTypes.map((type) => ({ value: type.id, label: type.name }))}
                   error={save.fieldErrors?.propertyTypeId}
                 />
@@ -358,10 +585,10 @@ export function ListingForm({
               {/* Step 3 */}
               <div hidden={step !== 2} className="flex flex-col gap-5">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Input
-                    label={transactionType === "RENT" ? "Rent (₹)" : "Price (₹)"}
+                  <NumberInput
+                    label={transactionType === "RENT" ? "Rent" : "Price"}
                     name="price"
-                    type="number"
+                    prefix="₹"
                     min={0}
                     step={1}
                     defaultValue={listing.price}
@@ -383,25 +610,37 @@ export function ListingForm({
 
                 {transactionType === "RENT" ? (
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Input label="Deposit (₹)" name="deposit" type="number" min={0} defaultValue={listing.deposit} />
-                    <Input
-                      label="Maintenance (₹ per month)"
+                    <NumberInput
+                      label="Deposit"
+                      name="deposit"
+                      prefix="₹"
+                      min={0}
+                      defaultValue={listing.deposit}
+                      error={save.fieldErrors?.deposit}
+                    />
+                    <NumberInput
+                      label="Maintenance (per month)"
                       name="maintenance"
-                      type="number"
+                      prefix="₹"
                       min={0}
                       defaultValue={listing.maintenance}
+                      error={save.fieldErrors?.maintenance}
                     />
-                    <Checkbox label="Maintenance included in rent" name="maintenanceIncluded" defaultChecked={listing.maintenanceIncluded} />
+                    <Checkbox
+                      label="Maintenance included in rent"
+                      name="maintenanceIncluded"
+                      defaultChecked={listing.maintenanceIncluded}
+                    />
                   </div>
                 ) : null}
 
                 <Checkbox label="Price is negotiable" name="negotiable" defaultChecked={listing.negotiable} />
 
                 <div className="grid gap-4 sm:grid-cols-3">
-                  <Input
+                  <NumberInput
                     label="Area"
                     name="areaValue"
-                    type="number"
+                    preview={false}
                     min={1}
                     defaultValue={listing.areaValue}
                     error={save.fieldErrors?.areaValue}
@@ -413,7 +652,13 @@ export function ListingForm({
                     options={areaTypeOptions}
                     error={save.fieldErrors?.areaType}
                   />
-                  <Select label="Unit" name="areaUnit" defaultValue={listing.areaUnit || "SQ_FT"} options={areaUnitOptions} />
+                  <Select
+                    label="Unit"
+                    name="areaUnit"
+                    defaultValue={listing.areaUnit || "SQ_FT"}
+                    options={areaUnitOptions}
+                    error={save.fieldErrors?.areaUnit}
+                  />
                 </div>
 
                 {isPlot ? (
@@ -421,26 +666,82 @@ export function ListingForm({
                 ) : (
                   <>
                     <div className="grid gap-4 sm:grid-cols-3">
-                      <Input label="Bedrooms" name="bedrooms" type="number" min={0} max={20} defaultValue={listing.bedrooms} />
-                      <Input label="Bathrooms" name="bathrooms" type="number" min={0} max={20} defaultValue={listing.bathrooms} />
-                      <Input label="Balconies" name="balconies" type="number" min={0} max={10} defaultValue={listing.balconies} />
+                      <NumberInput
+                        label="Bedrooms"
+                        name="bedrooms"
+                        preview={false}
+                        min={0}
+                        max={20}
+                        defaultValue={listing.bedrooms}
+                        error={save.fieldErrors?.bedrooms}
+                      />
+                      <NumberInput
+                        label="Bathrooms"
+                        name="bathrooms"
+                        preview={false}
+                        min={0}
+                        max={20}
+                        defaultValue={listing.bathrooms}
+                        error={save.fieldErrors?.bathrooms}
+                      />
+                      <NumberInput
+                        label="Balconies"
+                        name="balconies"
+                        preview={false}
+                        min={0}
+                        max={10}
+                        defaultValue={listing.balconies}
+                        error={save.fieldErrors?.balconies}
+                      />
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <Input label="Floor" name="floor" type="number" min={0} max={200} defaultValue={listing.floor} hint="0 means ground floor." />
-                      <Input label="Total floors" name="totalFloors" type="number" min={1} max={200} defaultValue={listing.totalFloors} />
+                      <NumberInput
+                        label="Floor"
+                        name="floor"
+                        preview={false}
+                        min={0}
+                        max={200}
+                        defaultValue={listing.floor}
+                        hint="0 means ground floor."
+                        error={save.fieldErrors?.floor}
+                      />
+                      <NumberInput
+                        label="Total floors"
+                        name="totalFloors"
+                        preview={false}
+                        min={1}
+                        max={200}
+                        defaultValue={listing.totalFloors}
+                        error={save.fieldErrors?.totalFloors}
+                      />
                     </div>
                   </>
                 )}
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Select label="Furnishing" name="furnishing" defaultValue={listing.furnishing} placeholder="Not specified" options={furnishingOptions} />
-                  <Select label="Facing" name="facing" defaultValue={listing.facing} placeholder="Not specified" options={facingOptions} />
+                  <Select
+                    label="Furnishing"
+                    name="furnishing"
+                    defaultValue={listing.furnishing}
+                    placeholder="Not specified"
+                    options={furnishingOptions}
+                    error={save.fieldErrors?.furnishing}
+                  />
+                  <Select
+                    label="Facing"
+                    name="facing"
+                    defaultValue={listing.facing}
+                    placeholder="Not specified"
+                    options={facingOptions}
+                    error={save.fieldErrors?.facing}
+                  />
                   <Input
                     label={transactionType === "RENT" ? "Available from" : "Possession by"}
                     name="availableFrom"
                     type="date"
                     defaultValue={listing.availableFrom}
                     hint={transactionType === "RENT" ? "Leave empty for immediate." : undefined}
+                    error={save.fieldErrors?.availableFrom}
                   />
                   <Select
                     label="Possession status"
@@ -448,14 +749,29 @@ export function ListingForm({
                     defaultValue={listing.possessionStatus}
                     placeholder="Not specified"
                     options={possessionOptions}
+                    error={save.fieldErrors?.possessionStatus}
                   />
-                  <Input label="Age of property (years)" name="ageYears" type="number" min={0} max={100} defaultValue={listing.ageYears} hint="0 means new." />
+                  <Input
+                    label="Age of property (years)"
+                    name="ageYears"
+                    type="number"
+                    min={0}
+                    max={100}
+                    defaultValue={listing.ageYears}
+                    hint="0 means new."
+                    error={save.fieldErrors?.ageYears}
+                  />
                 </div>
               </div>
 
               {/* Step 4 */}
               <div hidden={step !== 3} className="flex flex-col gap-4">
-                <PhotoUploader listingId={listing.id} initialPhotos={listing.photos} disabled={locked} />
+                <PhotoUploader
+                  listingId={listing.id}
+                  initialPhotos={listing.photos}
+                  disabled={locked}
+                  onPhotosChange={setPhotos}
+                />
               </div>
 
               {/* Step 5 */}
@@ -468,21 +784,16 @@ export function ListingForm({
                   hint="Example: 3 BHK apartment with covered parking in Baner"
                   error={save.fieldErrors?.title}
                 />
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="description" className="text-sm font-medium text-ink">
-                    Description
-                  </label>
-                  <textarea
-                    id="description"
-                    name="description"
-                    rows={6}
-                    maxLength={4000}
-                    defaultValue={listing.description}
-                    className="w-full rounded-[var(--radius-sm)] border border-line bg-surface px-3 py-2 text-[15px]"
-                    placeholder="What is good about this property, and what a visitor should know."
-                  />
-                  <p className="text-[13px] text-ink-soft">At least 40 characters. Plain words, like a local agent would write.</p>
-                </div>
+                <Textarea
+                  label="Description"
+                  name="description"
+                  rows={6}
+                  maxLength={4000}
+                  defaultValue={listing.description}
+                  placeholder="What is good about this property, and what a visitor should know."
+                  hint="At least 40 characters. Plain words, like a local agent would write."
+                  error={save.fieldErrors?.description}
+                />
 
                 <fieldset className="flex flex-col gap-3">
                   <legend className="text-sm font-medium text-ink">Amenities</legend>
@@ -509,20 +820,42 @@ export function ListingForm({
 
               {/* Step 6 */}
               <div hidden={step !== 5} className="flex flex-col gap-4">
-                <h2 className="text-lg">Ready to send?</h2>
+                <div className="grid gap-4 md:grid-cols-[minmax(0,280px)_minmax(0,1fr)] md:items-start">
+                  <ListingCard listing={previewListing} href={`/dashboard/listings/${listing.id}/preview`} preview />
+
+                  <div className="flex flex-col gap-3">
+                    <div>
+                      <h2 className="text-lg">Ready to send?</h2>
+                      <p className="mt-1 text-[13px] text-ink-soft">
+                        This is how buyers will see your card. Check the list before you submit.
+                      </p>
+                    </div>
+                    <ul className="flex flex-col gap-1.5 rounded-[var(--radius-sm)] border border-line bg-page p-3 text-sm">
+                      {checklist.map((item) => (
+                        <li key={item.label} className="flex items-center gap-2">
+                          <Icon
+                            name={item.ok ? "check-circle" : "close"}
+                            size={16}
+                            className={item.ok ? "text-success" : "text-ink-faint"}
+                          />
+                          <span className={item.ok ? "text-ink" : "text-ink-soft"}>{item.label}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
                 {problems.length === 0 ? (
-                  <p className="rounded-[var(--radius-sm)] border border-brand/25 bg-brand-soft px-3 py-2.5 text-sm text-brand-dark">
-                    Nothing is missing. A person checks every listing within 24 hours.
-                  </p>
+                  <Notice tone="success">Nothing is missing. A person checks every listing within 24 hours.</Notice>
                 ) : (
-                  <div className="rounded-[var(--radius-sm)] border border-warn-border bg-warn-soft px-3 py-2.5 text-sm text-warn">
+                  <Notice tone="warn">
                     <p className="font-medium">Before you submit, fix these:</p>
                     <ul className="mt-1 list-disc pl-5">
                       {problems.map((problem) => (
                         <li key={problem}>{problem}</li>
                       ))}
                     </ul>
-                  </div>
+                  </Notice>
                 )}
 
                 <p className="text-[13px] text-ink-soft">
@@ -532,23 +865,30 @@ export function ListingForm({
 
                 {["DRAFT", "NEEDS_CHANGES"].includes(listing.status) ? (
                   <div>
-                    <Button type="button" onClick={() => void submitForReview()} disabled={submitPending || problems.length > 0}>
+                    <Button
+                      type="button"
+                      onClick={() => void submitForReview()}
+                      loading={submitPending}
+                      disabled={problems.length > 0}
+                    >
                       {submitPending ? "Sending…" : "Submit for review"}
                     </Button>
                   </div>
                 ) : null}
 
-                {submitState.error ? (
-                  <p role="alert" className="rounded-[var(--radius-sm)] border border-danger-border bg-danger-soft px-3 py-2.5 text-sm text-danger">
-                    {submitState.error}
-                  </p>
-                ) : null}
+                {submitState.error ? <Notice tone="danger">{submitState.error}</Notice> : null}
               </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-page px-4 py-3 sm:px-5">
               <div className="flex gap-2">
-                <Button type="button" variant="secondary" size="sm" onClick={() => go(Math.max(0, step - 1))} disabled={step === 0}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => go(Math.max(0, step - 1))}
+                  disabled={step === 0}
+                >
                   Back
                 </Button>
                 <Button
@@ -561,9 +901,15 @@ export function ListingForm({
                 </Button>
               </div>
               <div className="flex items-center gap-3 text-sm">
-                <button type="button" onClick={() => void saveNow()} className="font-medium text-brand hover:underline" disabled={locked}>
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  onClick={() => void saveNow()}
+                  disabled={locked}
+                >
                   Save now
-                </button>
+                </Button>
                 <Link href="/dashboard/listings" className="text-ink-soft hover:text-ink">
                   My listings
                 </Link>
@@ -577,6 +923,15 @@ export function ListingForm({
           <input type="hidden" name="listingId" value={listing.id} />
         </form>
       </div>
+
+      {/* Desktop: live card preview beside the form. */}
+      <aside className="hidden xl:sticky xl:top-24 xl:block xl:self-start" aria-label="Listing preview">
+        <p className="mb-2 text-[11px] font-semibold tracking-[0.16em] text-clay uppercase">Preview as a visitor</p>
+        <ListingCard listing={previewListing} href={`/dashboard/listings/${listing.id}/preview`} preview />
+        <p className="mt-2 text-[13px] text-ink-soft">
+          Updates as you type. Buyers see this card in search and on the home page.
+        </p>
+      </aside>
     </div>
   );
 }

@@ -96,7 +96,7 @@ export default async function EditListingPage({ params }: PageProps<"/dashboard/
   });
 
   return (
-    <div className="flex w-full max-w-[680px] flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <PageHeader
         eyebrow="Owner area"
         title={listing.title || "New listing"}

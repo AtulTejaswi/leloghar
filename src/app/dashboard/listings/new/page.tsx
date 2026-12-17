@@ -3,7 +3,7 @@ import { requireUser } from "@/server/auth/require";
 import { db } from "@/server/db";
 import { site } from "@/config/site";
 import { becomeOwnerAction, createDraftAction } from "@/app/actions/listings";
-import { Button, PageHeader } from "@/components/ui";
+import { Button, PageHeader, SegmentedControl, Select } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Post a property" };
 
@@ -50,36 +50,23 @@ export default async function NewListingPage() {
         action={createDraftAction}
         className="flex flex-col gap-5 rounded-[var(--radius-md)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
       >
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium text-ink">Selling or renting out?</legend>
-          <div className="flex gap-6">
-            <label className="flex items-center gap-2 text-sm">
-              <input type="radio" name="transactionType" value="BUY" defaultChecked className="accent-brand" />
-              Sell
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="radio" name="transactionType" value="RENT" className="accent-brand" />
-              Rent out
-            </label>
-          </div>
-        </fieldset>
+        <SegmentedControl
+          label="Selling or renting out?"
+          showLabel
+          name="transactionType"
+          defaultValue="BUY"
+          options={[
+            { value: "BUY", label: "Sell" },
+            { value: "RENT", label: "Rent out" },
+          ]}
+        />
 
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="propertyTypeId" className="text-sm font-medium text-ink">
-            Property type
-          </label>
-          <select
-            id="propertyTypeId"
-            name="propertyTypeId"
-            className="h-11 w-full rounded-[var(--radius-sm)] border border-line bg-surface px-3 text-[15px] text-ink"
-          >
-            {propertyTypes.map((type) => (
-              <option key={type.id} value={type.id}>
-                {type.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Select
+          label="Property type"
+          name="propertyTypeId"
+          defaultValue={propertyTypes[0]?.id ?? ""}
+          options={propertyTypes.map((type) => ({ value: type.id, label: type.name }))}
+        />
 
         <div className="text-sm">
           <p className="font-medium text-ink">City</p>

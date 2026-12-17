@@ -2,6 +2,7 @@
 // Fails on: hard-coded hex colours, raw form controls or off-palette colour
 // classes outside the field primitives that must render them.
 // Phase 7 adds the auth and account screens to the scan.
+// Phase 8 adds the owner dashboard and the listing components.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -15,6 +16,8 @@ const roots = [
   "src/app/verify",
   "src/app/apply-agent",
   "src/app/account",
+  "src/app/dashboard",
+  "src/components/listings",
 ];
 const fieldPrimitives = new Set([
   "Input.tsx",
@@ -58,8 +61,9 @@ for (const path of roots.flatMap(filesIn)) {
     const lines = text.split("\n");
     lines.forEach((line, index) => {
       if (!rule.re.test(line)) return;
-      // Hidden inputs carry values, they are not controls the user fills in.
-      if (rule.name === "raw form control" && /<input\b[^>]*type="hidden"/.test(line)) return;
+      // Hidden inputs carry values and file inputs open the photo picker;
+      // neither is a text control the user types in.
+      if (rule.name === "raw form control" && /<input\b[^>]*type="(?:hidden|file)"/.test(line)) return;
       console.error(`${path}:${index + 1}  ${rule.name}: ${line.trim().slice(0, 120)}`);
       failures += 1;
     });
