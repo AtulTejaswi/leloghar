@@ -125,13 +125,13 @@ async function main() {
     await expectPage("home", "/", 200, "Newest listings");
     await expectPage("search, buy", "/search?type=buy", 200, "Homes for sale in Pune");
     await expectPage("search, rent", "/search?type=rent", 200, "Homes for rent in Pune");
-    await expectPage("search, bedrooms filter", "/search?type=rent&bedrooms=2", 200, "Bedrooms");
+    await expectPage("search, bedrooms filter", "/search?type=rent&bedrooms=2", 200, "BHK");
     await expectPage("search, price sort", "/search?type=buy&sort=price_asc", 200, "Price: low to high");
     await expectPage("search, page 2", "/search?type=buy&page=2", 200, "Homes for sale in Pune");
     await expectPage("search, empty state", "/search?type=buy&minPrice=999999999", 200, "No homes");
     await expectPage("property page", `/property/${listing.id}`, 200, "Smoke test two bedroom flat");
     await expectPage("property page, report form", `/property/${listing.id}`, 200, "Report this listing");
-    await expectPage("property page, share button", `/property/${listing.id}`, 200, "Copy link");
+    await expectPage("property page, share button", `/property/${listing.id}`, 200, "Share");
     await expectPage("property page, photo link", `/property/${listing.id}?photo=0`, 200, "Smoke test");
     await expectPage("unknown property", "/property/does-not-exist", 404);
 

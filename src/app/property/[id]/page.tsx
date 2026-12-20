@@ -31,7 +31,7 @@ async function requestBase(): Promise<string> {
 export async function generateMetadata({ params }: PageProps<"/property/[id]">): Promise<Metadata> {
   const { id } = await params;
   const listing = await getListingForPage(id);
-  if (!listing) return { title: "Listing not found" };
+  if (!listing) notFound();
 
   const bits = [
     listing.bedrooms ? `${listing.bedrooms} BHK` : null,

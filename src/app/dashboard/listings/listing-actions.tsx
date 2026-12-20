@@ -56,8 +56,8 @@ export function ListingActions({
         label={`Actions for ${title}`}
         trigger={
           <>
+            <span className="sr-only">Actions for {title}</span>
             Actions
-            <span className="sr-only"> for {title}</span>
           </>
         }
         items={items}

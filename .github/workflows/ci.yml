@@ -8,19 +8,6 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: lelo
-          POSTGRES_PASSWORD: lelo
-          POSTGRES_DB: leloghar
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U lelo -d leloghar"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     env:
       DATABASE_URL: postgresql://lelo:lelo@127.0.0.1:5432/leloghar?schema=public
       AUTH_SECRET: ci-only-secret-not-used-anywhere-else-32
@@ -31,6 +18,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Use the PostgreSQL that is already on the runner image. Pulling a
+      # service container from Docker Hub can fail with a 429 rate-limit.
+      - name: Start PostgreSQL
+        run: |
+          sudo systemctl start postgresql.service
+          pg_isready
+          sudo -u postgres psql -c "CREATE USER lelo WITH PASSWORD 'lelo' CREATEDB;"
+          sudo -u postgres psql -c "CREATE DATABASE leloghar OWNER lelo;"
       - run: npm ci
       - run: npx prisma migrate deploy
       - run: npm run lint
