@@ -49,6 +49,9 @@ export async function SiteFooter() {
           <Link href="/dashboard/listings" className={linkClass}>
             My listings
           </Link>
+          <Link href="/pricing" className={linkClass}>
+            Feature a listing
+          </Link>
           <Link href="/listing-policy" className={linkClass}>
             Listing policy
           </Link>

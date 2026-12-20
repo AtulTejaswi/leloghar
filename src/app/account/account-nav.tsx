@@ -8,6 +8,8 @@ const items = [
   { href: "/account/favorites", label: "Favourites" },
   { href: "/account/saved-searches", label: "Saved searches" },
   { href: "/account/enquiries", label: "Enquiries sent" },
+  { href: "/account/payments", label: "Payments" },
+  { href: "/account/data", label: "Data & privacy" },
 ];
 
 /** One nav: a scrollable tab strip on phones, a left column from lg. */

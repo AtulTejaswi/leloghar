@@ -6,11 +6,11 @@ export async function POST(request: Request) {
   try {
     const { listingId } = await request.json();
     const result = await toggleFavorite(listingId);
-    logRequest("POST", "/api/favorites", 200);
+    await logRequest("POST", "/api/favorites", 200);
     return NextResponse.json(result);
   } catch (error) {
-    logError(error, "toggle favorite");
-    logRequest("POST", "/api/favorites", 500);
+    await logError(error, "toggle favorite");
+    await logRequest("POST", "/api/favorites", 500);
     return NextResponse.json(
       { success: false, error: "Failed to update favorites" },
       { status: 500 }

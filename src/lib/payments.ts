@@ -16,6 +16,14 @@ export function isPaymentsEnabled(): boolean {
   return Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
 }
 
+/** End of one paid period, used for entitlements and featured listing placement. */
+export function addCycle(cycle: "MONTHLY" | "YEARLY", from: Date): Date {
+  const next = new Date(from);
+  if (cycle === "YEARLY") next.setFullYear(next.getFullYear() + 1);
+  else next.setMonth(next.getMonth() + 1);
+  return next;
+}
+
 let client: InstanceType<typeof Razorpay> | null = null;
 
 export function getRazorpay(): InstanceType<typeof Razorpay> {

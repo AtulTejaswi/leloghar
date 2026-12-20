@@ -11,11 +11,15 @@ export function ProfileForm({
   phone,
   notifyEmail,
   notifySms,
+  notifySavedSearches,
+  notifyExpiryReminders,
 }: {
   name: string;
   phone: string;
   notifyEmail: boolean;
   notifySms: boolean;
+  notifySavedSearches: boolean;
+  notifyExpiryReminders: boolean;
 }) {
   const [state, action, pending] = useActionState(updateProfileAction, initial);
   const v = state.values;
@@ -47,6 +51,8 @@ export function ProfileForm({
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-medium text-ink">Send me</legend>
         <Checkbox label="Listing and enquiry emails" name="notifyEmail" defaultChecked={notifyEmail} />
+        <Checkbox label="Saved search alerts" name="notifySavedSearches" defaultChecked={notifySavedSearches} />
+        <Checkbox label="Listing expiry reminders" name="notifyExpiryReminders" defaultChecked={notifyExpiryReminders} />
         <Checkbox label="SMS alerts" name="notifySms" defaultChecked={notifySms} />
       </fieldset>
 

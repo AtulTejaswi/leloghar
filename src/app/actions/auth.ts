@@ -348,6 +348,8 @@ export async function updateProfileAction(_prev: FormState, formData: FormData):
     phone: formData.get("phone") ?? "",
     notifyEmail: formData.get("notifyEmail") === "on",
     notifySms: formData.get("notifySms") === "on",
+    notifySavedSearches: formData.get("notifySavedSearches") === "on",
+    notifyExpiryReminders: formData.get("notifyExpiryReminders") === "on",
   });
   if (!parsed.success)
     return {
@@ -374,6 +376,8 @@ export async function updateProfileAction(_prev: FormState, formData: FormData):
       phone: newPhone,
       notifyEmail: parsed.data.notifyEmail,
       notifySms: parsed.data.notifySms,
+      notifySavedSearches: parsed.data.notifySavedSearches,
+      notifyExpiryReminders: parsed.data.notifyExpiryReminders,
       // A changed number is unverified again. Never keep a stale verified flag.
       ...(phoneChanged ? { phoneVerifiedAt: null } : {}),
     },

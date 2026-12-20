@@ -83,6 +83,8 @@ export default async function ProfilePage({ searchParams }: PageProps<"/account/
           phone={user.phone ?? ""}
           notifyEmail={user.notifyEmail}
           notifySms={user.notifySms}
+          notifySavedSearches={user.notifySavedSearches}
+          notifyExpiryReminders={user.notifyExpiryReminders}
         />
       </Card>
 

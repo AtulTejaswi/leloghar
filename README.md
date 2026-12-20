@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Tailwind-CSS v4-38bdf8?style=for-the-badge&logo=tailwind-css" alt="Tailwind CSS v4" />
   <img src="https://img.shields.io/badge/Prisma-PostgreSQL-2d3748?style=for-the-badge&logo=prisma" alt="Prisma + PostgreSQL" />
   <img src="https://img.shields.io/badge/Razorpay-Payments-000000?style=for-the-badge&logo=razorpay" alt="Razorpay Payments" />
-  <img src="https://img.shields.io/badge/Tests-96%2F96-brightgreen?style=for-the-badge" alt="96/96 Tests Passing" />
+  <img src="https://img.shields.io/badge/Tests-117%2F117-brightgreen?style=for-the-badge" alt="117/117 Tests Passing" />
   <img src="https://img.shields.io/badge/Accessibility-WCAG%20AA-4ade80?style=for-the-badge" alt="WCAG AA Accessible" />
   <img src="https://img.shields.io/badge/Version-v1.0.0-purple?style=for-the-badge" alt="Version v1.0.0" />
 </p>
@@ -36,7 +36,7 @@
 - 📝 **Verified Listings** — Every property is checked by a person before it goes live
 - 💬 **Enquiry System** — Secure buyer-seller communication with spam protection
 - ❤️ **Favorites & Saved Searches** — Save properties and searches, get notified of new matches
-- 💳 **Payments** — Razorpay integration for featured listings and paid plans
+- 💳 **Payments** — Razorpay checkout for featured listings, Sponsored placement, invoices and refunds
 - 📱 **Mobile-First** — Beautiful, responsive design that works everywhere
 - ♿ **Accessible** — WCAG AA compliant, keyboard navigable, screen-reader friendly
 
@@ -129,6 +129,7 @@ npm run test:e2e
 
 # Run full quality checks
 npm run lint
+npm run check:secrets
 npm run typecheck
 npm run test
 npm run build
@@ -144,11 +145,13 @@ npm run build
 | Listings (Validation) | 14 | ✅ Passing |
 | Search | 12 | ✅ Passing |
 | TOTP | 9 | ✅ Passing |
-| Payments | 5 | ✅ Passing |
+| Payments | 8 | ✅ Passing |
 | Enquiries | 1 | ✅ Passing |
 | Listing Creation | 1 | ✅ Passing |
 | Photo Upload | 2 | ✅ Passing |
-| **Total** | **96/96** | ✅ **All Passing** |
+| Security & Privacy | 4 | ✅ Passing |
+| Operations | 7 | ✅ Passing |
+| **Total** | **117/117** | ✅ **All Passing** |
 
 ---
 
@@ -173,7 +176,14 @@ Point your Razorpay webhook to:
 POST /api/payments/webhook
 ```
 
-Events handled: `payment.captured`, `order.paid`, `payment.failed`
+Events handled: `payment.captured`, `order.paid`, `payment.failed`, `refund.created`,
+`refund.processed`, `refund.failed`.
+
+Checkout is at `/pricing`. Owners pick a published listing and a featured-listing plan.
+After a captured payment, the listing moves to the top of search with a **Sponsored** label
+until the paid period ends. The account page `/account/payments` shows payments, invoices and
+refunds; admin Plans shows recent webhook events. Every webhook request is logged in
+`PaymentWebhookEvent`.
 
 Without keys, payments return `503` and no orders are created.
 

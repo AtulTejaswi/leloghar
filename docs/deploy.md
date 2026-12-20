@@ -70,7 +70,8 @@ Set `S3_FORCE_PATH_STYLE=true` for R2, as the local setup does.
 | `RAZORPAY_KEY_ID` | Razorpay key id (test or live) |
 | `RAZORPAY_KEY_SECRET` | Razorpay key secret |
 | `RAZORPAY_WEBHOOK_SECRET` | Razorpay webhook secret for `/api/payments/webhook` |
-| `ERROR_WEBHOOK_URL` | Optional error collector webhook |
+| `ERROR_WEBHOOK_URL` | Optional error collector webhook (Slack or bridge) |
+| `ALERT_WEBHOOK_URL` | Optional webhook for uptime, backup and deploy alerts (falls back to `ERROR_WEBHOOK_URL` if blank) |
 
 3. First deploy. `postinstall` runs `prisma generate`; the build does not touch the database.
 4. Create the first admin against the production database, from your machine:
@@ -88,11 +89,28 @@ The password is printed once. The first `/admin` visit asks for the authenticato
 - Set `APP_URL` to the real domain; emails and links use it.
 - `OTP_PROVIDER=http` needs both an email and an SMS provider before mobile sign-up works. Without
   SMS, sign-up by email only.
-- Run `npm run smoke` with `SMOKE_BASE_URL=https://<your-domain>` after a deploy. It creates and
-  deletes one temporary listing, so do not point it at production data you care about.
-- The GitHub workflows run lint, `check:kit`, typecheck, tests, build, the smoke check and the
-  Playwright browser tests on every push. They use a throwaway Postgres in the runner, never your
-  data. Add a `DEPLOY_HOOK_URL` secret to trigger a deployment hook after a green build.
+- Run `SMOKE_BASE_URL=https://<your-domain> npm run smoke:post` after a deploy. It is read-only,
+  checks `/api/health`, public pages, security headers and `x-request-id`, and is safe for
+  production. Set the GitHub repository variable `PRODUCTION_URL` to run it automatically in the
+  deploy workflow. `npm run smoke` is different: it creates and deletes one temporary listing, so
+  use it only with local or staging data.
+- Uptime check: point a monitor or the scheduled `Uptime` workflow at
+  `https://<your-domain>/api/health`. Set the repository variable `UPTIME_URL` and secret
+  `ALERT_WEBHOOK_URL` for the workflow; see `docs/operations.md`.
+- Scheduled backup and restore test: add the repository secrets `BACKUP_DATABASE_URL` and
+  `ALERT_WEBHOOK_URL`. The daily `Backup` workflow dumps the database, restores it into a temporary
+  PostgreSQL database, checks it, and keeps the dump as an artifact for 14 days. See
+  `docs/operations.md`.
+- The GitHub workflows run lint, `check:kit`, `check:secrets`, typecheck, tests, build, the smoke
+  check and the Playwright browser tests on every push. They use a throwaway Postgres in the runner,
+  never your data. Add a `DEPLOY_HOOK_URL` secret to trigger a deployment hook after a green build.
+- Security headers (Content-Security-Policy, frame deny, nosniff, referrer and permissions policy,
+  HSTS in production) are set in `next.config.ts` for every route. The CSP allows Razorpay Checkout
+  script, frames and API calls; update it there if you add another third-party script.
+- Set up the scheduler on the host for `npm run jobs:daily` and `npm run jobs:emails`.
+  `RESEND_API_KEY`, `OTP_EMAIL_FROM` and `APP_URL` must be set for real email delivery. Commands and
+  cron examples are in `docs/operations.md`. Without a scheduler, enquiries still send at once, but
+  expiry reminders, saved-search alerts and retries do not run.
 - Check `/privacy`, `/terms`, `/listing-policy` and `/grievance` with a lawyer before real users
   arrive. The grievance address in `src/config/site.ts` is a placeholder.
 
@@ -100,10 +118,12 @@ The password is printed once. The first `/admin` visit asks for the authenticato
 
 These come from the SRS and are not part of this deploy:
 
-- A daily run for `scripts/expiry-job.ts`, which flips `PUBLISHED` to `EXPIRED` after 60 days. It
-  exists but is not scheduled. The 7-day reminder email is not built.
-- Saved search email alerts.
-- Backups on a schedule. See `docs/operations.md`; a backup on the same machine is not a backup.
+- A scheduler for the email and expiry jobs. The commands exist; your host must run them. See
+  `docs/operations.md`.
+- Scheduled uptime, backup and deploy alert secrets/variables on GitHub (see above).
 - Analytics consent, sitemap and robots file (Phase 8).
-- Payment keys and a live Razorpay webhook. The payment API and webhook handler are built; add
-  the three `RAZORPAY_*` variables to switch them on. Project listings are not built (Phase 7).
+- Payment keys and a live Razorpay webhook. Checkout is at `/pricing`. Add the three
+  `RAZORPAY_*` variables, then set the Razorpay webhook URL to
+  `https://<your-domain>/api/payments/webhook` and subscribe to `payment.captured`, `order.paid`,
+  `payment.failed`, `refund.created`, `refund.processed` and `refund.failed`. Project listings are
+  not built (Phase 7).

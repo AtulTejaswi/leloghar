@@ -14,6 +14,7 @@ jobs:
       OTP_PROVIDER: console
       NEXT_TELEMETRY_DISABLED: "1"
       DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+      ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -29,6 +30,7 @@ jobs:
       - run: npm ci
       - run: npx prisma migrate deploy
       - run: npm run lint
+      - run: npm run check:secrets
       - run: npm run typecheck
       - run: npm run test
       - run: npm run build
@@ -39,3 +41,15 @@ jobs:
             -H "Content-Type: application/json" \
             -d '{"ref":"${{ github.sha }}"}' \
             "$DEPLOY_HOOK_URL"
+      - name: Post-deploy smoke check
+        if: vars.PRODUCTION_URL != ''
+        env:
+          SMOKE_BASE_URL: ${{ vars.PRODUCTION_URL }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: node scripts/post-deploy-smoke.mjs
+      - name: Alert on deploy failure
+        if: failure() && env.ALERT_WEBHOOK_URL != ''
+        run: |
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          payload=$(printf '{"text":"[Leloghar] Deploy workflow failed: %s","kind":"deploy"}' "$run_url")
+          curl -fsS -X POST -H "Content-Type: application/json" -d "$payload" "$ALERT_WEBHOOK_URL" || true

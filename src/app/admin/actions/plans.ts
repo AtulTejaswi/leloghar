@@ -4,14 +4,12 @@ import { redirect } from "next/navigation";
 import { db } from "@/server/db";
 import { requireAdmin } from "@/server/admin/require";
 
-/**
- * Plan records for the paid features that arrive in Phase 7.
- * No money moves here: the gateway route refuses until it is integrated.
- */
+/** Plan records for paid features. Checkout uses these rows and Razorpay charges the amount here. */
 export async function createPlanAction(formData: FormData): Promise<void> {
   await requireAdmin();
 
   const name = String(formData.get("name") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim().slice(0, 200);
   const pricePaise = Number(formData.get("pricePaise"));
   const billingCycle = formData.get("billingCycle") === "YEARLY" ? "YEARLY" : "MONTHLY";
   const sortOrder = Number(formData.get("sortOrder") ?? 0);
@@ -26,8 +24,10 @@ export async function createPlanAction(formData: FormData): Promise<void> {
   await db.plan.create({
     data: {
       name,
+      description: description || null,
       pricePaise,
       billingCycle,
+      feature: "FEATURED_LISTING",
       sortOrder: Number.isInteger(sortOrder) ? sortOrder : 0,
       isActive: true,
     },

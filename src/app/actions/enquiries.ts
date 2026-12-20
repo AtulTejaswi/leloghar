@@ -1,10 +1,14 @@
 "use server";
 
 import { z } from "zod";
+import { site } from "@/config/site";
+import { appUrl } from "@/lib/app-url";
+import { logError } from "@/lib/monitoring";
 import { db } from "@/server/db";
 import { requireUserOrNull } from "@/server/auth/require";
 import { consumeRateLimit } from "@/server/auth/rate-limit";
 import { fieldErrors } from "@/server/auth/validation";
+import { enqueueEmail, processEmailQueue } from "@/server/email-outbox";
 
 /**
  * Send an enquiry about a published listing (LEAD-01, LEAD-02, LEAD-05).
@@ -60,7 +64,12 @@ export async function createEnquiryAction(_prev: EnquiryState, formData: FormDat
 
   const listing = await db.listing.findFirst({
     where: { id: parsed.data.listingId, status: "PUBLISHED" },
-    select: { id: true, ownerId: true, owner: { select: { name: true, email: true, notifyEmail: true } } },
+    select: {
+      id: true,
+      title: true,
+      ownerId: true,
+      owner: { select: { name: true, email: true, notifyEmail: true } },
+    },
   });
   if (!listing) return { error: "This listing is not public.", values };
   if (listing.ownerId === user.id) return { error: "This is your own listing.", values };
@@ -82,7 +91,7 @@ export async function createEnquiryAction(_prev: EnquiryState, formData: FormDat
     return { error: "You already sent an enquiry for this home in the last 7 days.", values };
   }
 
-  await db.enquiry.create({
+  const enquiry = await db.enquiry.create({
     data: {
       listingId: listing.id,
       seekerId: user.id,
@@ -94,6 +103,31 @@ export async function createEnquiryAction(_prev: EnquiryState, formData: FormDat
       status: "New",
     },
   });
+
+  // Notify the owner through the outbox. A mail failure must not lose the lead.
+  if (listing.owner.email && listing.owner.notifyEmail) {
+    try {
+      const listingTitle = listing.title || "your listing";
+      await enqueueEmail({
+        userId: listing.ownerId,
+        toEmail: listing.owner.email,
+        kind: "ENQUIRY",
+        unsubscribeScope: "listing-emails",
+        dedupeKey: `enquiry:${enquiry.id}`,
+        subject: `New enquiry for "${listingTitle}" · ${site.name}`,
+        text:
+          `Hi ${listing.owner.name},\n\n` +
+          `${parsed.data.name} sent an enquiry about "${listingTitle}".\n\n` +
+          `Phone: ${parsed.data.phone}\n` +
+          `Message: ${parsed.data.message}\n\n` +
+          `Reply from your inbox: ${appUrl()}/dashboard/leads\n\n` +
+          site.name,
+      });
+      await processEmailQueue({ limit: 5 });
+    } catch (error) {
+      await logError(error, "queue enquiry notification", { enquiryId: enquiry.id, listingId: listing.id });
+    }
+  }
 
   return { ok: true };
 }

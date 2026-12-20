@@ -159,5 +159,5 @@ The script does four things in order: runs lint, type-check, tests and build; co
 - Admin pages need a session with `secondFactorAt`; the `lelo_admin_2fa` cookie only makes the early redirect clean. Never treat that cookie as the check.
 - Admin form pages redirect back with `?ok=1` or `?err=<message>`; the page shows the message.
 - `AdminCredential` holds the TOTP secret. To let someone enrol again, delete that row.
-- Demo admin `admin@leloghar.example` / `review-team-2026` has **no** authenticator set up, so the first `/admin` visit asks for setup. Demo owner `rohit.owner@example.com` / `newpass2026`, demo seeker `asha.test@example.com` / `punehome2026`.
+- Demo accounts may exist only in a local database. Passwords are not written in tracked docs; create an admin with `npm run admin:create` or reset a local demo password yourself. Demo admin has **no** authenticator set up, so the first `/admin` visit asks for setup.
 - Demo data: one `PUBLISHED` rent listing in Aundh with 2 photos (waiting in the queue until you approve or reject it), one `CLOSED` old listing, two open user reports, one pending agent request.

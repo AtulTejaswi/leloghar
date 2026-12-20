@@ -1,0 +1,28 @@
+name: Uptime
+
+on:
+  schedule:
+    # Every 15 minutes. GitHub can delay scheduled jobs, so use a real uptime
+    # service too if you need one-minute alerts.
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      UPTIME_URL: ${{ vars.UPTIME_URL }}
+      ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Check health endpoint
+        if: env.UPTIME_URL != ''
+        env:
+          UPTIME_URL: ${{ vars.UPTIME_URL }}
+        run: node scripts/check-uptime.mjs
+      - name: Note when not configured
+        if: env.UPTIME_URL == ''
+        run: echo "Set the repository variable UPTIME_URL to enable uptime checks."

@@ -84,6 +84,8 @@ export const profileSchema = z.object({
     ),
   notifyEmail: z.coerce.boolean().default(false),
   notifySms: z.coerce.boolean().default(false),
+  notifySavedSearches: z.coerce.boolean().default(false),
+  notifyExpiryReminders: z.coerce.boolean().default(false),
 });
 
 export const agentApplicationSchema = z.object({

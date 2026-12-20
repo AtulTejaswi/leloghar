@@ -46,14 +46,30 @@ export default async function SavedSearchesPage({ searchParams }: PageProps<"/ac
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader bordered={false} title="Saved searches" description="Run a saved search again with one click." />
+      <PageHeader
+        bordered={false}
+        title="Saved searches"
+        description="Run a saved search again with one click. We email you when new homes match."
+      />
 
       {removed ? <Notice tone="success">Saved search removed.</Notice> : null}
+      {!user.notifyEmail || !user.notifySavedSearches ? (
+        <Notice
+          tone="warn"
+          action={
+            <ButtonLink href="/account/profile" variant="secondary" size="sm">
+              Email settings
+            </ButtonLink>
+          }
+        >
+          Email alerts for saved searches are off.
+        </Notice>
+      ) : null}
 
       {searches.length === 0 ? (
         <EmptyState
           title="No saved searches yet"
-          description="On the search page, use Save this search. It will be ready to run here. Email alerts do not exist yet."
+          description="On the search page, use Save this search. It will be ready to run here, and we email you when new homes match."
           action={
             <ButtonLink href="/search?type=rent" variant="secondary">
               Search homes for rent

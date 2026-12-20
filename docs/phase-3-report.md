@@ -170,14 +170,14 @@ Then:
 6. Press **Approve and publish**. The queue is empty and the listing shows as published.
 7. Submit another listing from `/dashboard/listings/new`, then reject it with a reason.
 8. Open **Audit log**: both actions are there with your email.
-9. Log in as the owner (`rohit.owner@example.com` / `newpass2026`) and open the listing preview:
+9. Log in as the owner and open the listing preview:
    the reason and the history are shown.
 
 By hand, the results should be: a seeker who opens `/admin` sees 404; a guest is sent to login; an
 admin in a fresh browser is sent to `/admin/2fa` before any admin page.
 
-Demo accounts: `admin@leloghar.example` / `review-team-2026` (second factor unset, so you set it up
-yourself), `rohit.owner@example.com` / `newpass2026`, `asha.test@example.com` / `punehome2026`.
+Demo accounts exist only in a local database. Passwords are not recorded in tracked docs. The demo
+admin has the second factor unset, so you set it up yourself.
 
 ## 9. Results
 

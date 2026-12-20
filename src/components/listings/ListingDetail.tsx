@@ -1,6 +1,7 @@
 import type { Amenity, City, Listing, ListingPhoto, Locality, PropertyType } from "@prisma/client";
 import { site } from "@/config/site";
 import { formatDate, formatRupees, pricePerSqft } from "@/lib/format";
+import { isFeaturedActive } from "@/lib/featured";
 import { Badge, Icon, type IconName, PageHeader } from "@/components/ui";
 import {
   areaTypeLabel,
@@ -133,6 +134,7 @@ export function ListingDetail({
         bordered={false}
         eyebrow={
           <div className="flex flex-wrap items-center gap-2">
+            {isFeaturedActive(listing) ? <Badge preset="sponsored" /> : null}
             <Badge tone="brand">{listing.transactionType ? transactionLabel[listing.transactionType] : "Listing"}</Badge>
             <Badge preset={posterLabel === "Agent" ? "agent" : "owner"} />
             {listing.propertyType ? <Badge tone="neutral">{listing.propertyType.name}</Badge> : null}

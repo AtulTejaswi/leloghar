@@ -3,7 +3,7 @@
 **Read this file first in every session.** It says what is built, what is not, and where things live.
 Update it at the end of every phase. Source of truth for requirements: `docs/SRS.md`.
 
-Last updated: 17 December 2026 (after UI Improvement Plan Phase 8)
+Last updated: 20 December 2026 (after client delivery follow-ups)
 
 ## 1. Decisions taken so far
 
@@ -21,7 +21,7 @@ Last updated: 17 December 2026 (after UI Improvement Plan Phase 8)
 | Photo sizes | WebP at 1600 / 800 / 320 px, EXIF removed | Yes, resize and strip |
 | Area unit default | sq ft, with sq m and sq yd selectable | Our choice |
 | Rent period default | month | Yes |
-| Listing validity | 60 days, written on publish; `scripts/expiry-job.ts` expires listings, not yet scheduled | Yes |
+| Listing validity | 60 days, written on publish; `npm run jobs:daily` expires listings and sends 7-day reminders | Yes |
 | Posting by a seeker | One-click switch to an owner account | SRS 3: "one account can be a seeker and an owner" |
 | Admin second factor | TOTP (authenticator app), own implementation on `node:crypto` | ADM-01 |
 | Admin session | A session needs `secondFactorAt` before any admin page opens | ADM-01 |
@@ -52,7 +52,7 @@ All changeable values live in `src/config/site.ts` (name, city) or `.env` (secre
 | 4 | Search and detail | **Done** |
 | 5 | Leads and dashboard | **Done** | `phase-5-done` |
 | 6 | Engagement | **Done** | `phase-6-engagement` |
-| 7 | Payments and projects | **Done**, gateway not connected | `phase-7-payments` |
+| 7 | Payments and projects | **Done**, checkout, refunds and featured listings added | `phase-7-payments` |
 | 8 | Launch hardening | Not started |
 
 UI Improvement Plan (`Leloghar-UI-Improvement-Plan.md`): phases 0 to 8 are **done** and committed
@@ -75,7 +75,7 @@ without separate tags. Details are in `docs/FRONTEND_PROGRESS.md`.
 - `ListingStatusHistory` row for every status move, written in the same transaction as the move.
 - Home page: search block over real localities, browse by locality, newest listings, trust block.
 - `/search`: list and grid views, filters in the URL, 280 px desktop filter column, mobile filter
-  sheet, sort, pagination, active filter chips, save this search without email alerts.
+  sheet, sort, pagination, active filter chips, save this search; daily email alerts list new matches.
 - `/property/[id]`: gallery with full-screen lightbox, key facts, price details, amenities,
   locality only, contact panel with logged phone reveal (`PHONE_REVEALED` in the audit log),
   enquiry form, report dialog, similar homes, status banners for paused/closed/expired listings,
@@ -97,19 +97,42 @@ without separate tags. Details are in `docs/FRONTEND_PROGRESS.md`.
   `npm run check:kit` scans the kit, `src/components/auth`, auth routes, `src/app/account`,
   `src/app/dashboard` and `src/components/listings`.
 - The public report action writes to the admin reports queue.
+- `/pricing`: Razorpay hosted checkout for featured-listing plans, with listing choice,
+  payment status poll and `Payments` page in the account area for payments, invoices and refunds.
+- Paid placement: captured webhook sets `Listing.featuredUntil`; active listings sort first in
+  search and carry a `Sponsored` badge on cards and the property page. Expired flags are cleared
+  before search queries and by the daily job. A processed refund removes the placement.
+- Every payment webhook request is logged in `PaymentWebhookEvent`; refund events create `Refund`
+  rows. Admin Plans shows recent payments, entitlements, refunds and webhook events.
+- `/account/data`: download all own data as JSON (`GET /api/account/export`) and close the account
+  with password confirmation. Closure anonymises the profile, closes all listings, removes sessions,
+  favourites, saved searches and pending email, and keeps enquiry, payment, invoice and audit records.
+- Security: all routes send Content-Security-Policy, nosniff, frame-deny, referrer, permissions and
+  (in production) HSTS headers. `npm run check:secrets` scans tracked files for keys in CI. Payment
+  order creation is rate limited (20 per hour per user).
+- Operations: `GET /api/health` checks the database with a timeout (200 or 503, no-store). Every
+  response has `x-request-id` from the proxy, and logs include `requestId`. Server errors send one
+  deduplicated alert to `ALERT_WEBHOOK_URL` or `ERROR_WEBHOOK_URL`. `npm run check:uptime` checks
+  health and alerts; `npm run smoke:post` runs read-only checks after deploy; `npm run db:backup`
+  and `npm run db:restore-test` (plus daily Backup and 15-minute Uptime workflows) cover backups,
+  restore tests and uptime.
+- New enquiries queue an email to the owner (unless listing emails are off) and send it at once.
+- Notification emails (enquiries, expiry reminders, saved-search alerts) use an outbox with retry,
+  backoff, deduplication and one-click unsubscribe links. Profile has separate switches for
+  listing/enquiry emails, saved-search alerts and expiry reminders.
 
 ## 5. What is a stub or missing
 
 - No screen adds a **city** or reorders taxonomy lists. ADM-07 is mostly met.
 - The audit log has no detail page; a row shows the summary and the entity id.
 - Suspending a user does not touch their listings.
-- Emails are sent directly (console in development). No queue and no retry yet.
-- The expiry script `scripts/expiry-job.ts` flips `PUBLISHED` to `EXPIRED` after 60 days and writes
-  a status history row, but it is not scheduled. The 7-day reminder email is not built.
-- Saved searches do not send email alerts; the pages say so.
-- Payment and admin plan endpoints return 501 until a real gateway is connected. Project listings
-  are not built.
-- CI runs on every push: lint, `check:kit`, typecheck, test, build, smoke.
+- Moderation decision emails still go directly through `sendEmail`, not the outbox.
+- The daily email job and expiry script are built (`npm run jobs:daily`, `npm run jobs:emails`) but no
+  scheduler is included in the repo. Set one up on the host, as in `docs/operations.md`.
+- Saved-search alerts are daily only; the account page has no choice of daily or weekly.
+- Project listings are not built. Refunds are tracked from Razorpay webhooks; there is no admin
+  button to start a refund from the site.
+- CI runs on every push: lint, `check:kit`, `check:secrets`, typecheck, test, build, smoke and Playwright.
 - Phases 3 to 7 have tags. The UI Improvement Plan phases 0 to 7 are committed on `main` without
   separate tags.
 
@@ -126,14 +149,23 @@ without separate tags. Details are in `docs/FRONTEND_PROGRESS.md`.
 | `docs/design-notes.md` | How the SRS design tokens map to Tailwind and the kit |
 | `docs/glossary.md` | Every term, one line each |
 | `src/app` | Routes and server actions |
-| `src/app/actions` | Auth, listings, enquiries, favourites, saved searches, reports, payments |
+| `src/app/actions` | Auth, account, listings, enquiries, favourites, saved searches, reports, payments |
 | `src/app/(auth routes)` | `login`, `signup`, `forgot-password`, `reset-password`, `verify`, `apply-agent` |
 | `src/app/search`, `src/app/property/[id]` | Public search and property detail pages |
 | `src/app/account` | Profile, favourites, saved searches, enquiries sent, shared nav |
 | `src/app/admin` | Admin area: queue, listing page, reports, audit, users, taxonomy, agents, 2FA |
 | `src/app/dashboard` | Owner area: overview, leads, listings list, new, edit, preview |
 | `src/app/design` | `/design` page with every kit component and state |
-| `src/app/api` | Presigned uploads, photo attach, photo order, media streaming, favourites |
+| `src/app/api` | Presigned uploads, photo attach, photo order, media streaming, favourites, payments, unsubscribe |
+| `src/app/pricing`, `src/app/account/payments` | Checkout screen and payment/invoice history |
+| `src/app/account/data`, `src/app/api/account/export` | Data download and account closure screen |
+| `next.config.ts`, `scripts/check-secrets.mjs` | Security headers and secret scan |
+| `src/app/api/health`, `src/server/health.ts` | Health endpoint (database check with timeout) |
+| `src/lib/monitoring.ts`, `src/proxy.ts` | Request IDs, JSON logs and error alerts |
+| `scripts/check-uptime.mjs`, `scripts/post-deploy-smoke.mjs` | Uptime check and read-only post-deploy smoke |
+| `scripts/backup-db.sh`, `scripts/restore-test.sh` | Backup and tagged restore test |
+| `.github/workflows/uptime.yml`, `backup.yml` | Scheduled uptime check and backup with restore test |
+| `src/server/payments/featured.ts`, `src/lib/featured.ts` | Sponsored placement cleanup and active check |
 | `src/components/auth/AuthShell.tsx` | Shared frame for every auth screen |
 | `src/components/ui` | Button, Input, PasswordInput, OtpInput, SegmentedControl, Select, Checkbox, Card, Badge, Chip, Notice, Tabs, Modal/Sheet, Toast, Pagination, EmptyState, Skeleton, Icon, PageHeader |
 | `src/components/listings` | ListingForm, PhotoUploader, ListingDetail, ListingCard, Gallery, FavoriteButton, ContactPanel, ReportListing |
@@ -141,7 +173,9 @@ without separate tags. Details are in `docs/FRONTEND_PROGRESS.md`.
 | `src/server/admin` | require (gate), moderate, credential, audit, history, queries, duplicates, reasons |
 | `src/server/listings` | status.ts (state machine), schema.ts (validation), queries.ts, search.ts, labels.ts |
 | `src/server/storage` | s3.ts (client and links), images.ts (check, resize, strip) |
-| `src/server/email.ts` | Resend in production, console in development |
+| `src/server/email.ts`, `src/server/email-outbox.ts` | Resend in production, console in development; outbox with retry and unsubscribe headers |
+| `src/server/jobs` | Expiry, expiry reminders, saved-search alerts and daily runner |
+| `src/server/unsubscribe.ts`, `src/app/unsubscribe/[token]` | Signed unsubscribe page and API (`/api/unsubscribe`) |
 | `src/proxy.ts` | Cookie checks on `/account/*`, `/dashboard/*`, `/admin/*` |
 | `prisma/schema.prisma` | Database schema |
 | `prisma/migrations` | Migrations, in order |
@@ -149,7 +183,8 @@ without separate tags. Details are in `docs/FRONTEND_PROGRESS.md`.
 | `scripts/setup-storage.ts` | Creates the photo bucket |
 | `scripts/create-admin.ts` | Creates the first admin (never through sign-up) |
 | `scripts/check-kit.mjs` | Fails on hex colours, off-palette classes or raw controls outside the kit |
-| `scripts/expiry-job.ts` | Flips `PUBLISHED` listings to `EXPIRED` after 60 days; not scheduled |
+| `scripts/expiry-job.ts` | Flips `PUBLISHED` listings to `EXPIRED` after 60 days |
+| `scripts/run-jobs.ts`, `scripts/send-emails.ts` | Daily job runner and email retry worker for a scheduler |
 | `scripts/smoke.mjs` | End-to-end smoke check against a running app |
 | `tests/` | Accounts, state machine, validation, TOTP, admin, search tests |
 
@@ -163,12 +198,19 @@ npm run db:seed             # seed Pune taxonomy (safe to repeat)
 npm run admin:create -- admin@example.com "Name"   # first admin, prints the password once
 npm run dev                 # http://127.0.0.1:3000
 npm run check:kit
+npm run check:secrets
 npm run lint
 npm run typecheck
 npm run test
 npm run build
-npm run smoke               # against a running server
+npm run smoke               # against a running server (creates a temporary listing)
+npm run smoke:post          # read-only check of a deployed URL (SMOKE_BASE_URL)
+npm run check:uptime        # health check with alert (UPTIME_URL)
+npm run db:backup           # local Docker or BACKUP_DATABASE_URL
+npm run db:restore-test     # restore newest dump into a temporary local database
 npx tsx scripts/expiry-job.ts   # expire listings older than 60 days
+npm run jobs:daily             # expire, queue reminders and saved-search alerts, send due email
+npm run jobs:emails            # retry due outbox emails (run every 5-15 minutes)
 ```
 
 After adding routes, run `npx next typegen` before `npm run typecheck`, or the typed `PageProps`
@@ -219,9 +261,9 @@ script. Never tag a phase twice: the tag is the promise that the phase passed it
   redirect clean. Never treat that cookie as the check.
 - Admin form pages redirect back with `?ok=1` or `?err=<message>`; the page shows the message.
 - `AdminCredential` holds the TOTP secret. To let someone enrol again, delete that row.
-- Demo admin `admin@leloghar.example` / `qVhvednjYAth` has **no** authenticator set up, so the
-  first `/admin` visit asks for setup. Demo owner `rohit.owner@example.com` / `newpass2026`, demo
-  seeker `asha.test@example.com` / `punehome2026`.
+- Demo accounts exist only in a local database. Passwords are not stored in tracked docs. Create
+  an admin with `npm run admin:create`, and reset local demo passwords yourself. The demo admin has
+  **no** authenticator set up, so the first `/admin` visit asks for setup.
 - Demo data in the local database: four `PUBLISHED` listings (Baner 2 BHK rent with 3 photos and
   its same-locality sibling "3 BHK in Baner with a large balcony" with no photos, Aundh 3 BHK buy,
   Kothrud 1 BHK rent) and one empty `DRAFT`. No open reports or pending agent requests right now.

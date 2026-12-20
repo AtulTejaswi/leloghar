@@ -30,6 +30,7 @@ jobs:
       - run: npx prisma migrate deploy
       - run: npm run lint
       - run: npm run check:kit
+      - run: npm run check:secrets
       # next typegen runs first, because the typed PageProps helpers need it.
       - run: npm run typecheck
       - run: npm run test

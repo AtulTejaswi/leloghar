@@ -115,6 +115,28 @@ async function main() {
     });
   }
 
+  // One paid plan so the checkout screen works after a fresh seed.
+  await db.plan.upsert({
+    where: { name: "Featured listing" },
+    update: {
+      description: "Top placement in search with a Sponsored label for 30 days.",
+      pricePaise: 49900,
+      billingCycle: "MONTHLY",
+      feature: "FEATURED_LISTING",
+      sortOrder: 1,
+      isActive: true,
+    },
+    create: {
+      name: "Featured listing",
+      description: "Top placement in search with a Sponsored label for 30 days.",
+      pricePaise: 49900,
+      billingCycle: "MONTHLY",
+      feature: "FEATURED_LISTING",
+      sortOrder: 1,
+      isActive: true,
+    },
+  });
+
   // A couple of user reports, so the admin queue is not empty while you learn the screens.
   // Only added when a live listing and a second account exist.
   const reportedListing = await db.listing.findFirst({

@@ -72,7 +72,7 @@ export async function saveSearchAction(formData: FormData): Promise<void> {
     if (count >= MAX_SAVED) {
       backTo(back, "savedErr", "You have reached 50 saved searches. Remove one first.");
     }
-    await db.savedSearch.create({ data: { userId: user.id, name, filters } });
+    await db.savedSearch.create({ data: { userId: user.id, name, filters, lastRunAt: new Date() } });
   }
 
   revalidatePath("/account/saved-searches");

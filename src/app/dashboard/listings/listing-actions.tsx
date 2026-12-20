@@ -43,6 +43,9 @@ export function ListingActions({
   if (status === "EXPIRED") {
     items.push({ label: "Renew", onSelect: () => setPending({ kind: "status", intent: "renew" }) });
   }
+  if (status === "PUBLISHED") {
+    items.push({ label: "Feature this listing", href: `/pricing?listingId=${listingId}` });
+  }
   if (status === "PUBLISHED" || status === "PAUSED") {
     items.push({ label: "Mark sold or rented", danger: true, onSelect: () => setConfirm("close") });
   }

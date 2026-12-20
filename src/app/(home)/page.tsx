@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { site } from "@/config/site";
 import { db } from "@/server/db";
-import { ButtonLink, EmptyState, Icon, PageHeader } from "@/components/ui";
+import { ButtonLink, EmptyState, Icon, Notice, PageHeader } from "@/components/ui";
 import { ListingCard } from "@/components/listings/ListingCard";
 import { SearchBlock } from "@/components/home/SearchBlock";
 import { searchInclude } from "@/server/listings/search";
+import { clearExpiredFeatures } from "@/server/payments/featured";
 
 /** Home: search first, then real localities, the newest homes and how listing works. */
 export default async function HomePage({ searchParams }: PageProps<"/">) {
@@ -13,6 +14,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const newestLabel = newestType === "rent" ? "for rent" : "for sale";
 
   const cityWhere = { city: { name: site.city } };
+  await clearExpiredFeatures();
 
   const [localities, countRows, newest, totalPublished] = await Promise.all([
     db.locality.findMany({
@@ -27,7 +29,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     }),
     db.listing.findMany({
       where: { status: "PUBLISHED", ...cityWhere, transactionType: newestType === "rent" ? "RENT" : "BUY" },
-      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+      orderBy: [{ featured: "desc" }, { publishedAt: "desc" }, { createdAt: "desc" }],
       take: 6,
       include: searchInclude,
     }),
@@ -55,6 +57,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
   return (
     <div className="flex flex-col gap-section-md py-2 sm:gap-section-lg">
+      {params.closed === "1" ? <Notice tone="success">Your account is closed.</Notice> : null}
       <section className="flex flex-col gap-5">
         <PageHeader
           bordered={false}

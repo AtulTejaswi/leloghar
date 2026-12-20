@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "check:kit": "node scripts/check-kit.mjs",
+    "check:secrets": "node scripts/check-secrets.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
@@ -19,8 +20,13 @@
     "admin:create": "tsx scripts/create-admin.ts",
     "phase:finish": "node scripts/finish-phase.mjs",
     "smoke": "node scripts/smoke.mjs",
+    "smoke:post": "node scripts/post-deploy-smoke.mjs",
+    "check:uptime": "node scripts/check-uptime.mjs",
     "db:backup": "bash scripts/backup-db.sh",
-    "db:studio": "prisma studio"
+    "db:restore-test": "bash scripts/restore-test.sh",
+    "db:studio": "prisma studio",
+    "jobs:daily": "tsx scripts/run-jobs.ts",
+    "jobs:emails": "tsx scripts/send-emails.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",

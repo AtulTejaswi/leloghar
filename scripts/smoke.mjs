@@ -122,6 +122,7 @@ async function main() {
 
   try {
     console.log("\nPublic pages");
+    await expectPage("health", "/api/health", 200, '"status":"ok"');
     await expectPage("home", "/", 200, "Newest listings");
     await expectPage("search, buy", "/search?type=buy", 200, "Homes for sale in Pune");
     await expectPage("search, rent", "/search?type=rent", 200, "Homes for rent in Pune");

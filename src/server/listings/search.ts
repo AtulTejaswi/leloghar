@@ -3,6 +3,7 @@ import { site } from "@/config/site";
 import { db } from "@/server/db";
 import { formatShortPrice } from "@/lib/format";
 import { areaUnitLabel, furnishingLabel } from "@/server/listings/labels";
+import { clearExpiredFeatures } from "@/server/payments/featured";
 
 /**
  * Public search (SRCH-01 to SRCH-06).
@@ -252,14 +253,16 @@ export async function similarListings(
 }
 
 function orderFor(sort: SortKey): Prisma.ListingOrderByWithRelationInput[] {
+  // Paid Sponsored listings come first, but every card keeps its Sponsored label.
+  const sponsored: Prisma.ListingOrderByWithRelationInput = { featured: "desc" };
   if (sort === "price_asc") {
     // Rows with no price go last, never first.
-    return [{ price: { sort: "asc", nulls: "last" } }, { publishedAt: "desc" }];
+    return [sponsored, { price: { sort: "asc", nulls: "last" } }, { publishedAt: "desc" }];
   }
   if (sort === "price_desc") {
-    return [{ price: { sort: "desc", nulls: "last" } }, { publishedAt: "desc" }];
+    return [sponsored, { price: { sort: "desc", nulls: "last" } }, { publishedAt: "desc" }];
   }
-  return [{ publishedAt: "desc" }, { createdAt: "desc" }];
+  return [sponsored, { publishedAt: "desc" }, { createdAt: "desc" }];
 }
 
 export function buildWhere(query: SearchQuery): Prisma.ListingWhereInput {
@@ -305,6 +308,8 @@ export function buildWhere(query: SearchQuery): Prisma.ListingWhereInput {
 }
 
 export async function searchListings(query: SearchQuery) {
+  // Never let an expired paid placement sort to the top.
+  await clearExpiredFeatures();
   const where = buildWhere(query);
   const [rows, total] = await Promise.all([
     db.listing.findMany({

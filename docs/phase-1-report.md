@@ -107,7 +107,7 @@ const user = await resolveSession(cookieValue);  // hash -> session row -> user
 ```
 Common mistake: trusting a user id sent from the browser instead of the session.
 
-**Password hash.** bcrypt turns `"correct-horse-42"` into a long string that cannot be reversed.
+**Password hash.** bcrypt turns a password into a long string that cannot be reversed.
 ```ts
 const hash = await hashPassword(plain);          // stored
 await verifyPassword(plain, hash);               // true or false
@@ -229,14 +229,8 @@ Automated: `npm run test` → 24 tests (password, OTP, sessions, rate limits, ro
 | Browser walk-through | Done in the Chromium panel: owner sign-up went to `/verify`, a wrong code showed "That code is not correct.", the right code verified the account, log out worked, `/account/profile` redirected to `/login?next=...`, a wrong password showed the error with the email kept, the right password returned to the profile, and password reset ended on `?reset=1` |
 | 360 px check | No sideways scroll on `/design` and `/signup` |
 
-Demo accounts created during that walk (local database only):
-
-| Email | Password | Role |
-| --- | --- | --- |
-| `rohit.owner@example.com` | `newpass2026` (after the reset test) | Owner, verified |
-| `asha.test@example.com` | `punehome2026` | Seeker, not verified yet |
-
-Delete them any time with `npx prisma studio`, or leave them for the Phase 2 tests.
+Demo accounts were created during that walk in the local database only. Their passwords are not
+recorded here. Delete them any time with `npx prisma studio`, or leave them for the Phase 2 tests.
 
 ## 10. Known gaps and next phase
 

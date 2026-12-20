@@ -101,6 +101,15 @@ afterAll(async () => {
   await db.auditEvent.deleteMany({
     where: { OR: [{ actorEmail: { startsWith: "test-" } }, { actor: { name: { startsWith: "Test " } } }] },
   });
+  await db.emailOutbox.deleteMany({
+    where: {
+      OR: [
+        { toEmail: { startsWith: "test-" } },
+        ...(ids.length > 0 ? [{ userId: { in: ids } }] : []),
+      ],
+    },
+  });
+  await db.paymentWebhookEvent.deleteMany({ where: { eventId: { startsWith: "test-" } } });
   if (ids.length > 0) await db.user.deleteMany({ where: { id: { in: ids } } });
   await db.rateLimitHit.deleteMany({});
   await db.$disconnect();

@@ -376,6 +376,8 @@ export function ListingForm({
     floor: numberOrNull(snapshot.floor),
     totalFloors: numberOrNull(snapshot.totalFloors),
     featured: false,
+    featuredUntil: null,
+    featuredPaymentId: null,
     publishedAt: null,
     photos: photos.map((photo) => ({
       storageKey: keyFromCardUrl(photo.url),

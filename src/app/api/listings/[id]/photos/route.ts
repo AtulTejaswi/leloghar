@@ -87,7 +87,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (error instanceof PhotoRejected) {
       return NextResponse.json({ error: error.message }, { status: 422 });
     }
-    logError(error, "process listing photo", { listingId: listing.id });
+    await logError(error, "process listing photo", { listingId: listing.id });
     return NextResponse.json({ error: "Could not save that photo." }, { status: 500 });
   }
 }

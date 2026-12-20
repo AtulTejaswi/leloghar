@@ -23,6 +23,8 @@ function fakeSession(overrides: Partial<SessionUser>): SessionUser {
     agencyName: null,
     notifyEmail: false,
     notifySms: false,
+    notifySavedSearches: false,
+    notifyExpiryReminders: false,
     emailVerifiedAt: null,
     phoneVerifiedAt: null,
     secondFactorAt: new Date(),

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Listing, ListingPhoto, Locality, PropertyType } from "@prisma/client";
 import { formatDate, formatShortPrice, isRecent, pricePerSqft } from "@/lib/format";
+import { isFeaturedActive } from "@/lib/featured";
 import { Badge, Icon } from "@/components/ui";
 import { areaUnitLabel, bhkLabel } from "@/server/listings/labels";
 import { photoUrl } from "@/lib/media";
@@ -116,7 +117,7 @@ function Photo({
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-2">
         <div className="flex flex-wrap gap-1">
-          {listing.featured ? <Badge preset="sponsored" /> : null}
+          {isFeaturedActive(listing) ? <Badge preset="sponsored" /> : null}
           {isRecent(listing.publishedAt, 3) ? <Badge preset="new" /> : null}
         </div>
         {showFavorite ? (

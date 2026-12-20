@@ -78,8 +78,11 @@ model User {
   agencyName    String?
   notifyEmail   Boolean    @default(true)
   notifySms     Boolean    @default(false)
+  notifySavedSearches Boolean @default(true)
+  notifyExpiryReminders Boolean @default(true)
   failedLoginCount Int     @default(0)
   lockedUntil   DateTime?
+  closedAt      DateTime?
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
 
@@ -100,6 +103,7 @@ model User {
   payments          Payment[]        @relation("PaymentUser")
   entitlements      Entitlement[]    @relation("EntitlementUser")
   invoices          Invoice[]        @relation("InvoiceUser")
+  emailOutbox       EmailOutbox[]
 }
 
 model Session {
@@ -301,6 +305,9 @@ model Listing {
   status         ListingStatus   @default(DRAFT)
   publishedAt    DateTime?
   expiresAt      DateTime?
+  featured       Boolean         @default(false)
+  featuredUntil  DateTime?
+  featuredPaymentId String?
 
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
@@ -311,12 +318,13 @@ model Listing {
   enquiries      Enquiry[] @relation("EnquiryListing")
   reports        Report[]   @relation("ReportListing")
   favorites      Favorites[]
-  featured       Boolean    @default(false)
+  payments       Payment[]  @relation("PaymentListing")
 
   @@index([ownerId, status])
   @@index([status, publishedAt])
   @@index([cityId, localityId])
   @@index([transactionType, propertyTypeId])
+  @@index([featured, featuredUntil])
 }
 
 // ---------------------------------------------------------------------------
@@ -471,6 +479,37 @@ model SavedSearch {
   @@index([isActive])
 }
 
+enum EmailOutboxStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+}
+
+/// Queue for notification emails. Rows are retried with backoff until sent or failed.
+model EmailOutbox {
+  id               String            @id @default(cuid())
+  userId           String?
+  user             User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  toEmail          String
+  subject          String
+  text             String            @db.Text
+  kind             String
+  unsubscribeScope String?
+  dedupeKey        String?           @unique
+  status           EmailOutboxStatus @default(PENDING)
+  attempts         Int               @default(0)
+  maxAttempts      Int               @default(5)
+  nextAttemptAt    DateTime          @default(now())
+  sentAt           DateTime?
+  lastError        String?           @db.Text
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@index([status, nextAttemptAt])
+  @@index([userId])
+}
+
 model Plan {
   id          String   @id @default(cuid())
   name        String   @unique
@@ -479,6 +518,7 @@ model Plan {
   billingCycle BillingCycle @default(MONTHLY)
   isActive     Boolean  @default(true)
   sortOrder    Int      @default(0)
+  feature      PlanFeature @default(FEATURED_LISTING)
   planId       String?   @unique
   payments     Payment[]  @relation("PaymentPlan")
   entitlements Entitlement[] @relation("EntitlementPlan")
@@ -495,15 +535,22 @@ enum BillingCycle {
   YEARLY
 }
 
+enum PlanFeature {
+  FEATURED_LISTING
+}
+
 model Payment {
   id               String   @id @default(cuid())
   userId           String
   user             User     @relation("PaymentUser", fields: [userId], references: [id], onDelete: Cascade)
   planId           String?
   plan             Plan?    @relation("PaymentPlan", fields: [planId], references: [id], onDelete: SetNull)
+  listingId        String?
+  listing          Listing? @relation("PaymentListing", fields: [listingId], references: [id], onDelete: SetNull)
   amountPaise      Int      // amount in paise
   status           PaymentStatus @default(PENDING)
-  gatewayPaymentId String?  // ID from payment gateway
+  gatewayPaymentId String?  // Razorpay order id
+  gatewayPaymentRef String? // Razorpay payment id
   gatewayResponse  Json?    // raw gateway response
   receiptNumber    String?  // receipt/invoice number
   errorMessage     String?
@@ -511,10 +558,12 @@ model Payment {
   attempts         Int      @default(0)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+  refunds          Refund[]
 
   @@index([userId])
   @@index([status])
   @@index([createdAt])
+  @@index([listingId])
 }
 
 enum PaymentStatus {
@@ -570,4 +619,57 @@ enum InvoiceStatus {
   PAID
   EXPIRED
   CANCELLED
+}
+
+enum RefundStatus {
+  CREATED
+  PROCESSED
+  FAILED
+}
+
+/// Refund events from the payment gateway, kept for support and accounting.
+model Refund {
+  id              String       @id @default(cuid())
+  paymentId       String
+  payment         Payment      @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  gatewayRefundId String       @unique
+  amountPaise     Int
+  status          RefundStatus @default(CREATED)
+  reason          String?
+  gatewayResponse Json?
+  processedAt     DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([paymentId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+enum WebhookEventStatus {
+  RECEIVED
+  PROCESSED
+  IGNORED
+  DUPLICATE
+  INVALID_SIGNATURE
+  FAILED
+}
+
+/// Every webhook request, including ignored and failed ones, for reconciliation.
+model PaymentWebhookEvent {
+  id          String             @id @default(cuid())
+  eventId     String?
+  eventType   String
+  orderId     String?
+  paymentId   String?
+  refundId    String?
+  payload     Json?
+  status      WebhookEventStatus @default(RECEIVED)
+  error       String?            @db.Text
+  receivedAt  DateTime           @default(now())
+  processedAt DateTime?
+
+  @@index([eventId])
+  @@index([orderId])
+  @@index([status, receivedAt])
 }

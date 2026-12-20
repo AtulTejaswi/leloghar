@@ -1,0 +1,76 @@
+name: Backup
+
+on:
+  schedule:
+    # Daily at 01:30 UTC (07:00 India time). Change this to suit your team.
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check backup secret
+        id: config
+        run: |
+          if [ -n "$BACKUP_DATABASE_URL" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "BACKUP_DATABASE_URL secret is not set. Skipping backup."
+          fi
+
+      - name: Install PostgreSQL client
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Dump database
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          mkdir -p backups
+          pg_dump "$BACKUP_DATABASE_URL" --format=custom --no-owner --no-acl --file=backups/leloghar-backup.dump
+          size="$(wc -c < backups/leloghar-backup.dump | tr -d ' ')"
+          echo "Backup size: ${size} bytes"
+          test "${size}" -ge 1000
+
+      - name: Start PostgreSQL for restore test
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          sudo systemctl start postgresql.service
+          pg_isready
+          sudo -u postgres psql -c "CREATE USER lelo WITH PASSWORD 'lelo' CREATEDB;"
+          sudo -u postgres psql -c "CREATE DATABASE leloghar_restore OWNER lelo;"
+
+      - name: Restore test
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          PGPASSWORD: lelo
+        run: |
+          pg_restore -h 127.0.0.1 -U lelo -d leloghar_restore --no-owner --exit-on-error backups/leloghar-backup.dump
+          migrations="$(psql -h 127.0.0.1 -U lelo -d leloghar_restore -tAc 'SELECT count(*) FROM "_prisma_migrations"')"
+          users="$(psql -h 127.0.0.1 -U lelo -d leloghar_restore -tAc 'SELECT count(*) FROM "User"')"
+          echo "Restore test passed: migrations=${migrations} users=${users}"
+          test "${migrations}" -ge 1
+          test "${users}" -ge 0
+
+      - name: Upload backup artifact
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: leloghar-backup-${{ github.run_id }}
+          path: backups/leloghar-backup.dump
+          retention-days: 14
+
+      - name: Alert on failure
+        if: failure() && env.ALERT_WEBHOOK_URL != ''
+        run: |
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          payload=$(printf '{"text":"[Leloghar] Scheduled backup or restore test failed: %s","kind":"backup"}' "$run_url")
+          curl -fsS -X POST -H "Content-Type: application/json" -d "$payload" "$ALERT_WEBHOOK_URL" || true

@@ -231,7 +231,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         <Notice tone={savedError ? "danger" : "success"}>
           {savedNow ? (
             <>
-              Search saved.{" "}
+              Search saved. We email you when new homes match.{" "}
               <Link href="/account/saved-searches" className="font-medium underline underline-offset-2">
                 See saved searches
               </Link>

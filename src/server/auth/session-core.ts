@@ -14,6 +14,8 @@ export type SessionUser = {
   agencyName: string | null;
   notifyEmail: boolean;
   notifySms: boolean;
+  notifySavedSearches: boolean;
+  notifyExpiryReminders: boolean;
   emailVerifiedAt: Date | null;
   phoneVerifiedAt: Date | null;
   /** Set only after the admin passes the authenticator code in this session. */
@@ -96,6 +98,8 @@ export async function resolveSession(token: string | undefined): Promise<Session
     agencyName: u.agencyName,
     notifyEmail: u.notifyEmail,
     notifySms: u.notifySms,
+    notifySavedSearches: u.notifySavedSearches,
+    notifyExpiryReminders: u.notifyExpiryReminders,
     emailVerifiedAt: u.emailVerifiedAt,
     phoneVerifiedAt: u.phoneVerifiedAt,
     secondFactorAt: session.secondFactorAt,
