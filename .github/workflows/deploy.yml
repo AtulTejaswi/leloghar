@@ -1,0 +1,41 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://lelo:lelo@127.0.0.1:5432/leloghar?schema=public
+      AUTH_SECRET: ci-only-secret-not-used-anywhere-else-32
+      OTP_PROVIDER: console
+      NEXT_TELEMETRY_DISABLED: "1"
+      DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Start PostgreSQL
+        run: |
+          sudo systemctl start postgresql.service
+          pg_isready
+          sudo -u postgres psql -c "CREATE USER lelo WITH PASSWORD 'lelo' CREATEDB;"
+          sudo -u postgres psql -c "CREATE DATABASE leloghar OWNER lelo;"
+      - run: npm ci
+      - run: npx prisma migrate deploy
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build
+      - name: Trigger deployment
+        if: env.DEPLOY_HOOK_URL != ''
+        run: |
+          curl -fsS -X POST \
+            -H "Content-Type: application/json" \
+            -d '{"ref":"${{ github.sha }}"}' \
+            "$DEPLOY_HOOK_URL"

@@ -67,6 +67,10 @@ Set `S3_FORCE_PATH_STYLE=true` for R2, as the local setup does.
 | `S3_SECRET_ACCESS_KEY` | R2 token secret |
 | `S3_PUBLIC_URL` | `/api/media` |
 | `S3_FORCE_PATH_STYLE` | `true` |
+| `RAZORPAY_KEY_ID` | Razorpay key id (test or live) |
+| `RAZORPAY_KEY_SECRET` | Razorpay key secret |
+| `RAZORPAY_WEBHOOK_SECRET` | Razorpay webhook secret for `/api/payments/webhook` |
+| `ERROR_WEBHOOK_URL` | Optional error collector webhook |
 
 3. First deploy. `postinstall` runs `prisma generate`; the build does not touch the database.
 4. Create the first admin against the production database, from your machine:
@@ -86,8 +90,9 @@ The password is printed once. The first `/admin` visit asks for the authenticato
   SMS, sign-up by email only.
 - Run `npm run smoke` with `SMOKE_BASE_URL=https://<your-domain>` after a deploy. It creates and
   deletes one temporary listing, so do not point it at production data you care about.
-- The GitHub workflow runs lint, `check:kit`, typecheck, tests, build and the smoke check on every
-  push. It uses a throwaway Postgres in the runner, never your data.
+- The GitHub workflows run lint, `check:kit`, typecheck, tests, build, the smoke check and the
+  Playwright browser tests on every push. They use a throwaway Postgres in the runner, never your
+  data. Add a `DEPLOY_HOOK_URL` secret to trigger a deployment hook after a green build.
 - Check `/privacy`, `/terms`, `/listing-policy` and `/grievance` with a lawyer before real users
   arrive. The grievance address in `src/config/site.ts` is a placeholder.
 
@@ -100,5 +105,5 @@ These come from the SRS and are not part of this deploy:
 - Saved search email alerts.
 - Backups on a schedule. See `docs/operations.md`; a backup on the same machine is not a backup.
 - Analytics consent, sitemap and robots file (Phase 8).
-- A payment gateway; plan and payment endpoints return 501 until one is connected, and project
-  listings are not built (Phase 7).
+- Payment keys and a live Razorpay webhook. The payment API and webhook handler are built; add
+  the three `RAZORPAY_*` variables to switch them on. Project listings are not built (Phase 7).

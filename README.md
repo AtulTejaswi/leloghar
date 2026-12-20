@@ -55,7 +55,21 @@ npm run lint
 npm run typecheck
 npm run test
 npm run build
+npm run test:e2e   # Playwright: build first, or set PW_USE_DEV=1 with a free port 3000
 ```
+
+`npm run test:e2e` runs the browser flows in Chromium on a desktop and a phone view.
+It needs the seeded database (or any database with the Pune city row) and the Playwright browser:
+`npx playwright install chromium`. In CI it runs after the build and seed steps.
+
+## Payments
+
+Payments use Razorpay. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and
+`RAZORPAY_WEBHOOK_SECRET` in `.env` to switch them on. Point the Razorpay webhook at
+`/api/payments/webhook` with the `payment.captured`, `order.paid` and `payment.failed` events.
+Without the keys, `POST /api/payments` returns `503` and no order is made. See `docs/API.md`
+for the full HTTP API reference, and set `ERROR_WEBHOOK_URL` if you want server errors posted
+to an external collector.
 
 ## End of a phase
 
@@ -94,6 +108,7 @@ down the 8 backup codes. If the phone is lost, an admin can enrol again after so
 - `docs/PLAYBOOK.md` — the phase plan and the report template.
 - `docs/CONTEXT.md` — progress, decisions, file map, known gaps.
 - `docs/FRONTEND_PROGRESS.md` — what each frontend UI phase changed and what is left.
+- `docs/API.md` — HTTP routes, server actions, request and response examples.
 - `docs/deploy.md` and `docs/operations.md` — deployment and day-to-day operations.
 - `docs/phase-1-report.md`, `docs/phase-2-report.md`, `docs/phase-3-report.md` — how accounts,
   listings and moderation work, step by step.

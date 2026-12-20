@@ -51,7 +51,7 @@ export default async function AuditEntryPage({ params }: PageProps<"/admin/audit
       </dl>
 
       <section>
-        <h3 className="text-base">Extra data</h3>
+        <h2 className="text-base">Extra data</h2>
         {event.metadata ? (
           <pre className="mt-2 overflow-x-auto rounded-md border border-line bg-surface p-3 text-[12px] leading-relaxed">
             {JSON.stringify(event.metadata, null, 2)}

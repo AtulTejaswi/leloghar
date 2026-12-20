@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdminRole } from "@/server/admin/require";
 import { adminCounts } from "@/server/admin/queries";
 import { PageHeader } from "@/components/ui";
+import { ActiveLink } from "@/components/active-link";
 
 const link = "rounded-full px-3 py-1.5 text-sm text-ink-soft transition-colors hover:bg-brand-soft hover:text-brand-dark";
 
@@ -27,6 +28,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <div className="flex flex-col gap-5 py-2">
       <PageHeader
+        level={2}
         title="Admin"
         description={`Signed in as ${user.name}. The second factor is asked once per browser.`}
         actions={
@@ -38,14 +40,14 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       <div>
         <nav aria-label="Admin" className="flex flex-wrap gap-1">
           {links.map((item) => (
-            <Link key={item.href} href={item.href} className={link}>
+            <ActiveLink key={item.href} href={item.href} exact={false} className={link}>
               {item.label}
               {item.count ? (
                 <span className="ml-1.5 rounded-full bg-accent px-1.5 py-0.5 text-[11px] font-medium text-ink-deep">
                   {item.count}
                 </span>
               ) : null}
-            </Link>
+            </ActiveLink>
           ))}
         </nav>
       </div>

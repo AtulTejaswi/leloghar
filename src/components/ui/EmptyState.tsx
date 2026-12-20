@@ -14,7 +14,7 @@ export function EmptyState({
   icon?: ReactNode;
 }) {
   return (
-    <div className="rounded-[var(--radius-md)] border border-dashed border-line bg-surface/70 px-5 py-8">
+    <div className="empty-surface rounded-[var(--radius-md)] border border-dashed border-line bg-surface/70 px-5 py-8">
       {icon ? <div className="mb-2 text-ink-faint">{icon}</div> : null}
       <p className="font-display text-title text-ink">{title}</p>
       {description ? <p className="mt-1 max-w-md text-sm text-ink-soft">{description}</p> : null}

@@ -50,7 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             href="#content"
             className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-sm focus:border focus:border-brand focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:text-brand"
           >
-            Skip to content
+            Skip to main content
           </a>
           <SiteHeader />
           <main id="content" className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-8 sm:px-6">

@@ -9,6 +9,7 @@ export function PageHeader({
   crumbs,
   bordered = true,
   className = "",
+  level = 1,
 }: {
   title: string;
   eyebrow?: ReactNode;
@@ -18,7 +19,10 @@ export function PageHeader({
   /** Draws the bottom rule. Turn off when a page sits inside a layout that already has one. */
   bordered?: boolean;
   className?: string;
+  /** Page headers are h1; a layout header can use h2 so each page keeps one h1. */
+  level?: 1 | 2;
 }) {
+  const Heading = level === 2 ? "h2" : "h1";
   return (
     <header className={`flex flex-col gap-3 ${bordered ? "border-b border-line pb-5" : ""} ${className}`}>
       {crumbs ? <div>{crumbs}</div> : null}
@@ -31,7 +35,7 @@ export function PageHeader({
               <div>{eyebrow}</div>
             )
           ) : null}
-          <h1 className="mt-1 text-title sm:text-4xl">{title}</h1>
+          <Heading className="mt-1 text-title sm:text-4xl">{title}</Heading>
           {description ? <p className="mt-1.5 text-sm text-ink-soft">{description}</p> : null}
         </div>
         {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}

@@ -37,3 +37,5 @@ jobs:
       # The same end-to-end check you can run on your machine.
       - run: npm run db:seed
       - run: npm run smoke
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

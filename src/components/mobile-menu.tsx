@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Icon, IconButton } from "@/components/ui";
+import { ActiveLink } from "@/components/active-link";
 import { logoutAction } from "@/app/actions/auth";
 
 /**
@@ -58,24 +59,24 @@ export function MobileMenu({
             <Link href="/search?type=rent" className={link} onClick={() => setOpen(false)}>
               Rent
             </Link>
-            <Link href="/post" className={link} onClick={() => setOpen(false)}>
+            <ActiveLink href="/post" className={link} onClick={() => setOpen(false)}>
               Post a property
-            </Link>
+            </ActiveLink>
             {user ? (
               <>
-                <Link href="/account/favorites" className={link} onClick={() => setOpen(false)}>
+                <ActiveLink href="/account/favorites" className={link} onClick={() => setOpen(false)}>
                   Saved homes
                   {savedCount > 0 ? <span className="num ml-2 rounded-full bg-well px-2 text-[13px] text-ink-soft">{savedCount}</span> : null}
-                </Link>
-                <Link href="/dashboard" className={link} onClick={() => setOpen(false)}>
+                </ActiveLink>
+                <ActiveLink href="/dashboard" className={link} onClick={() => setOpen(false)}>
                   My listings
-                </Link>
-                <Link href="/dashboard/leads" className={link} onClick={() => setOpen(false)}>
+                </ActiveLink>
+                <ActiveLink href="/dashboard/leads" className={link} onClick={() => setOpen(false)}>
                   Enquiries
-                </Link>
-                <Link href="/account/profile" className={link} onClick={() => setOpen(false)}>
+                </ActiveLink>
+                <ActiveLink href="/account/profile" className={link} onClick={() => setOpen(false)}>
                   Profile
-                </Link>
+                </ActiveLink>
                 <form action={logoutAction} className="mt-2 border-t border-line pt-3">
                   <button type="submit" className={`${link} w-full text-left text-ink-soft`}>
                     Log out ({user.name})
@@ -83,9 +84,9 @@ export function MobileMenu({
                 </form>
               </>
             ) : (
-              <Link href="/login" className={`${link} mt-2 border-t border-line pt-3`} onClick={() => setOpen(false)}>
+              <ActiveLink href="/login" className={`${link} mt-2 border-t border-line pt-3`} onClick={() => setOpen(false)}>
                 Log in
-              </Link>
+              </ActiveLink>
             )}
           </nav>
         </div>

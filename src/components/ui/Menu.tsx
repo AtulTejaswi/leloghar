@@ -68,10 +68,10 @@ export function Menu({
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={label}
         onClick={() => setOpen((value) => !value)}
         className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-sm)] border border-line bg-surface px-3 text-sm text-ink transition-colors duration-[var(--duration-fast)] hover:border-brand"
       >
+        <span className="sr-only">{label}: </span>
         {trigger}
         <Icon name="chevron-down" size={16} className="text-ink-soft" />
       </button>

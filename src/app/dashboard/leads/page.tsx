@@ -278,7 +278,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/dashboard/
 
                     {selected.leadNotes.length > 0 ? (
                       <div className="flex flex-col gap-2">
-                        <h3 className="text-sm font-medium text-ink">Private notes</h3>
+                        <h2 className="text-sm font-medium text-ink">Private notes</h2>
                         <ul className="flex flex-col divide-y divide-line rounded-[var(--radius-sm)] border border-line">
                           {selected.leadNotes.map((note) => (
                             <li key={note.id} className="px-3 py-2 text-sm">

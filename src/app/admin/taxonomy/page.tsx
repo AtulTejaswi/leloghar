@@ -44,7 +44,7 @@ export default async function TaxonomyPage({ searchParams }: PageProps<"/admin/t
       ) : null}
 
       <section className="flex flex-col gap-3">
-        <h3 className="text-lg">Cities</h3>
+        <h2 className="text-lg">Cities</h2>
         <div className="rounded-md border border-line bg-surface p-3">
           <p className="text-sm text-ink">
             {cities.map((city) => `${city.name} (${city.localities.length})`).join(" · ") || "No cities yet."}
@@ -70,7 +70,7 @@ export default async function TaxonomyPage({ searchParams }: PageProps<"/admin/t
       </section>
 
       <section className="flex flex-col gap-3">
-        <h3 className="text-lg">Localities</h3>
+        <h2 className="text-lg">Localities</h2>
         {cities.map((city) => (
           <div key={city.id} className="rounded-md border border-line bg-surface p-3">
             <p className="text-sm font-medium text-ink">
@@ -114,7 +114,7 @@ export default async function TaxonomyPage({ searchParams }: PageProps<"/admin/t
       </section>
 
       <section className="flex flex-col gap-3">
-        <h3 className="text-lg">Amenities</h3>
+        <h2 className="text-lg">Amenities</h2>
         <form action={addAmenityAction} className="flex flex-wrap items-end gap-2 rounded-md border border-line bg-surface p-3">
           <div className="flex flex-col gap-1">
             <label htmlFor="amenity-name" className="text-[13px] text-ink-soft">
@@ -155,7 +155,7 @@ export default async function TaxonomyPage({ searchParams }: PageProps<"/admin/t
       </section>
 
       <section className="flex flex-col gap-2">
-        <h3 className="text-lg">Property types</h3>
+        <h2 className="text-lg">Property types</h2>
         <ul className="divide-y divide-line rounded-md border border-line bg-surface">
           {propertyTypes.map((type) => (
             <li key={type.id} className="flex flex-wrap items-end gap-2 p-3">

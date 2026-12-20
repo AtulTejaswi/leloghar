@@ -4,6 +4,7 @@ import { site } from "@/config/site";
 import { getCurrentUser } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { ButtonLink, Menu } from "@/components/ui";
+import { ActiveLink } from "@/components/active-link";
 import { logoutAction } from "@/app/actions/auth";
 import { HeaderNav } from "./header-nav";
 import { HeaderSearch } from "./header-search";
@@ -57,13 +58,13 @@ export async function SiteHeader() {
 
           {user ? (
             <>
-              <Link
+              <ActiveLink
                 href="/post"
                 className="hidden text-sm text-ink-soft transition-colors duration-[var(--duration-fast)] hover:text-ink sm:inline"
               >
                 Post a property
-              </Link>
-              <Link
+              </ActiveLink>
+              <ActiveLink
                 href="/account/favorites"
                 className="hidden min-h-11 items-center gap-1.5 text-sm text-ink-soft transition-colors duration-[var(--duration-fast)] hover:text-ink sm:inline-flex"
               >
@@ -71,7 +72,7 @@ export async function SiteHeader() {
                 {savedCount > 0 ? (
                   <span className="num rounded-full bg-brand-soft px-2 text-[12px] text-brand-dark">{savedCount}</span>
                 ) : null}
-              </Link>
+              </ActiveLink>
               <div className="hidden sm:block">
                 <Menu
                   label="Your account"
@@ -97,12 +98,12 @@ export async function SiteHeader() {
             </>
           ) : (
             <>
-              <Link
+              <ActiveLink
                 href="/login"
                 className="hidden min-h-11 items-center px-1 text-sm text-ink-soft transition-colors duration-[var(--duration-fast)] hover:text-ink sm:inline-flex"
               >
                 Log in
-              </Link>
+              </ActiveLink>
               <ButtonLink href="/post" size="sm" className="hidden sm:inline-flex">
                 Post a property
               </ButtonLink>

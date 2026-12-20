@@ -192,6 +192,23 @@
     text-underline-offset: 3px;
   }
 
+  /* Soft corner wash so an empty state reads as a place, not a blank box. */
+  .empty-surface {
+    position: relative;
+    overflow: hidden;
+  }
+  .empty-surface::after {
+    content: "";
+    position: absolute;
+    right: -48px;
+    bottom: -56px;
+    width: 180px;
+    height: 180px;
+    border-radius: 999px;
+    background: radial-gradient(circle, var(--color-accent-soft), transparent 68%);
+    pointer-events: none;
+  }
+
   /* A short rise-in used on the home page, never on data tables. */
   .rise {
     animation: rise var(--duration-fast) ease-out both;
@@ -209,6 +226,23 @@
   @media (prefers-reduced-motion: reduce) {
     .rise {
       animation: none;
+    }
+  }
+
+  /* Browser view transitions for page changes; ignored where unsupported. */
+  @view-transition {
+    navigation: auto;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation-duration: 150ms;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation-duration: 0.01ms;
     }
   }
 }

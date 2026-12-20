@@ -24,6 +24,7 @@ export function FavoriteButton({
 }) {
   const [saved, setSaved] = useState(isFavorited);
   const [busy, setBusy] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
   const { show } = useToast();
   const router = useRouter();
   const pathname = usePathname();
@@ -55,6 +56,7 @@ export function FavoriteButton({
         return;
       }
       setSaved(true);
+      setAnnouncement("Added back to saved homes.");
       router.refresh();
       show("Added back to saved homes.", "success");
     } finally {
@@ -88,6 +90,7 @@ export function FavoriteButton({
       }
       const favorited = Boolean(result.favorited);
       setSaved(favorited);
+      setAnnouncement(favorited ? "Saved to your home." : "Removed from saved homes.");
       if (favorited) {
         show("Saved to your home.", "success");
       } else {
@@ -100,17 +103,22 @@ export function FavoriteButton({
   }
 
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      disabled={busy}
-      aria-pressed={saved}
-      aria-label={saved ? "Remove from saved homes" : "Save this home"}
-      className={`relative z-20 inline-flex size-9 items-center justify-center rounded-full border border-line bg-surface/95 text-ink transition-colors duration-[var(--duration-fast)] hover:border-brand hover:text-brand disabled:opacity-60 ${
-        saved ? "text-clay" : ""
-      }`}
-    >
-      <Icon name="heart" size={16} filled={saved} />
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={toggle}
+        disabled={busy}
+        aria-pressed={saved}
+        aria-label={saved ? "Remove from saved homes" : "Save this home"}
+        className={`relative z-20 inline-flex size-9 items-center justify-center rounded-full border border-line bg-surface/95 text-ink transition-colors duration-[var(--duration-fast)] hover:border-brand hover:text-brand disabled:opacity-60 ${
+          saved ? "text-clay" : ""
+        }`}
+      >
+        <Icon name="heart" size={16} filled={saved} />
+      </button>
+      <span aria-live="polite" aria-atomic="true" className="sr-only">
+        {announcement}
+      </span>
+    </>
   );
 }

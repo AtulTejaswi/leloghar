@@ -51,7 +51,7 @@ export default async function AdminSecondFactorPage({ searchParams }: PageProps<
 
       {!credential ? (
         <section className="mt-4 rounded-md border border-line bg-surface p-4">
-          <h3 className="font-medium">Set up the authenticator app</h3>
+          <h2 className="font-medium">Set up the authenticator app</h2>
           <p className="mt-1 text-sm text-ink-soft">
             Use Google Authenticator, Microsoft Authenticator, Authy or any TOTP app. You get a secret
             and 8 backup codes. Keep the codes somewhere safe: each one works once.
@@ -65,7 +65,7 @@ export default async function AdminSecondFactorPage({ searchParams }: PageProps<
       ) : !credential.confirmedAt ? (
         <section className="mt-4 flex flex-col gap-4 rounded-md border border-line bg-surface p-4">
           <div>
-            <h3 className="font-medium">1. Add this key to your app</h3>
+            <h2 className="font-medium">1. Add this key to your app</h2>
             {setup ? (
               <>
                 <p className="mt-1 text-sm text-ink-soft">Account: {setup.account}</p>
@@ -88,7 +88,7 @@ export default async function AdminSecondFactorPage({ searchParams }: PageProps<
 
           {setup ? (
             <div>
-              <h3 className="font-medium">Backup codes</h3>
+              <h2 className="font-medium">Backup codes</h2>
               <p className="mt-1 text-[13px] text-ink-soft">
                 Write these down now. They are shown once. Each one signs in one time if you lose the phone.
               </p>
@@ -103,7 +103,7 @@ export default async function AdminSecondFactorPage({ searchParams }: PageProps<
           ) : null}
 
           <form action={confirmEnrolmentAction} className="flex flex-col gap-3">
-            <h3 className="font-medium">2. Enter the 6-digit code</h3>
+            <h2 className="font-medium">2. Enter the 6-digit code</h2>
             <Input
               label="Code from the app"
               name="code"
@@ -121,7 +121,7 @@ export default async function AdminSecondFactorPage({ searchParams }: PageProps<
         </section>
       ) : (
         <section className="mt-4 flex flex-col gap-3 rounded-md border border-line bg-surface p-4">
-          <h3 className="font-medium">Enter your code</h3>
+          <h2 className="font-medium">Enter your code</h2>
           <p className="text-sm text-ink-soft">
             The 6-digit code from your authenticator app. A backup code works too.
           </p>

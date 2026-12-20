@@ -5,6 +5,7 @@ import { db } from "@/server/db";
 import { Button, EmptyState, PageHeader } from "@/components/ui";
 import { formatDate, formatRupees } from "@/lib/format";
 import { createPlanAction } from "@/app/admin/actions/plans";
+import { isPaymentsEnabled } from "@/lib/payments";
 
 export const metadata: Metadata = { title: "Plans" };
 
@@ -40,7 +41,11 @@ export default async function PlansPage({ searchParams }: PageProps<"/admin/plan
       <PageHeader
         bordered={false}
         title="Plans"
-        description="No payment gateway is connected. Nothing can be charged yet."
+        description={
+          isPaymentsEnabled()
+            ? "Razorpay is connected. New orders are created through the payments API."
+            : "No payment gateway is connected. Nothing can be charged yet."
+        }
       />
 
       {typeof params.err === "string" ? (
@@ -124,7 +129,7 @@ export default async function PlansPage({ searchParams }: PageProps<"/admin/plan
       )}
 
       <section className="flex flex-col gap-2">
-        <h3 className="text-lg">Recent payments</h3>
+        <h2 className="text-lg">Recent payments</h2>
         {payments.length === 0 ? (
           <p className="text-sm text-ink-soft">None.</p>
         ) : (
@@ -142,7 +147,7 @@ export default async function PlansPage({ searchParams }: PageProps<"/admin/plan
       </section>
 
       <section className="flex flex-col gap-2">
-        <h3 className="text-lg">Active entitlements</h3>
+        <h2 className="text-lg">Active entitlements</h2>
         {entitlements.length === 0 ? (
           <p className="text-sm text-ink-soft">None.</p>
         ) : (
@@ -158,7 +163,7 @@ export default async function PlansPage({ searchParams }: PageProps<"/admin/plan
       </section>
 
       <section className="flex flex-col gap-2">
-        <h3 className="text-lg">Pending invoices</h3>
+        <h2 className="text-lg">Pending invoices</h2>
         {invoices.length === 0 ? (
           <p className="text-sm text-ink-soft">None.</p>
         ) : (

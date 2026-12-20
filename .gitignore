@@ -46,3 +46,8 @@ next-env.d.ts
 
 # local screenshots
 /screens
+
+# playwright output and temporary e2e fixtures
+/playwright-report
+/test-results
+tests/e2e/.fixtures.json

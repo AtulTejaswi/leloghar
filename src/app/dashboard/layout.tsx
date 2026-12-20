@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { requireUser } from "@/server/auth/require";
+import { ActiveLink } from "@/components/active-link";
 
 const item =
   "rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft transition-colors hover:bg-brand-soft hover:text-brand-dark";
@@ -17,18 +17,18 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
             <p className="text-[12px] text-ink-soft">Owner area</p>
           </div>
           <nav aria-label="Owner area" className="flex flex-wrap gap-1 lg:flex-col">
-            <Link href="/dashboard" className={item}>
+            <ActiveLink href="/dashboard" className={item}>
               Overview
-            </Link>
-            <Link href="/dashboard/listings" className={item}>
+            </ActiveLink>
+            <ActiveLink href="/dashboard/listings" className={item}>
               My listings
-            </Link>
-            <Link href="/dashboard/leads" className={item}>
+            </ActiveLink>
+            <ActiveLink href="/dashboard/leads" className={item}>
               Enquiries
-            </Link>
-            <Link href="/account/profile" className={item}>
+            </ActiveLink>
+            <ActiveLink href="/account/profile" className={item}>
               Profile
-            </Link>
+            </ActiveLink>
           </nav>
         </div>
       </aside>
