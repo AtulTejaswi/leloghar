@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { site } from "@/config/site";
 import { LegalPage } from "@/components/legal-page";
 
@@ -75,7 +76,7 @@ export default function PrivacyPage() {
           You can ask for a copy of your data, ask us to correct it, or ask us to close your account.
           Write to <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a>. If you are not happy
           with our answer, use the{" "}
-          <a href="/grievance">grievance page</a>.
+          <Link href="/grievance">grievance page</Link>.
         </p>
       </section>
 

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Figtree, Instrument_Serif, Noto_Sans } from "next/font/google";
 import { site } from "@/config/site";
+import { appUrl } from "@/lib/app-url";
+import { Analytics } from "@/components/analytics";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { ToastProvider } from "@/components/ui";
@@ -31,11 +33,20 @@ const notoSans = Noto_Sans({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(appUrl()),
   title: {
     default: `${site.name} — ${site.tagline}`,
     template: `%s · ${site.name}`,
   },
   description: `Buy and rent homes in ${site.city}. Listings posted by owners and agents, checked by a person.`,
+  openGraph: {
+    type: "website",
+    siteName: site.name,
+    locale: "en_IN",
+  },
+  ...(process.env.GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }
+    : {}),
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -57,6 +68,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </main>
           <SiteFooter />
+          <Analytics />
         </ToastProvider>
       </body>
     </html>

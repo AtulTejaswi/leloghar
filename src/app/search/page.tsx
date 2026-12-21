@@ -21,7 +21,18 @@ import {
   type SortKey,
 } from "@/server/listings/search";
 
-export const metadata: Metadata = { title: "Search homes" };
+export async function generateMetadata({ searchParams }: PageProps<"/search">): Promise<Metadata> {
+  const query = parseSearchParams(await searchParams);
+  const word = query.type === "RENT" ? "for rent" : "for sale";
+  const place = query.locality ? query.locality.replace(/-/g, " ") : site.city;
+  const size = query.bedrooms ? `${query.bedrooms} BHK` : "homes";
+  return {
+    title: `${size} ${word} in ${place}`,
+    description: `Search ${word} homes in ${place} on ${site.name}. Compare price, area and locality and contact owners directly.`,
+    // Search result combinations are kept out of the index; curated landing pages are indexed instead.
+    robots: { index: false, follow: true },
+  };
+}
 
 const sortLabels: Record<SortKey, string> = {
   newest: "Newest",

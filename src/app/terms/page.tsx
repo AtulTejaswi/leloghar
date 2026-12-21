@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { site } from "@/config/site";
 import { LegalPage } from "@/components/legal-page";
 
@@ -35,7 +36,7 @@ export default function TermsPage() {
           <li>You keep ownership of your photos and text. You allow us to show them on the site and in search results.</li>
         </ul>
         <p>
-          Read the <a href="/listing-policy">listing policy</a> for what may and may not be posted.
+          Read the <Link href="/listing-policy">listing policy</Link> for what may and may not be posted.
         </p>
       </section>
 

@@ -1,21 +1,16 @@
 import Link from "next/link";
 import { site } from "@/config/site";
-import { db } from "@/server/db";
+import { footerLandingLinks } from "@/server/listings/landing";
 
 const groupTitle = "text-[11px] font-semibold uppercase tracking-[0.14em] text-accent";
 const linkClass = "inline-flex min-h-8 items-center text-sm text-on-dark transition-colors hover:text-white";
 
 export async function SiteFooter() {
-  const localities = await db.locality.findMany({
-    where: { isActive: true, city: { name: site.city } },
-    orderBy: { name: "asc" },
-    select: { slug: true, name: true },
-    take: 6,
-  });
+  const { cityLinks, localityLinks, budgetLinks } = await footerLandingLinks();
 
   return (
     <footer className="mt-16 bg-ink-deep text-on-dark">
-      <div className="mx-auto grid w-full max-w-[1200px] gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+      <div className="mx-auto grid w-full max-w-[1200px] gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
         <div className="flex flex-col gap-3">
           <p className="font-display text-3xl leading-none text-page">{site.name}</p>
           <p className="max-w-xs text-sm text-on-dark-soft">
@@ -34,9 +29,29 @@ export async function SiteFooter() {
 
         <nav aria-label="Search by locality" className="flex flex-col gap-2">
           <p className={groupTitle}>Search by locality</p>
-          {localities.map((locality) => (
-            <Link key={locality.slug} href={`/search?type=buy&locality=${locality.slug}`} className={linkClass}>
-              Homes in {locality.name}
+          {localityLinks.length > 0 ? (
+            localityLinks.map((link) => (
+              <Link key={link.href} href={link.href} className={linkClass}>
+                {link.label}
+              </Link>
+            ))
+          ) : (
+            <Link href="/search?type=buy" className={linkClass}>
+              All homes
+            </Link>
+          )}
+        </nav>
+
+        <nav aria-label="Popular searches" className="flex flex-col gap-2">
+          <p className={groupTitle}>Popular searches</p>
+          {cityLinks.map((link) => (
+            <Link key={link.href} href={link.href} className={linkClass}>
+              {link.label}
+            </Link>
+          ))}
+          {budgetLinks.map((link) => (
+            <Link key={link.href} href={link.href} className={linkClass}>
+              {link.label}
             </Link>
           ))}
         </nav>

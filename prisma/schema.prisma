@@ -25,6 +25,8 @@ model Locality {
   slug     String
   cityId   String
   city     City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  /** Admin-written introduction shown on the locality landing page. */
+  about    String?  @db.Text
   createdAt DateTime @default(now())
   isActive Boolean  @default(true)
   listings Listing[]

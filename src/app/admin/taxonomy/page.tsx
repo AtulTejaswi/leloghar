@@ -9,6 +9,7 @@ import {
   movePropertyTypeAction,
   toggleAmenityAction,
   toggleLocalityAction,
+  updateLocalityAboutAction,
   updatePropertyTypeAction,
 } from "@/app/admin/actions";
 
@@ -109,6 +110,33 @@ export default async function TaxonomyPage({ searchParams }: PageProps<"/admin/t
                 </li>
               ))}
             </ul>
+
+            {city.localities.length > 0 ? (
+              <details className="mt-3">
+                <summary className="cursor-pointer text-sm text-brand">Locality page descriptions</summary>
+                <div className="mt-2 flex flex-col gap-3">
+                  {city.localities.map((locality) => (
+                    <form key={locality.id} action={updateLocalityAboutAction} className="flex flex-col gap-1">
+                      <input type="hidden" name="id" value={locality.id} />
+                      <label htmlFor={`about-${locality.id}`} className="text-[13px] text-ink-soft">
+                        {locality.name} — shown on the locality landing page
+                      </label>
+                      <textarea
+                        id={`about-${locality.id}`}
+                        name="about"
+                        rows={3}
+                        maxLength={2000}
+                        defaultValue={locality.about ?? ""}
+                        className="rounded-sm border border-line bg-surface px-2 py-1 text-sm"
+                      />
+                      <Button type="submit" size="sm" variant="secondary" className="self-start">
+                        Save description
+                      </Button>
+                    </form>
+                  ))}
+                </div>
+              </details>
+            ) : null}
           </div>
         ))}
       </section>

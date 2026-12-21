@@ -1,10 +1,19 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { site } from "@/config/site";
+import { appUrl } from "@/lib/app-url";
 import { db } from "@/server/db";
 import { ButtonLink, EmptyState, Icon, Notice, PageHeader } from "@/components/ui";
 import { ListingCard } from "@/components/listings/ListingCard";
 import { SearchBlock } from "@/components/home/SearchBlock";
 import { latestPublishedListings } from "@/server/listings/search";
+import { getLandingInventory, LANDING_MIN_LISTINGS } from "@/server/listings/landing";
+
+export const metadata: Metadata = {
+  title: `${site.name} — ${site.tagline}`,
+  description: `Buy and rent homes in ${site.city}. Listings posted by owners and agents, checked by a person.`,
+  alternates: { canonical: "/" },
+};
 
 /** Home: search first, then real localities, the newest homes and how listing works. */
 export default async function HomePage({ searchParams }: PageProps<"/">) {
@@ -50,9 +59,72 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
   const options = localities.map((locality) => ({ slug: locality.slug, name: locality.name }));
   const otherType = newestType === "rent" ? "buy" : "rent";
+  const inventory = await getLandingInventory();
+  const citySlug = inventory.citySlug;
+  const budgetLinks = citySlug
+    ? inventory.budgets
+        .filter((row) => row.count >= LANDING_MIN_LISTINGS)
+        .map((row) => ({
+          label: `Flats ${row.budget.label} ${row.budget.deal === "RENT" ? "for rent" : "for sale"}`,
+          href: `/${citySlug}/${row.budget.slug}`,
+        }))
+    : [];
+  const bhkLinks = citySlug
+    ? inventory.localities
+        .filter((row) => row.sale >= LANDING_MIN_LISTINGS)
+        .flatMap((row) =>
+          [2, 3].flatMap((count) =>
+            (row.bhk.BUY[count] ?? 0) >= LANDING_MIN_LISTINGS
+              ? [
+                  {
+                    label: `${count} BHK in ${row.name}`,
+                    href: `/${citySlug}/${row.slug}/${count}-bhk-flats-for-sale`,
+                  },
+                ]
+              : [],
+          ),
+        )
+        .slice(0, 8)
+    : [];
+  const typeLinks = citySlug
+    ? inventory.propertyTypes
+        .filter((row) => row.sale >= LANDING_MIN_LISTINGS)
+        .map((row) => ({
+          label: `${row.name} for sale`,
+          href: `/${citySlug}/${row.slug}-for-sale`,
+        }))
+        .slice(0, 8)
+    : [];
+
+  const base = appUrl();
+  const homeJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        name: site.name,
+        url: base,
+        email: site.supportEmail,
+      },
+      {
+        "@type": "WebSite",
+        name: site.name,
+        url: base,
+        potentialAction: {
+          "@type": "SearchAction",
+          target: `${base}/search?type=buy&q={search_term_string}`,
+          "query-input": "required name=search_term_string",
+        },
+      },
+    ],
+  };
 
   return (
     <div className="flex flex-col gap-section-md py-2 sm:gap-section-lg">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd).replace(/</g, "\\u003c") }}
+      />
       {params.closed === "1" ? <Notice tone="success">Your account is closed.</Notice> : null}
       <section className="flex flex-col gap-5">
         <PageHeader
@@ -77,7 +149,14 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
             {localityRows.map((row) => (
               <li key={row.slug} className="flex flex-wrap items-baseline gap-x-2 border-b border-line-soft py-2">
-                <Link href={`/search?type=buy&locality=${row.slug}`} className="font-medium text-ink hover:text-brand">
+                <Link
+                  href={
+                    citySlug
+                      ? `/${citySlug}/${row.slug}/${row.sale >= row.rent ? "flats-for-sale" : "flats-for-rent"}`
+                      : `/search?type=buy&locality=${row.slug}`
+                  }
+                  className="font-medium text-ink hover:text-brand"
+                >
                   {row.name}
                 </Link>
                 <span className="num text-sm text-ink-soft">
@@ -86,6 +165,63 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
               </li>
             ))}
           </ul>
+        </section>
+      ) : null}
+
+      {citySlug && (budgetLinks.length > 0 || bhkLinks.length > 0 || typeLinks.length > 0) ? (
+        <section aria-labelledby="explore-title" className="flex flex-col gap-5 border-t border-line pt-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="explore-title" className="text-heading">
+              Explore {site.city} by budget, size and type
+            </h2>
+            <Link href={`/${citySlug}/flats-for-sale`} className="text-sm font-medium text-brand hover:underline">
+              All homes for sale
+            </Link>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {budgetLinks.length > 0 ? (
+              <nav aria-label="Browse by budget" className="flex flex-col gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">By budget</p>
+                <ul className="flex flex-col gap-1.5 text-sm">
+                  {budgetLinks.map((link) => (
+                    <li key={link.href}>
+                      <Link href={link.href} className="text-ink hover:text-brand">
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ) : null}
+            {bhkLinks.length > 0 ? (
+              <nav aria-label="Browse by size" className="flex flex-col gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">By size</p>
+                <ul className="flex flex-col gap-1.5 text-sm">
+                  {bhkLinks.map((link) => (
+                    <li key={link.href}>
+                      <Link href={link.href} className="text-ink hover:text-brand">
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ) : null}
+            {typeLinks.length > 0 ? (
+              <nav aria-label="Browse by property type" className="flex flex-col gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">By property type</p>
+                <ul className="flex flex-col gap-1.5 text-sm">
+                  {typeLinks.map((link) => (
+                    <li key={link.href}>
+                      <Link href={link.href} className="text-ink hover:text-brand">
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ) : null}
+          </div>
         </section>
       ) : null}
 

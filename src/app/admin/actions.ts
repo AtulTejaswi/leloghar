@@ -266,6 +266,26 @@ export async function addLocalityAction(formData: FormData): Promise<void> {
   backTo("/admin/taxonomy", { ok: true });
 }
 
+export async function updateLocalityAboutAction(formData: FormData): Promise<void> {
+  const user = await requireAdmin();
+  const id = text(formData, "id") ?? "";
+  const about = (text(formData, "about") ?? "").trim().slice(0, 2000);
+  const locality = await db.locality.findUnique({ where: { id }, select: { id: true, name: true } });
+  if (!locality) backTo("/admin/taxonomy", { ok: false, error: "Not found." });
+
+  await db.locality.update({ where: { id }, data: { about: about || null } });
+  await recordAudit({
+    actor: { id: user.id, email: user.email },
+    action: "LOCALITY_ABOUT_UPDATED",
+    entityType: "LOCALITY",
+    entityId: id,
+    summary: `Updated landing-page description for ${locality.name}`,
+    ip: await clientIp(),
+  });
+  revalidatePath("/admin/taxonomy");
+  backTo("/admin/taxonomy", { ok: true });
+}
+
 export async function toggleLocalityAction(formData: FormData): Promise<void> {
   const user = await requireAdmin();
   const id = text(formData, "id") ?? "";

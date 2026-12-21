@@ -2,14 +2,25 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
 
+// Optional analytics script origin. Kept out of the CSP unless configured.
+const analyticsOrigin = (() => {
+  const src = process.env.NEXT_PUBLIC_ANALYTICS_SRC;
+  if (!src) return "";
+  try {
+    return ` ${new URL(src).origin}`;
+  } catch {
+    return "";
+  }
+})();
+
 // Razorpay Checkout needs its script, iframe and API calls. Everything else is self-only.
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://checkout.razorpay.com${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' https://checkout.razorpay.com${analyticsOrigin}${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com${isDev ? " ws: wss:" : ""}`,
+  `connect-src 'self'${analyticsOrigin} https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com${isDev ? " ws: wss:" : ""}`,
   "frame-src https://api.razorpay.com https://checkout.razorpay.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
