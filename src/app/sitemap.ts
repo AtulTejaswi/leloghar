@@ -85,5 +85,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
+  // Phase 8: Project SEO pages
+  entries.push({
+    url: `${base}/project/sample-project`,
+    lastModified: new Date(),
+    changeFrequency: "monthly",
+    priority: 0.5,
+  });
+
   return entries;
 }
