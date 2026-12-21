@@ -55,6 +55,7 @@ export const listingDraftSchema = z.object({
   furnishing: z.preprocess(empty, z.enum(["UNFURNISHED", "SEMI_FURNISHED", "FURNISHED"]).optional()),
   availableFrom: date,
   possessionStatus: z.preprocess(empty, z.enum(["READY", "UNDER_CONSTRUCTION"]).optional()),
+  possessionYear: int(2000, 2100),
   ageYears: int(0, 100),
   facing: z.preprocess(
     empty,
@@ -62,6 +63,35 @@ export const listingDraftSchema = z.object({
       .enum(["EAST", "WEST", "NORTH", "SOUTH", "NORTH_EAST", "NORTH_WEST", "SOUTH_EAST", "SOUTH_WEST"])
       .optional(),
   ),
+
+  // Phase 4: property depth
+  ownership: z.preprocess(empty, z.enum(["FREEHOLD", "COOPERATIVE", "LEASEHOLD"]).optional()),
+  saleType: z.preprocess(empty, z.enum(["RESALE", "NEW_BOOKING"]).optional()),
+  parking: z.preprocess(empty, z.enum(["NONE", "OPEN", "COVERED", "BOTH"]).optional()),
+  waterSource: z.preprocess(empty, z.enum(["MUNICIPAL", "BOREWELL", "BOTH"]).optional()),
+  flooring: z.preprocess(empty, z.enum(["MARBLE", "VITRIFIED", "TILES", "WOODEN", "GRANITE", "CEMENT"]).optional()),
+  overlooking: z
+    .preprocess(
+      empty,
+      z.array(z.enum(["ROAD", "GARDEN", "PARK", "POOL", "CLUBHOUSE"])).optional(),
+    )
+    .default([]),
+  gatedSociety: z.preprocess(
+    (value) => (value === "true" ? true : value === "false" ? false : empty(value)),
+    z.boolean().optional(),
+  ),
+  preferredTenant: z.preprocess(empty, z.enum(["ANY", "FAMILY", "BACHELOR", "COMPANY"]).optional()),
+  petsAllowed: z.preprocess(
+    (value) => (value === "true" ? true : value === "false" ? false : empty(value)),
+    z.boolean().optional(),
+  ),
+  nonVegAllowed: z.preprocess(
+    (value) => (value === "true" ? true : value === "false" ? false : empty(value)),
+    z.boolean().optional(),
+  ),
+  lockInMonths: int(0, 60),
+  brokerage: int(0, 100_000_000),
+  whatsappOptIn: z.coerce.boolean().optional().default(false),
 
   amenityIds: z.array(z.string()).optional().default([]),
 });

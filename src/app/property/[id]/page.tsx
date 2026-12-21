@@ -7,8 +7,10 @@ import { db } from "@/server/db";
 import { getListingForPage } from "@/server/listings/queries";
 import { areaUnitLabel } from "@/server/listings/labels";
 import { photoUrl } from "@/server/storage/images";
-import { similarListings } from "@/server/listings/search";
+import { similarListings, nearbyLocalities, otherListingsByPoster } from "@/server/listings/search";
 import { getPosterTrust } from "@/server/listings/poster-trust";
+import { getNearbyPlacesForLocality } from "@/server/listings/nearby";
+import { formatNearbyDistance } from "@/lib/nearby";
 import { getCurrentUser } from "@/server/auth/session";
 import { formatShortPrice } from "@/lib/format";
 import { Breadcrumb, ButtonLink, Notice } from "@/components/ui";
@@ -49,7 +51,7 @@ export async function generateMetadata({ params }: PageProps<"/property/[id]">):
   }
 
   const base = await requestBase();
-  const cover = listing.photos[0];
+  const cover = listing.photos.find((photo) => (photo.kind ?? "PHOTO") === "PHOTO");
   const image = cover ? absoluteUrl(photoUrl(cover.storageKey, "card"), base) : null;
   const images = image && cover ? [{ url: image, width: cover.width, height: cover.height, alt: title }] : undefined;
 
@@ -88,8 +90,9 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
 
   const live = listing.status === "PUBLISHED";
   const requested = Number(Array.isArray(query.photo) ? query.photo[0] : query.photo);
+  const galleryCount = listing.photos.filter((photo) => (photo.kind ?? "PHOTO") === "PHOTO").length;
   const photoIndex =
-    Number.isInteger(requested) && requested >= 0 && requested < listing.photos.length ? requested : 0;
+    Number.isInteger(requested) && requested >= 0 && requested < galleryCount ? requested : 0;
   const reported = query.reported === "1";
   const error = typeof query.err === "string" ? query.err : null;
 
@@ -110,7 +113,12 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
   const similarHref = `/search?type=${searchType}${listing.locality ? `&locality=${listing.locality.slug}` : ""}`;
 
   const similarRows = await similarListings(listing);
-  const posterTrust = live && listing.owner ? await getPosterTrust(listing.owner.id) : null;
+  const [posterTrust, nearbyPlaces, moreByPoster, nearbyAreas] = await Promise.all([
+    live && listing.owner ? getPosterTrust(listing.owner.id) : Promise.resolve(null),
+    live && listing.locality ? getNearbyPlacesForLocality(listing.locality) : Promise.resolve([]),
+    live ? otherListingsByPoster(listing) : Promise.resolve([]),
+    live ? nearbyLocalities(listing) : Promise.resolve([]),
+  ]);
 
   const crumbs = [
     { label: "Home", href: "/" },
@@ -132,7 +140,9 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
         description: listing.description.slice(0, 500) || undefined,
         url: shareUrl,
         datePosted: listing.publishedAt?.toISOString(),
-        image: listing.photos.map((photo) => absoluteUrl(photoUrl(photo.storageKey, "full"), base)),
+        image: listing.photos
+          .filter((photo) => (photo.kind ?? "PHOTO") === "PHOTO")
+          .map((photo) => absoluteUrl(photoUrl(photo.storageKey, "full"), base)),
         numberOfRooms: listing.bedrooms ?? undefined,
         floorSize:
           listing.areaValue && listing.areaUnit
@@ -193,6 +203,7 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
             favourite={live}
             isFavorited={isFavorited}
             shareUrl={live ? shareUrl : null}
+            nearby={live ? nearbyPlaces : []}
           />
         </div>
 
@@ -224,6 +235,47 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
           </div>
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {similarRows.map((row) => (
+              <li key={row.id}>
+                <ListingCard listing={row} href={`/property/${row.id}`} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {live && nearbyAreas.length > 0 ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl">Nearby localities</h2>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {nearbyAreas.map((area) => (
+              <li key={area.id}>
+                <Link
+                  href={`/search?type=${searchType}&locality=${area.slug}`}
+                  className="flex h-full flex-col gap-1 rounded-[var(--radius-md)] border border-line bg-surface p-3 transition-colors hover:border-brand"
+                >
+                  <span className="font-medium text-ink">{area.name}</span>
+                  <span className="text-[13px] text-ink-soft">
+                    {area.listingCount} {area.listingCount === 1 ? "home" : "homes"} {`${searchType}`}</span>
+                  {area.distanceKm !== null ? (
+                    <span className="num text-[12px] text-ink-faint">
+                      About {formatNearbyDistance(Math.round(area.distanceKm * 1000))} away
+                    </span>
+                  ) : null}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="text-[12px] text-ink-faint">
+            Distances are straight-line from the current locality centre.
+          </p>
+        </section>
+      ) : null}
+
+      {live && moreByPoster.length > 0 ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl">Other listings by this poster</h2>
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {moreByPoster.map((row) => (
               <li key={row.id}>
                 <ListingCard listing={row} href={`/property/${row.id}`} />
               </li>

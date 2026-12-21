@@ -35,3 +35,49 @@ export async function revealPhoneAction(
 
   return { phone: listing.owner.phone };
 }
+
+/**
+ * Opt-in WhatsApp click-to-chat (Phase 4.5).
+ * The poster switches this on per listing; the seeker must be signed in and
+ * every click is logged like a phone reveal. We return a wa.me link, never a
+ * bare number, so the page can use the same rate limit and audit trail.
+ */
+export async function revealWhatsAppAction(
+  listingId: string,
+): Promise<{ href?: string; error?: string; loginRequired?: boolean }> {
+  const user = await getCurrentUser();
+  if (!user) return { loginRequired: true, error: "Log in to chat on WhatsApp." };
+
+  const listing = await db.listing.findFirst({
+    where: { id: listingId.slice(0, 40), status: "PUBLISHED" },
+    select: {
+      id: true,
+      title: true,
+      whatsappOptIn: true,
+      owner: { select: { phone: true } },
+    },
+  });
+  if (!listing) return { error: "This listing is no longer public." };
+  if (!listing.whatsappOptIn) return { error: "The poster has not switched on WhatsApp for this listing." };
+
+  let digits = (listing.owner?.phone ?? "").replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
+  if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
+  if (!/^[6-9]\d{9}$/.test(digits)) {
+    return { error: "The poster has not left a usable WhatsApp number." };
+  }
+
+  const limit = await consumeRateLimit(`whatsapp-reveal:${user.id}`, 30, 60 * 60 * 1000);
+  if (!limit.allowed) return { error: "Too many contact reveals in the last hour. Try again later." };
+
+  await recordAudit({
+    actor: { id: user.id, email: user.email },
+    action: "WHATSAPP_REVEALED",
+    entityType: "LISTING",
+    entityId: listing.id,
+    summary: `${user.name} opened WhatsApp click-to-chat on a listing.`,
+  });
+
+  const text = `Hello, I saw your listing "${listing.title || "on Leloghar"}" on Leloghar.`;
+  return { href: `https://wa.me/91${digits}?text=${encodeURIComponent(text)}` };
+}

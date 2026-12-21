@@ -504,8 +504,9 @@ export function activeFilterChips(query: SearchQuery, options: ChipOptions): { l
 }
 
 export const searchInclude = {
-  photos: { orderBy: { sortOrder: "asc" }, take: 4 },
-  _count: { select: { photos: true } },
+  // Photo cards show uploaded photos only; floor plans and video links stay on the detail page.
+  photos: { where: { kind: "PHOTO" as const }, orderBy: { sortOrder: "asc" as const }, take: 4 },
+  _count: { select: { photos: { where: { kind: "PHOTO" as const } } } },
   locality: true,
   propertyType: true,
   owner: { select: { name: true, role: true, agencyName: true } },
@@ -535,6 +536,96 @@ export async function similarListings(
     take,
     include: searchInclude,
   });
+}
+
+/** A few more live homes from the same poster (Phase 4.7). */
+export async function otherListingsByPoster(
+  listing: { id: string; ownerId: string },
+  take = 3,
+) {
+  return db.listing.findMany({
+    where: {
+      status: "PUBLISHED",
+      ownerId: listing.ownerId,
+      id: { not: listing.id },
+    },
+    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+    take,
+    include: searchInclude,
+  });
+}
+
+export type NearbyLocalityRow = {
+  id: string;
+  name: string;
+  slug: string;
+  lat: number | null;
+  lng: number | null;
+  listingCount: number;
+  distanceKm: number | null;
+};
+
+/** Active localities in the same city that have at least one live listing. */
+export async function nearbyLocalities(
+  listing: {
+    cityId: string | null;
+    localityId: string | null;
+    locality?: { lat: number | null; lng: number | null } | null;
+  },
+  take = 4,
+): Promise<NearbyLocalityRow[]> {
+  if (!listing.cityId) return [];
+  const rows = await db.locality.findMany({
+    where: {
+      cityId: listing.cityId,
+      isActive: true,
+      ...(listing.localityId ? { id: { not: listing.localityId } } : {}),
+      listings: { some: { status: "PUBLISHED" } },
+    },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      lat: true,
+      lng: true,
+      _count: { select: { listings: { where: { status: "PUBLISHED" } } } },
+    },
+  });
+
+  const origin =
+    typeof listing.locality?.lat === "number" && typeof listing.locality?.lng === "number"
+      ? { lat: listing.locality.lat, lng: listing.locality.lng }
+      : null;
+  const withDistance: NearbyLocalityRow[] = rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    lat: row.lat,
+    lng: row.lng,
+    listingCount: row._count.listings,
+    distanceKm:
+      origin && typeof row.lat === "number" && typeof row.lng === "number"
+        ? haversineDistance(origin, { lat: row.lat, lng: row.lng })
+        : null,
+  }));
+
+  withDistance.sort((a, b) => {
+    if (a.distanceKm !== null && b.distanceKm !== null) return a.distanceKm - b.distanceKm;
+    if (a.distanceKm === null && b.distanceKm !== null) return 1;
+    if (a.distanceKm !== null && b.distanceKm === null) return -1;
+    return a.name.localeCompare(b.name);
+  });
+  return withDistance.slice(0, take);
+}
+
+function haversineDistance(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const toRad = (degrees: number) => (degrees * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const lat1 = toRad(a.lat);
+  const lat2 = toRad(b.lat);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
 /** Rows whose paid Sponsored placement is still in the future. */
@@ -659,7 +750,8 @@ export function buildWhere(query: SearchQuery): Prisma.ListingWhereInput {
     }
   }
 
-  if (query.withPhotos) and.push({ photos: { some: {} } });
+  if (query.withPhotos) and.push({ photos: { some: { kind: "PHOTO" } } });
+  if (query.withVideo) and.push({ photos: { some: { kind: "VIDEO" } } });
   if (query.verifiedOnly) and.push(physicalVerificationWhere());
   if (query.bathroomsMin !== undefined) where.bathrooms = { gte: query.bathroomsMin };
   if (query.floorMin !== undefined || query.floorMax !== undefined) {

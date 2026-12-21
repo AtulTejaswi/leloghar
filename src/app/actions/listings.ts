@@ -58,8 +58,22 @@ function pickValues(formData: FormData) {
     furnishing: num(formData, "furnishing"),
     availableFrom: num(formData, "availableFrom"),
     possessionStatus: num(formData, "possessionStatus"),
+    possessionYear: num(formData, "possessionYear"),
     ageYears: num(formData, "ageYears"),
     facing: num(formData, "facing"),
+    ownership: num(formData, "ownership"),
+    saleType: num(formData, "saleType"),
+    parking: num(formData, "parking"),
+    waterSource: num(formData, "waterSource"),
+    flooring: num(formData, "flooring"),
+    overlooking: formData.getAll("overlooking").filter((value): value is string => typeof value === "string"),
+    gatedSociety: num(formData, "gatedSociety"),
+    preferredTenant: num(formData, "preferredTenant"),
+    petsAllowed: num(formData, "petsAllowed"),
+    nonVegAllowed: num(formData, "nonVegAllowed"),
+    lockInMonths: num(formData, "lockInMonths"),
+    brokerage: num(formData, "brokerage"),
+    whatsappOptIn: formData.get("whatsappOptIn") === "on",
     amenityIds: formData.getAll("amenityIds").filter((value): value is string => typeof value === "string"),
   };
 }
@@ -175,8 +189,25 @@ export async function saveListingAction(
         furnishing: values.furnishing ?? null,
         availableFrom: values.availableFrom ?? null,
         possessionStatus: values.possessionStatus ?? null,
+        possessionYear: values.possessionYear ?? null,
         ageYears: values.ageYears ?? null,
         facing: values.facing ?? null,
+        ownership: values.ownership ?? null,
+        saleType: values.saleType ?? null,
+        parking: values.parking ?? null,
+        waterSource: values.waterSource ?? null,
+        flooring: values.flooring ?? null,
+        overlooking: values.overlooking ?? [],
+        gatedSociety: values.gatedSociety ?? null,
+        // Rent-only fields are cleared on a sale listing so no stale rent facts remain.
+        preferredTenant:
+          (values.transactionType ?? listing.transactionType) === "RENT" ? (values.preferredTenant ?? null) : null,
+        petsAllowed: (values.transactionType ?? listing.transactionType) === "RENT" ? (values.petsAllowed ?? null) : null,
+        nonVegAllowed:
+          (values.transactionType ?? listing.transactionType) === "RENT" ? (values.nonVegAllowed ?? null) : null,
+        lockInMonths: (values.transactionType ?? listing.transactionType) === "RENT" ? (values.lockInMonths ?? null) : null,
+        brokerage: (values.transactionType ?? listing.transactionType) === "RENT" ? (values.brokerage ?? null) : null,
+        whatsappOptIn: values.whatsappOptIn,
         amenities: {
           deleteMany: {},
           create: (values.amenityIds ?? []).slice(0, 30).map((amenityId) => ({ amenityId })),
@@ -211,7 +242,7 @@ export async function saveListingAction(
 async function collectProblems(listingId: string): Promise<string[]> {
   const listing = await db.listing.findUniqueOrThrow({
     where: { id: listingId },
-    include: { photos: { select: { id: true } }, propertyType: true },
+    include: { photos: { select: { id: true, kind: true } }, propertyType: true },
   });
   return publishProblems({
     transactionType: listing.transactionType,
@@ -225,7 +256,7 @@ async function collectProblems(listingId: string): Promise<string[]> {
     areaValue: listing.areaValue,
     areaType: listing.areaType,
     areaUnit: listing.areaUnit,
-    photoCount: listing.photos.length,
+    photoCount: listing.photos.filter((photo) => photo.kind === "PHOTO").length,
     isPlot: listing.propertyType?.slug === "plot",
     status: listing.status,
   });

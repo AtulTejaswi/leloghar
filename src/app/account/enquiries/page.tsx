@@ -23,7 +23,7 @@ export default async function EnquiriesPage() {
         select: {
           id: true,
           title: true,
-          photos: { orderBy: { sortOrder: "asc" }, take: 1, select: { storageKey: true } },
+          photos: { where: { kind: "PHOTO" }, orderBy: { sortOrder: "asc" }, take: 1, select: { storageKey: true } },
           locality: { select: { name: true } },
         },
       },

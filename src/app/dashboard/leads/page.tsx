@@ -3,7 +3,16 @@ import Link from "next/link";
 import { requireUser } from "@/server/auth/require";
 import { db } from "@/server/db";
 import { LEAD_STATUSES, isLeadStatus, leadStatusLabel, leadTone } from "@/server/leads";
-import { addLeadNoteAction, updateEnquiryStatusAction } from "@/app/actions/leads";
+import {
+  addLeadNoteAction,
+  confirmEnquiryAction,
+  updateEnquiryStatusAction,
+} from "@/app/actions/leads";
+import {
+  ENQUIRY_KIND_BADGE,
+  ENQUIRY_SLOT_LABEL,
+  slotLabel,
+} from "@/lib/contact";
 import {
   Badge,
   Button,
@@ -163,12 +172,17 @@ export default async function LeadsPage({ searchParams }: PageProps<"/dashboard/
                               : "border-line bg-surface hover:border-brand"
                           }`}
                         >
-                          <span className="flex flex-wrap items-baseline justify-between gap-2">
+                          <span className="flex flex-wrap items-center gap-1.5">
                             <span className="font-medium text-ink">{enquiry.name}</span>
-                            <Badge tone={leadTone(enquiry.status)}>{leadStatusLabel[enquiry.status]}</Badge>
+                            {enquiry.kind !== "ENQUIRY" ? (
+                              <Badge tone="neutral">{ENQUIRY_KIND_BADGE[enquiry.kind]}</Badge>
+                            ) : null}
                           </span>
-                          <span className="truncate text-[13px] text-ink-soft">
-                            {enquiry.listing?.title ?? "Listing"}
+                          <span className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="truncate text-[13px] text-ink-soft">
+                              {enquiry.listing?.title ?? "Listing"}
+                            </span>
+                            <Badge tone={leadTone(enquiry.status)}>{leadStatusLabel[enquiry.status]}</Badge>
                           </span>
                           <span className="line-clamp-2 text-[13px] text-ink-faint">{enquiry.message}</span>
                           <span className="num text-[12px] text-ink-faint">{formatDate(enquiry.createdAt)}</span>
@@ -212,8 +226,39 @@ export default async function LeadsPage({ searchParams }: PageProps<"/dashboard/
                           · <span className="num">{formatDate(selected.createdAt)}</span>
                         </p>
                       </div>
-                      <Badge tone={leadTone(selected.status)}>{leadStatusLabel[selected.status]}</Badge>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge tone={leadTone(selected.status)}>{leadStatusLabel[selected.status]}</Badge>
+                        {selected.kind !== "ENQUIRY" ? (
+                          <Badge tone="brand">{ENQUIRY_KIND_BADGE[selected.kind]}</Badge>
+                        ) : null}
+                      </div>
                     </div>
+
+                    {selected.kind !== "ENQUIRY" ? (
+                      <div className="flex flex-col gap-2 rounded-[var(--radius-sm)] border border-line bg-brand-soft/40 p-3 text-sm">
+                        <p className="font-medium text-ink">
+                          {selected.kind === "CALLBACK" ? "Callback requested" : "Visit requested"}
+                        </p>
+                        <p className="text-ink-soft">
+                          {selected.preferredDate
+                            ? formatDate(selected.preferredDate)
+                            : "Day not given"}
+                          {selected.preferredSlot ? ` · ${ENQUIRY_SLOT_LABEL[selected.preferredSlot]}` : ""}
+                        </p>
+                        {selected.confirmedAt ? (
+                          <p className="text-[13px] text-success">
+                            Confirmed on {formatDate(selected.confirmedAt)}.
+                          </p>
+                        ) : (
+                          <form action={confirmEnquiryAction}>
+                            <input type="hidden" name="enquiryId" value={selected.id} />
+                            <Button type="submit" size="sm">
+                              {selected.kind === "CALLBACK" ? "Confirm callback" : "Confirm visit"}
+                            </Button>
+                          </form>
+                        )}
+                      </div>
+                    ) : null}
 
                     <div className="flex flex-wrap items-center gap-2">
                       <ButtonLink href={`tel:${selected.phone}`} variant="secondary" size="sm">

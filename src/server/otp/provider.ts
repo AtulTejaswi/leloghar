@@ -11,7 +11,7 @@ export type OtpMessage = {
   channel: OtpChannelName;
   destination: string;
   code: string;
-  purpose: "SIGNUP" | "PASSWORD_RESET";
+  purpose: "SIGNUP" | "PASSWORD_RESET" | "GUEST_ENQUIRY";
   minutesValid: number;
 };
 
@@ -21,7 +21,12 @@ export type OtpProvider = {
 };
 
 function body(message: OtpMessage): string {
-  const what = message.purpose === "SIGNUP" ? "verify your account" : "reset your password";
+  const what =
+    message.purpose === "SIGNUP"
+      ? "verify your account"
+      : message.purpose === "GUEST_ENQUIRY"
+        ? "confirm your enquiry"
+        : "reset your password";
   return `Your Leloghar code to ${what} is ${message.code}. It expires in ${message.minutesValid} minutes. Do not share it.`;
 }
 

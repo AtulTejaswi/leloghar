@@ -8,6 +8,7 @@ export type { PhotoSize };
 
 export const MAX_PHOTO_BYTES = 8 * 1024 * 1024; // 8 MB
 export const MAX_PHOTOS_PER_LISTING = 15;
+export const MAX_FLOOR_PLANS_PER_LISTING = 5;
 export const ACCEPTED_MIME = ["image/jpeg", "image/png", "image/webp"] as const;
 
 export function photoKey(listingId: string, photoId: string, size: PhotoSize): string {

@@ -49,6 +49,43 @@ function perSqftText(listing: ListingWithBits): string | null {
   return pricePerSqft(listing.price, listing.areaValue, listing.areaUnit);
 }
 
+/** Badges that only appear when the owner gave the fact (Phase 4.3). */
+export function listingTags(listing: Pick<ListingWithBits, "transactionType" | "saleType" | "possessionStatus" | "possessionYear" | "ownership">): string[] {
+  const tags: string[] = [];
+  if (listing.transactionType === "BUY" && listing.saleType) {
+    tags.push(listing.saleType === "RESALE" ? "Resale" : "New booking");
+  }
+  if (listing.possessionStatus === "UNDER_CONSTRUCTION") {
+    tags.push(listing.possessionYear ? `UC · ${listing.possessionYear}` : "Under construction");
+  } else if (listing.possessionStatus === "READY") {
+    tags.push(listing.possessionYear ? `Ready · ${listing.possessionYear}` : "Ready to move");
+  }
+  if (listing.ownership) {
+    tags.push(
+      listing.ownership === "FREEHOLD"
+        ? "Freehold"
+        : listing.ownership === "COOPERATIVE"
+          ? "Co-op"
+          : "Leasehold",
+    );
+  }
+  return tags.slice(0, 3);
+}
+
+function ListingTags({ listing }: { listing: ListingWithBits }) {
+  const tags = listingTags(listing);
+  if (tags.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-1">
+      {tags.map((tag) => (
+        <Badge key={tag} tone="neutral">
+          {tag}
+        </Badge>
+      ))}
+    </div>
+  );
+}
+
 /** Bed, area and floor icons at 16 px, only when the value exists. Locality last. */
 function Facts({ listing }: { listing: ListingWithBits }) {
   const bhk = bhkLabel(listing.bedrooms);
@@ -103,13 +140,14 @@ function Photo({
   className?: string;
   showFavorite?: boolean;
 }) {
-  const cover = listing.photos[0];
-  const count = listing._count?.photos ?? listing.photos.length;
+  const galleryPhotos = listing.photos.filter((photo) => (photo.kind ?? "PHOTO") === "PHOTO");
+  const cover = galleryPhotos[0];
+  const count = listing._count?.photos ?? galleryPhotos.length;
   const physicallyVerified = activePhysicalVerification(listing.verifications, undefined, listing.status);
   return (
     <div className={`relative overflow-hidden ${className}`}>
       {cover ? (
-        <PhotoCarousel photos={listing.photos} />
+        <PhotoCarousel photos={galleryPhotos} />
       ) : (
         <PhotoPlaceholder className="aspect-[4/3] h-full w-full" />
       )}
@@ -168,6 +206,7 @@ export function ListingCard({
           <p className="num font-display text-[26px] leading-tight text-accent-dark">{priceText(listing)}</p>
           {perSqft ? <span className="num text-[12px] text-ink-faint">{perSqft}</span> : null}
         </div>
+        <ListingTags listing={listing} />
         <Facts listing={listing} />
         <p className="line-clamp-2 text-[13px] leading-snug text-ink-soft">{listingTitle(listing)}</p>
         <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-2">
@@ -197,6 +236,7 @@ export function ListingRow({ listing, href }: { listing: ListingWithBits; href: 
 
         <div className="flex min-w-0 flex-1 flex-col gap-2 py-1">
           <p className="line-clamp-2 text-base font-medium leading-snug text-ink">{listingTitle(listing)}</p>
+          <ListingTags listing={listing} />
           <Facts listing={listing} />
           {listing.propertyType?.name ? <p className="text-[13px] text-ink-faint">{listing.propertyType.name}</p> : null}
         </div>

@@ -4,6 +4,7 @@ import { db } from "@/server/db";
 import { getOwnedListing } from "@/server/listings/queries";
 import {
   MAX_PHOTOS_PER_LISTING,
+  MAX_FLOOR_PLANS_PER_LISTING,
   PhotoRejected,
   photoUrl,
   processPhoto,
@@ -25,15 +26,27 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!["DRAFT", "NEEDS_CHANGES", "PUBLISHED", "PAUSED"].includes(listing.status)) {
     return NextResponse.json({ error: "This listing cannot take photos right now." }, { status: 409 });
   }
-  if (listing.photos.length >= MAX_PHOTOS_PER_LISTING) {
-    return NextResponse.json({ error: `A listing can have ${MAX_PHOTOS_PER_LISTING} photos.` }, { status: 409 });
-  }
-
-  let body: { key?: string; contentType?: string };
+  let body: { key?: string; contentType?: string; kind?: string };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Bad request." }, { status: 400 });
+  }
+
+  if (typeof body.kind !== "undefined" && body.kind !== "PHOTO" && body.kind !== "FLOOR_PLAN") {
+    return NextResponse.json({ error: "Unknown media kind." }, { status: 400 });
+  }
+  const kind = body.kind === "FLOOR_PLAN" ? "FLOOR_PLAN" : "PHOTO";
+  const sameKind = listing.photos.filter((p) => p.kind === kind);
+  const maxCount = kind === "FLOOR_PLAN" ? MAX_FLOOR_PLANS_PER_LISTING : MAX_PHOTOS_PER_LISTING;
+  if (sameKind.length >= maxCount) {
+    return NextResponse.json(
+      { error: `A listing can have ${maxCount} ${kind === "FLOOR_PLAN" ? "floor plans" : "photos"}.` },
+      { status: 409 },
+    );
+  }
+  if (listing.photos.length >= MAX_PHOTOS_PER_LISTING + MAX_FLOOR_PLANS_PER_LISTING + 3) {
+    return NextResponse.json({ error: "This listing has no room for more media." }, { status: 409 });
   }
 
   const key = body.key ?? "";
@@ -60,11 +73,12 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       declaredType: body.contentType ?? null,
     });
 
-    const nextOrder = listing.photos.length === 0 ? 0 : Math.max(...listing.photos.map((p) => p.sortOrder)) + 1;
+    const nextOrder = sameKind.length === 0 ? 0 : Math.max(...sameKind.map((p) => p.sortOrder)) + 1;
 
     const photo = await db.listingPhoto.create({
       data: {
         listingId: listing.id,
+        kind,
         storageKey: processed.baseKey,
         width: processed.width,
         height: processed.height,

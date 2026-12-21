@@ -2,12 +2,19 @@ import type {
   AreaType,
   AreaUnit,
   Facing,
+  FlooringType,
   Furnishing,
   ListingStatus,
+  OverlookingType,
+  OwnershipType,
+  ParkingType,
   PossessionStatus,
+  PreferredTenant,
   PricePeriod,
   ReportReason,
+  SaleType,
   TransactionType,
+  WaterSource,
 } from "@prisma/client";
 
 /** One place for the words the user sees. The database keeps the enum value. */
@@ -58,6 +65,54 @@ export const facingLabel: Record<Facing, string> = {
 export const possessionLabel: Record<PossessionStatus, string> = {
   READY: "Ready to move",
   UNDER_CONSTRUCTION: "Under construction",
+};
+
+export const ownershipLabel: Record<OwnershipType, string> = {
+  FREEHOLD: "Freehold",
+  COOPERATIVE: "Co-operative society",
+  LEASEHOLD: "Leasehold",
+};
+
+export const saleTypeLabel: Record<SaleType, string> = {
+  RESALE: "Resale",
+  NEW_BOOKING: "New booking",
+};
+
+export const parkingLabel: Record<ParkingType, string> = {
+  NONE: "No parking",
+  OPEN: "Open parking",
+  COVERED: "Covered parking",
+  BOTH: "Open and covered parking",
+};
+
+export const waterSourceLabel: Record<WaterSource, string> = {
+  MUNICIPAL: "Municipal water",
+  BOREWELL: "Borewell",
+  BOTH: "Municipal and borewell",
+};
+
+export const flooringLabel: Record<FlooringType, string> = {
+  MARBLE: "Marble",
+  VITRIFIED: "Vitrified tiles",
+  TILES: "Tiles",
+  WOODEN: "Wooden flooring",
+  GRANITE: "Granite",
+  CEMENT: "Cement",
+};
+
+export const overlookingLabel: Record<OverlookingType, string> = {
+  ROAD: "Main road",
+  GARDEN: "Garden",
+  PARK: "Park",
+  POOL: "Swimming pool",
+  CLUBHOUSE: "Clubhouse",
+};
+
+export const preferredTenantLabel: Record<PreferredTenant, string> = {
+  ANY: "Anyone",
+  FAMILY: "Family",
+  BACHELOR: "Bachelor",
+  COMPANY: "Company",
 };
 
 export const statusLabel: Record<ListingStatus, string> = {

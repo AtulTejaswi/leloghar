@@ -16,8 +16,8 @@ export default async function FavoritesPage() {
     include: {
       listing: {
         include: {
-          photos: { orderBy: { sortOrder: "asc" }, take: 1 },
-          _count: { select: { photos: true } },
+          photos: { where: { kind: "PHOTO" }, orderBy: { sortOrder: "asc" }, take: 1 },
+          _count: { select: { photos: { where: { kind: "PHOTO" } } } },
           locality: true,
           propertyType: true,
           owner: { select: { name: true, role: true, agencyName: true } },

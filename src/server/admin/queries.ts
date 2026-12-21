@@ -58,7 +58,7 @@ export async function listingQueue(status: ListingStatus, page: number) {
         bedrooms: true,
         createdAt: true,
         updatedAt: true,
-        photos: { orderBy: { sortOrder: "asc" }, take: 1, select: { storageKey: true } },
+        photos: { where: { kind: "PHOTO" }, orderBy: { sortOrder: "asc" }, take: 1, select: { storageKey: true } },
         locality: { select: { name: true } },
         propertyType: { select: { name: true } },
         owner: { select: { name: true, email: true, role: true } },

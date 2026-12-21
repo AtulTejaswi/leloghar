@@ -52,3 +52,14 @@ export function localityPoint(locality: { lat?: number | null; lng?: number | nu
   }
   return null;
 }
+
+/** Great-circle distance in kilometres between two coarse points. */
+export function haversineKm(a: Point, b: Point): number {
+  const toRad = (degrees: number) => (degrees * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const lat1 = toRad(a.lat);
+  const lat2 = toRad(b.lat);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}

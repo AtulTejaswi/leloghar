@@ -2,6 +2,13 @@ import type { Amenity, City, Listing, ListingPhoto, Locality, PropertyType, Veri
 import { site } from "@/config/site";
 import { formatDate, formatRupees, pricePerSqft } from "@/lib/format";
 import { isFeaturedActive } from "@/lib/featured";
+import { parseVideoEmbed } from "@/lib/video";
+import {
+  NEARBY_CATEGORY_LABEL,
+  NEARBY_CATEGORY_ORDER,
+  formatNearbyDistance,
+  type NearbyPlace,
+} from "@/lib/nearby";
 import { Badge, Icon, type IconName, PageHeader } from "@/components/ui";
 import { activePhysicalVerification } from "@/server/listings/verification";
 import {
@@ -9,10 +16,17 @@ import {
   areaUnitLabel,
   bhkLabel,
   facingLabel,
+  flooringLabel,
   furnishingLabel,
+  overlookingLabel,
+  ownershipLabel,
+  parkingLabel,
   possessionLabel,
+  preferredTenantLabel,
   pricePeriodLabel,
+  saleTypeLabel,
   transactionLabel,
+  waterSourceLabel,
 } from "@/server/listings/labels";
 import { photoUrl } from "@/server/storage/images";
 import { ExpandableText } from "./ExpandableText";
@@ -41,6 +55,7 @@ export function ListingDetail({
   favourite = false,
   isFavorited = false,
   shareUrl = null,
+  nearby = [],
 }: {
   listing: ListingDetailData;
   photoIndex?: number;
@@ -49,6 +64,8 @@ export function ListingDetail({
   isFavorited?: boolean;
   /** Shows the share button when a public link exists. */
   shareUrl?: string | null;
+  /** Cached OpenStreetMap nearby places for the locality (Phase 4.4). */
+  nearby?: NearbyPlace[];
 }) {
   const price = listing.price
     ? `${formatRupees(listing.price)}${listing.pricePeriod ? ` ${pricePeriodLabel[listing.pricePeriod]}` : ""}`
@@ -82,7 +99,9 @@ export function ListingDetail({
     {
       icon: "calendar",
       label: listing.possessionStatus
-        ? possessionLabel[listing.possessionStatus]
+        ? `${possessionLabel[listing.possessionStatus]}${
+            listing.possessionYear ? ` · ${listing.possessionYear}` : ""
+          }`
         : listing.availableFrom
           ? `From ${formatDate(listing.availableFrom)}`
           : listing.transactionType === "RENT"
@@ -109,7 +128,10 @@ export function ListingDetail({
   }
   if (listing.negotiable) priceRows.push({ label: "Negotiable", value: "Yes" });
 
-  const extras = [
+  const yesNo = (value: boolean | null | undefined): string | null =>
+    value === null || value === undefined ? null : value ? "Yes" : "No";
+
+  const extraRows: { label: string; value: string | null }[] = [
     { label: "Balconies", value: listing.balconies === null ? null : String(listing.balconies) },
     {
       label: "Property age",
@@ -117,17 +139,69 @@ export function ListingDetail({
     },
     { label: "Society", value: listing.society || null },
     { label: "RERA number (as supplied)", value: listing.reraNumber || null },
-  ].filter((item) => item.value);
+    { label: "Ownership", value: listing.ownership ? ownershipLabel[listing.ownership] : null },
+    {
+      label: "Sale type",
+      value: listing.transactionType === "BUY" && listing.saleType ? saleTypeLabel[listing.saleType] : null,
+    },
+    { label: "Parking", value: listing.parking ? parkingLabel[listing.parking] : null },
+    { label: "Water source", value: listing.waterSource ? waterSourceLabel[listing.waterSource] : null },
+    { label: "Flooring", value: listing.flooring ? flooringLabel[listing.flooring] : null },
+    {
+      label: "Overlooking",
+      value:
+        listing.overlooking && listing.overlooking.length > 0
+          ? listing.overlooking.map((item) => overlookingLabel[item]).join(", ")
+          : null,
+    },
+    { label: "Gated society", value: yesNo(listing.gatedSociety) },
+  ];
+  if (listing.transactionType === "RENT") {
+    extraRows.push(
+      {
+        label: "Preferred tenant",
+        value: listing.preferredTenant ? preferredTenantLabel[listing.preferredTenant] : null,
+      },
+      { label: "Pets allowed", value: yesNo(listing.petsAllowed) },
+      { label: "Non-veg food allowed", value: yesNo(listing.nonVegAllowed) },
+      {
+        label: "Lock-in period",
+        value:
+          listing.lockInMonths === null
+            ? null
+            : listing.lockInMonths === 0
+              ? "No lock-in"
+              : `${listing.lockInMonths} ${listing.lockInMonths === 1 ? "month" : "months"}`,
+      },
+      {
+        label: "Brokerage",
+        value:
+          listing.brokerage === null
+            ? null
+            : listing.brokerage === 0
+              ? "No brokerage"
+              : formatRupees(listing.brokerage),
+      },
+    );
+  }
+  const extras = extraRows.filter((item): item is { label: string; value: string } => Boolean(item.value));
 
   const physical = activePhysicalVerification(listing.verifications, undefined, listing.status);
 
-  const photos: GalleryPhoto[] = listing.photos.map((photo) => ({
+  const galleryPhotos = listing.photos.filter((photo) => (photo.kind ?? "PHOTO") === "PHOTO");
+  const photos: GalleryPhoto[] = galleryPhotos.map((photo) => ({
     id: photo.id,
     src: photoUrl(photo.storageKey, "full"),
     thumb: photoUrl(photo.storageKey, "thumb"),
     width: photo.width,
     height: photo.height,
   }));
+  const floorPlans = listing.photos.filter((photo) => photo.kind === "FLOOR_PLAN" && photo.storageKey);
+  const videoEmbeds = listing.photos
+    .filter((photo) => photo.kind === "VIDEO")
+    .map((photo) => parseVideoEmbed(photo.externalUrl))
+    .filter((video): video is NonNullable<typeof video> => video !== null);
+  const nearbyShown = nearby.slice(0, 12);
 
   const posterLabel = listing.owner?.role === "AGENT" ? "Agent" : "Owner";
   const location = [listing.locality?.name, listing.city?.name].filter(Boolean).join(", ");
@@ -185,6 +259,53 @@ export function ListingDetail({
       ) : (
         <PhotoPlaceholder className="aspect-[4/3] max-h-[420px] w-full rounded-[var(--radius-lg)] border border-line" />
       )}
+
+      {videoEmbeds.length > 0 ? (
+        <section>
+          <h2 className="mb-3 text-lg">Video tour</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {videoEmbeds.map((video, index) => (
+              <div
+                key={`${video.provider}-${video.id}`}
+                className="overflow-hidden rounded-[var(--radius-md)] border border-line bg-ink-deep"
+              >
+                <iframe
+                  src={video.embedUrl}
+                  title={`${title} video ${index + 1}`}
+                  loading="lazy"
+                  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  className="aspect-video w-full"
+                />
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-[12px] text-ink-faint">
+            Videos open from YouTube or Vimeo. Leloghar does not host or edit them.
+          </p>
+        </section>
+      ) : null}
+
+      {floorPlans.length > 0 ? (
+        <section>
+          <h2 className="mb-3 text-lg">Floor plans</h2>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {floorPlans.map((plan, index) => (
+              <li key={plan.id} className="overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface">
+                <img
+                  src={photoUrl(plan.storageKey, "full")}
+                  alt={`${title} floor plan ${index + 1}`}
+                  width={plan.width}
+                  height={plan.height}
+                  loading="lazy"
+                  className="h-auto w-full"
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {facts.length > 0 ? (
         <section>
@@ -251,6 +372,38 @@ export function ListingDetail({
           We show the locality only, never the exact address. Ask the owner for the address.
         </p>
       </section>
+
+      {nearbyShown.length > 0 ? (
+        <section>
+          <h2 className="mb-3 text-lg">Nearby places</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {NEARBY_CATEGORY_ORDER.map((category) => {
+              const group = nearbyShown.filter((place) => place.category === category);
+              if (group.length === 0) return null;
+              return (
+                <div key={category} className="rounded-[var(--radius-sm)] border border-line bg-surface p-3">
+                  <h3 className="text-sm font-medium text-ink">{NEARBY_CATEGORY_LABEL[category]}</h3>
+                  <ul className="mt-2 flex flex-col gap-1.5">
+                    {group.map((place) => {
+                      const distance = formatNearbyDistance(place.distanceMeters);
+                      return (
+                        <li key={`${place.category}-${place.name}`} className="flex justify-between gap-3 text-sm">
+                          <span className="min-w-0 truncate text-ink-soft">{place.name}</span>
+                          {distance ? <span className="num shrink-0 text-[12px] text-ink-faint">{distance}</span> : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-[12px] text-ink-faint">
+            From OpenStreetMap contributors. Distances are straight-line from the locality centre, not travel
+            distance. Check the route before you visit.
+          </p>
+        </section>
+      ) : null}
 
       {extras.length > 0 ? (
         <section>

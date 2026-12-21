@@ -18,6 +18,11 @@ import {
 } from "@/components/ui";
 import { ListingCard, type ListingWithBits } from "@/components/listings/ListingCard";
 import { PhotoUploader, type UploadedPhoto } from "@/components/listings/PhotoUploader";
+import {
+  ListingMediaExtras,
+  type ListingFloorPlan,
+  type ListingVideo,
+} from "@/components/listings/ListingMediaExtras";
 import { saveListingAction, submitListingAction, type ListingFormState } from "@/app/actions/listings";
 import { statusLabel, statusTone } from "@/server/listings/labels";
 
@@ -49,11 +54,27 @@ export type ListingFormListing = {
   totalFloors: string;
   furnishing: string;
   possessionStatus: string;
+  possessionYear: string;
   availableFrom: string;
   ageYears: string;
   facing: string;
+  ownership: string;
+  saleType: string;
+  parking: string;
+  waterSource: string;
+  flooring: string;
+  overlooking: string[];
+  gatedSociety: string;
+  preferredTenant: string;
+  petsAllowed: string;
+  nonVegAllowed: string;
+  lockInMonths: string;
+  brokerage: string;
+  whatsappOptIn: boolean;
   amenityIds: string[];
   photos: UploadedPhoto[];
+  videos: ListingVideo[];
+  floorPlans: ListingFloorPlan[];
 };
 
 const STEPS = ["Basics", "Location", "Details", "Photos", "Description", "Review"] as const;
@@ -90,7 +111,21 @@ const FIELD_STEPS: Record<string, number> = {
   facing: 2,
   availableFrom: 2,
   possessionStatus: 2,
+  possessionYear: 2,
   ageYears: 2,
+  ownership: 2,
+  saleType: 2,
+  parking: 2,
+  waterSource: 2,
+  flooring: 2,
+  overlooking: 2,
+  gatedSociety: 2,
+  preferredTenant: 2,
+  petsAllowed: 2,
+  nonVegAllowed: 2,
+  lockInMonths: 2,
+  brokerage: 2,
+  whatsappOptIn: 3,
   title: 4,
   description: 4,
 };
@@ -117,7 +152,21 @@ const FIELD_LABELS: Record<string, string> = {
   facing: "Facing",
   availableFrom: "Available from",
   possessionStatus: "Possession status",
+  possessionYear: "Possession year",
   ageYears: "Age of property",
+  ownership: "Ownership",
+  saleType: "Sale type",
+  parking: "Parking",
+  waterSource: "Water source",
+  flooring: "Flooring",
+  overlooking: "Overlooking",
+  gatedSociety: "Gated society",
+  preferredTenant: "Preferred tenant",
+  petsAllowed: "Pets allowed",
+  nonVegAllowed: "Non-vegetarian food allowed",
+  lockInMonths: "Lock-in period",
+  brokerage: "Brokerage",
+  whatsappOptIn: "WhatsApp click-to-chat",
   title: "Title",
   description: "Description",
 };
@@ -158,6 +207,59 @@ const facingOptions = [
 const possessionOptions = [
   { value: "READY", label: "Ready to move" },
   { value: "UNDER_CONSTRUCTION", label: "Under construction" },
+];
+
+const ownershipOptions = [
+  { value: "FREEHOLD", label: "Freehold" },
+  { value: "COOPERATIVE", label: "Co-operative society" },
+  { value: "LEASEHOLD", label: "Leasehold" },
+];
+
+const saleTypeOptions = [
+  { value: "RESALE", label: "Resale" },
+  { value: "NEW_BOOKING", label: "New booking" },
+];
+
+const parkingOptions = [
+  { value: "NONE", label: "No parking" },
+  { value: "OPEN", label: "Open parking" },
+  { value: "COVERED", label: "Covered parking" },
+  { value: "BOTH", label: "Open and covered parking" },
+];
+
+const waterSourceOptions = [
+  { value: "MUNICIPAL", label: "Municipal water" },
+  { value: "BOREWELL", label: "Borewell" },
+  { value: "BOTH", label: "Municipal and borewell" },
+];
+
+const flooringOptions = [
+  { value: "MARBLE", label: "Marble" },
+  { value: "VITRIFIED", label: "Vitrified tiles" },
+  { value: "TILES", label: "Tiles" },
+  { value: "WOODEN", label: "Wooden flooring" },
+  { value: "GRANITE", label: "Granite" },
+  { value: "CEMENT", label: "Cement" },
+];
+
+const overlookingOptions = [
+  { value: "ROAD", label: "Main road" },
+  { value: "GARDEN", label: "Garden" },
+  { value: "PARK", label: "Park" },
+  { value: "POOL", label: "Swimming pool" },
+  { value: "CLUBHOUSE", label: "Clubhouse" },
+];
+
+const preferredTenantOptions = [
+  { value: "ANY", label: "Anyone" },
+  { value: "FAMILY", label: "Family" },
+  { value: "BACHELOR", label: "Bachelor" },
+  { value: "COMPANY", label: "Company" },
+];
+
+const yesNoOptions = [
+  { value: "true", label: "Yes" },
+  { value: "false", label: "No" },
 ];
 
 type PreviewSnapshot = {
@@ -780,6 +882,137 @@ export function ListingForm({
                     error={save.fieldErrors?.ageYears}
                   />
                 </div>
+
+                <div className="flex flex-col gap-4 border-t border-line pt-4">
+                  <h3 className="text-base font-medium text-ink">More about the property</h3>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Select
+                      label="Ownership"
+                      name="ownership"
+                      defaultValue={listing.ownership}
+                      placeholder="Not specified"
+                      options={ownershipOptions}
+                      error={save.fieldErrors?.ownership}
+                    />
+                    {transactionType === "BUY" ? (
+                      <>
+                        <Select
+                          label="Sale type"
+                          name="saleType"
+                          defaultValue={listing.saleType}
+                          placeholder="Not specified"
+                          options={saleTypeOptions}
+                          error={save.fieldErrors?.saleType}
+                        />
+                        <Input
+                          label="Possession year (optional)"
+                          name="possessionYear"
+                          type="number"
+                          min={2000}
+                          max={2100}
+                          defaultValue={listing.possessionYear}
+                          hint="For under-construction or new homes."
+                          error={save.fieldErrors?.possessionYear}
+                        />
+                      </>
+                    ) : null}
+                    <Select
+                      label="Parking"
+                      name="parking"
+                      defaultValue={listing.parking}
+                      placeholder="Not specified"
+                      options={parkingOptions}
+                      error={save.fieldErrors?.parking}
+                    />
+                    <Select
+                      label="Water source"
+                      name="waterSource"
+                      defaultValue={listing.waterSource}
+                      placeholder="Not specified"
+                      options={waterSourceOptions}
+                      error={save.fieldErrors?.waterSource}
+                    />
+                    <Select
+                      label="Flooring"
+                      name="flooring"
+                      defaultValue={listing.flooring}
+                      placeholder="Not specified"
+                      options={flooringOptions}
+                      error={save.fieldErrors?.flooring}
+                    />
+                    <Select
+                      label="Gated society"
+                      name="gatedSociety"
+                      defaultValue={listing.gatedSociety}
+                      placeholder="Not specified"
+                      options={yesNoOptions}
+                      error={save.fieldErrors?.gatedSociety}
+                    />
+                  </div>
+                  <fieldset className="flex flex-col gap-2">
+                    <legend className="text-sm font-medium text-ink">Overlooking</legend>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                      {overlookingOptions.map((option) => (
+                        <Checkbox
+                          key={option.value}
+                          label={option.label}
+                          name="overlooking"
+                          value={option.value}
+                          defaultChecked={listing.overlooking.includes(option.value)}
+                        />
+                      ))}
+                    </div>
+                  </fieldset>
+                </div>
+
+                {transactionType === "RENT" ? (
+                  <div className="flex flex-col gap-4 border-t border-line pt-4">
+                    <h3 className="text-base font-medium text-ink">Rent preferences</h3>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Select
+                        label="Preferred tenant"
+                        name="preferredTenant"
+                        defaultValue={listing.preferredTenant}
+                        placeholder="Not specified"
+                        options={preferredTenantOptions}
+                        error={save.fieldErrors?.preferredTenant}
+                      />
+                      <Select
+                        label="Pets allowed"
+                        name="petsAllowed"
+                        defaultValue={listing.petsAllowed}
+                        placeholder="Not specified"
+                        options={yesNoOptions}
+                        error={save.fieldErrors?.petsAllowed}
+                      />
+                      <Select
+                        label="Non-vegetarian food allowed"
+                        name="nonVegAllowed"
+                        defaultValue={listing.nonVegAllowed}
+                        placeholder="Not specified"
+                        options={yesNoOptions}
+                        error={save.fieldErrors?.nonVegAllowed}
+                      />
+                      <NumberInput
+                        label="Lock-in period (months)"
+                        name="lockInMonths"
+                        min={0}
+                        max={60}
+                        defaultValue={listing.lockInMonths}
+                        error={save.fieldErrors?.lockInMonths}
+                      />
+                      <NumberInput
+                        label="Brokerage (one-time)"
+                        name="brokerage"
+                        prefix="₹"
+                        min={0}
+                        defaultValue={listing.brokerage}
+                        hint="Leave empty if there is no brokerage."
+                        error={save.fieldErrors?.brokerage}
+                      />
+                    </div>
+                  </div>
+                ) : null}
               </div>
 
               {/* Step 4 */}
@@ -789,6 +1022,12 @@ export function ListingForm({
                   initialPhotos={listing.photos}
                   disabled={locked}
                   onPhotosChange={setPhotos}
+                />
+                <ListingMediaExtras
+                  listingId={listing.id}
+                  videos={listing.videos}
+                  floorPlans={listing.floorPlans}
+                  disabled={locked}
                 />
               </div>
 
@@ -834,6 +1073,18 @@ export function ListingForm({
                     </div>
                   ))}
                 </fieldset>
+
+                <div className="rounded-[var(--radius-sm)] border border-line bg-page p-3">
+                  <Checkbox
+                    label="Allow WhatsApp click-to-chat on this listing"
+                    name="whatsappOptIn"
+                    defaultChecked={listing.whatsappOptIn}
+                  />
+                  <p className="mt-1 pl-7 text-[12px] text-ink-soft">
+                    Off by default. When on, signed-in visitors can open WhatsApp with your account phone number.
+                    Each click is logged like a phone reveal.
+                  </p>
+                </div>
               </div>
 
               {/* Step 6 */}

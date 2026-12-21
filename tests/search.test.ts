@@ -187,7 +187,7 @@ describe("search filter", () => {
     expect(where.ageYears).toEqual({ lte: 5 });
     expect(where.AND).toEqual(
       expect.arrayContaining([
-        { photos: { some: {} } },
+        { photos: { some: { kind: "PHOTO" } } },
         { amenities: { some: { amenity: { slug: "lift" } } } },
         { amenities: { some: { amenity: { slug: "power-backup" } } } },
         {

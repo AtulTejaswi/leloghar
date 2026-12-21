@@ -29,7 +29,7 @@ export function listOwnerListings(ownerId: string) {
     where: { ownerId },
     orderBy: { updatedAt: "desc" },
     include: {
-      photos: { orderBy: { sortOrder: "asc" }, take: 1 },
+      photos: { where: { kind: "PHOTO" }, orderBy: { sortOrder: "asc" }, take: 1 },
       locality: true,
       propertyType: true,
       verifications: publicVerificationInclude,

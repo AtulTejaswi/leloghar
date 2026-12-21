@@ -30,6 +30,34 @@ export async function updateEnquiryStatusAction(formData: FormData): Promise<voi
   revalidatePath("/dashboard");
 }
 
+/**
+ * Provider confirms a callback or visit request (Phase 4.5). The seeker's
+ * request stays visible; confirming records the time and moves the lead on.
+ */
+export async function confirmEnquiryAction(formData: FormData): Promise<void> {
+  const user = await requireUser(["OWNER", "AGENT", "ADMIN"]);
+  const enquiryId = formData.get("enquiryId");
+  if (typeof enquiryId !== "string") return;
+
+  const enquiry = await db.enquiry.findFirst({
+    where: { id: enquiryId, providerId: user.id },
+    select: { id: true, kind: true, respondedAt: true, confirmedAt: true },
+  });
+  if (!enquiry || enquiry.kind === "ENQUIRY" || enquiry.confirmedAt) return;
+
+  const now = new Date();
+  await db.enquiry.update({
+    where: { id: enquiry.id },
+    data: {
+      confirmedAt: now,
+      status: enquiry.kind === "VISIT" ? "VISIT_PLANNED" : "CONTACTED",
+      ...(enquiry.respondedAt === null ? { respondedAt: now } : {}),
+    },
+  });
+  revalidatePath("/dashboard/leads");
+  revalidatePath("/dashboard");
+}
+
 /** Adds a private note to an enquiry. Only the provider sees it. */
 export async function addLeadNoteAction(formData: FormData): Promise<void> {
   const user = await requireUser(["OWNER", "AGENT", "ADMIN"]);

@@ -16,6 +16,10 @@ function text(value: number | string | boolean | null | undefined): string {
   return String(value);
 }
 
+function tri(value: boolean | null | undefined): string {
+  return value === null || value === undefined ? "" : value ? "true" : "false";
+}
+
 export default async function EditListingPage({ params }: PageProps<"/dashboard/listings/[id]/edit">) {
   const user = await requireUser();
   const { id } = await params;
@@ -68,15 +72,41 @@ export default async function EditListingPage({ params }: PageProps<"/dashboard/
     totalFloors: text(listing.totalFloors),
     furnishing: text(listing.furnishing),
     possessionStatus: text(listing.possessionStatus),
+    possessionYear: text(listing.possessionYear),
     availableFrom: listing.availableFrom ? listing.availableFrom.toISOString().slice(0, 10) : "",
     ageYears: text(listing.ageYears),
     facing: text(listing.facing),
+    ownership: text(listing.ownership),
+    saleType: text(listing.saleType),
+    parking: text(listing.parking),
+    waterSource: text(listing.waterSource),
+    flooring: text(listing.flooring),
+    overlooking: listing.overlooking ?? [],
+    gatedSociety: tri(listing.gatedSociety),
+    preferredTenant: text(listing.preferredTenant),
+    petsAllowed: tri(listing.petsAllowed),
+    nonVegAllowed: tri(listing.nonVegAllowed),
+    lockInMonths: text(listing.lockInMonths),
+    brokerage: text(listing.brokerage),
+    whatsappOptIn: listing.whatsappOptIn,
     amenityIds: listing.amenities.map((row) => row.amenityId),
-    photos: listing.photos.map((photo) => ({
-      id: photo.id,
-      url: photoUrl(photo.storageKey, "card"),
-      thumbUrl: photoUrl(photo.storageKey, "thumb"),
-    })),
+    photos: listing.photos
+      .filter((photo) => photo.kind === "PHOTO")
+      .map((photo) => ({
+        id: photo.id,
+        url: photoUrl(photo.storageKey, "card"),
+        thumbUrl: photoUrl(photo.storageKey, "thumb"),
+      })),
+    videos: listing.photos
+      .filter((photo) => photo.kind === "VIDEO" && photo.externalUrl)
+      .map((photo) => ({ id: photo.id, embedUrl: photo.externalUrl as string })),
+    floorPlans: listing.photos
+      .filter((photo) => photo.kind === "FLOOR_PLAN")
+      .map((photo) => ({
+        id: photo.id,
+        url: photoUrl(photo.storageKey, "full"),
+        thumbUrl: photoUrl(photo.storageKey, "thumb"),
+      })),
   };
 
   const problems = publishProblems({
@@ -91,7 +121,7 @@ export default async function EditListingPage({ params }: PageProps<"/dashboard/
     areaValue: listing.areaValue,
     areaType: listing.areaType,
     areaUnit: listing.areaUnit,
-    photoCount: listing.photos.length,
+    photoCount: listing.photos.filter((photo) => photo.kind === "PHOTO").length,
     isPlot: listing.propertyType?.slug === "plot",
     status: listing.status,
   });

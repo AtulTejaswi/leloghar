@@ -63,7 +63,10 @@ export default async function DashboardPage() {
       where: { ownerId: user.id },
       orderBy: { updatedAt: "desc" },
       take: 5,
-      include: { photos: { orderBy: { sortOrder: "asc" }, take: 1 }, locality: { select: { name: true } } },
+      include: {
+        photos: { where: { kind: "PHOTO" }, orderBy: { sortOrder: "asc" }, take: 1 },
+        locality: { select: { name: true } },
+      },
     }),
     db.enquiry.findMany({
       where: { providerId: user.id },

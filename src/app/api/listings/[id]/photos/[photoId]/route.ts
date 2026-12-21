@@ -25,15 +25,18 @@ export async function DELETE(
   const { id, photoId } = await context.params;
   const found = await ownedPhoto(id, photoId, user.id);
   if (!found) return NextResponse.json({ error: "Not found." }, { status: 404 });
+  if (found.photo.kind !== "PHOTO") {
+    return NextResponse.json({ error: "Remove videos and floor plans from the listing form." }, { status: 400 });
+  }
 
   for (const size of ["full", "card", "thumb"]) {
     await deleteObject(`${found.photo.storageKey}-${size}.webp`);
   }
   await db.listingPhoto.delete({ where: { id: found.photo.id } });
 
-  // Re-number what is left so order stays 0..n-1.
+  // Re-number what is left so order stays 0..n-1 within the photo gallery.
   const rest = await db.listingPhoto.findMany({
-    where: { listingId: found.listing.id },
+    where: { listingId: found.listing.id, kind: "PHOTO" },
     orderBy: { sortOrder: "asc" },
     select: { id: true },
   });
@@ -57,6 +60,9 @@ export async function PATCH(
   const { id, photoId } = await context.params;
   const found = await ownedPhoto(id, photoId, user.id);
   if (!found) return NextResponse.json({ error: "Not found." }, { status: 404 });
+  if (found.photo.kind !== "PHOTO") {
+    return NextResponse.json({ error: "Videos and floor plans are not part of the photo gallery." }, { status: 400 });
+  }
 
   let body: { action?: "cover" | "left" | "right" | "reorder"; order?: string[] };
   try {
@@ -66,7 +72,7 @@ export async function PATCH(
   }
 
   const photos = await db.listingPhoto.findMany({
-    where: { listingId: found.listing.id },
+    where: { listingId: found.listing.id, kind: "PHOTO" },
     orderBy: { sortOrder: "asc" },
     select: { id: true },
   });

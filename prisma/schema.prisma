@@ -14,25 +14,34 @@ model City {
   name       String     @unique
   slug       String     @unique
   state      String
-  createdAt  DateTime  @default(now())
+  createdAt  DateTime   @default(now())
   localities Locality[]
   listings   Listing[]
 }
 
 model Locality {
-  id       String   @id @default(cuid())
-  name     String
-  slug     String
-  cityId   String
-  city     City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
-  /** Admin-written introduction shown on the locality landing page. */
-  about    String?  @db.Text
-  /** Approximate centre used for map pins. Listings are fuzzed around it. */
-  lat      Float?
-  lng      Float?
-  createdAt DateTime @default(now())
-  isActive Boolean  @default(true)
-  listings Listing[]
+  id              String    @id @default(cuid())
+  name            String
+  slug            String
+  cityId          String
+  city            City      @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  /**
+   * Admin-written introduction shown on the locality landing page.
+   */
+  about           String?   @db.Text
+  /**
+   * Approximate centre used for map pins. Listings are fuzzed around it.
+   */
+  lat             Float?
+  lng             Float?
+  createdAt       DateTime  @default(now())
+  isActive        Boolean   @default(true)
+  listings        Listing[]
+  /**
+   * Phase 4: cached OSM Overpass nearby places (schools, hospitals, metro, malls).
+   */
+  nearbyPlaces    Json?
+  nearbyFetchedAt DateTime?
 
   @@unique([cityId, slug])
   @@index([cityId])
@@ -46,22 +55,22 @@ enum PropertyCategory {
 }
 
 model PropertyType {
-  id        String   @id @default(cuid())
-  name      String   @unique
-  slug      String   @unique
-  residential Boolean @default(true)
-  category  PropertyCategory @default(RESIDENTIAL)
-  sortOrder Int      @default(0)
-  listings  Listing[]
+  id          String           @id @default(cuid())
+  name        String           @unique
+  slug        String           @unique
+  residential Boolean          @default(true)
+  category    PropertyCategory @default(RESIDENTIAL)
+  sortOrder   Int              @default(0)
+  listings    Listing[]
 }
 
 model Amenity {
-  id        String @id @default(cuid())
-  name      String @unique
-  slug      String @unique
-  category  String @default("general")
-  sortOrder Int    @default(0)
-  isActive  Boolean @default(true)
+  id        String           @id @default(cuid())
+  name      String           @unique
+  slug      String           @unique
+  category  String           @default("general")
+  sortOrder Int              @default(0)
+  isActive  Boolean          @default(true)
   listings  ListingAmenity[]
 }
 
@@ -79,59 +88,59 @@ enum UserStatus {
 }
 
 model User {
-  id            String     @id @default(cuid())
-  name          String
-  email         String?    @unique
-  phone         String?    @unique
-  passwordHash  String
-  role          Role       @default(SEEKER)
-  status        UserStatus @default(ACTIVE)
-  emailVerifiedAt DateTime?
-  phoneVerifiedAt DateTime?
-  agencyName    String?
-  reraNumber    String?
-  notifyEmail   Boolean    @default(true)
-  notifySms     Boolean    @default(false)
-  notifySavedSearches Boolean @default(true)
-  notifyExpiryReminders Boolean @default(true)
-  failedLoginCount Int     @default(0)
-  lockedUntil   DateTime?
-  closedAt      DateTime?
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
+  id                    String     @id @default(cuid())
+  name                  String
+  email                 String?    @unique
+  phone                 String?    @unique
+  passwordHash          String
+  role                  Role       @default(SEEKER)
+  status                UserStatus @default(ACTIVE)
+  emailVerifiedAt       DateTime?
+  phoneVerifiedAt       DateTime?
+  agencyName            String?
+  reraNumber            String?
+  notifyEmail           Boolean    @default(true)
+  notifySms             Boolean    @default(false)
+  notifySavedSearches   Boolean    @default(true)
+  notifyExpiryReminders Boolean    @default(true)
+  failedLoginCount      Int        @default(0)
+  lockedUntil           DateTime?
+  closedAt              DateTime?
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
 
-  sessions          Session[]
-  otpCodes          OtpCode[]
-  agentApplications AgentApplication[]
-  favorites         Favorites[]
-  savedSearches     SavedSearch[]
-  listings          Listing[]
-  adminCredential   AdminCredential?
-  statusChanges     ListingStatusHistory[] @relation("StatusChangeActor")
-  auditEvents       AuditEvent[]
-  reportsMade       Report[]               @relation("ReportReporter")
-  reportsReviewed   Report[]               @relation("ReportReviewer")
-  enquiriesSent     Enquiry[]          @relation("EnquirySeeker")
-  enquiriesReceived Enquiry[]          @relation("ProviderEnquiry")
-  leadNotesWritten  LeadNote[]         @relation("LeadNoteAuthor")
-  payments          Payment[]        @relation("PaymentUser")
-  entitlements      Entitlement[]    @relation("EntitlementUser")
-  invoices          Invoice[]        @relation("InvoiceUser")
-  emailOutbox       EmailOutbox[]
-  verificationsGiven ListingVerification[] @relation("VerificationActor")
-  verificationRequests VerificationRequest[] @relation("VerificationRequester")
+  sessions             Session[]
+  otpCodes             OtpCode[]
+  agentApplications    AgentApplication[]
+  favorites            Favorites[]
+  savedSearches        SavedSearch[]
+  listings             Listing[]
+  adminCredential      AdminCredential?
+  statusChanges        ListingStatusHistory[] @relation("StatusChangeActor")
+  auditEvents          AuditEvent[]
+  reportsMade          Report[]               @relation("ReportReporter")
+  reportsReviewed      Report[]               @relation("ReportReviewer")
+  enquiriesSent        Enquiry[]              @relation("EnquirySeeker")
+  enquiriesReceived    Enquiry[]              @relation("ProviderEnquiry")
+  leadNotesWritten     LeadNote[]             @relation("LeadNoteAuthor")
+  payments             Payment[]              @relation("PaymentUser")
+  entitlements         Entitlement[]          @relation("EntitlementUser")
+  invoices             Invoice[]              @relation("InvoiceUser")
+  emailOutbox          EmailOutbox[]
+  verificationsGiven   ListingVerification[]  @relation("VerificationActor")
+  verificationRequests VerificationRequest[]  @relation("VerificationRequester")
 }
 
 model Session {
-  id         String   @id @default(cuid())
-  tokenHash  String   @unique
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt  DateTime
-  createdAt  DateTime @default(now())
-  lastUsedAt DateTime @default(now())
-  ip         String?
-  userAgent  String?
+  id             String    @id @default(cuid())
+  tokenHash      String    @unique
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt      DateTime
+  createdAt      DateTime  @default(now())
+  lastUsedAt     DateTime  @default(now())
+  ip             String?
+  userAgent      String?
   /// Phase 3: set once an admin passes the authenticator-app code in this session.
   secondFactorAt DateTime?
 
@@ -158,17 +167,17 @@ enum OtpChannel {
 }
 
 model OtpCode {
-  id         String     @id @default(cuid())
-  userId     String
-  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  purpose    OtpPurpose
-  channel    OtpChannel
+  id          String     @id @default(cuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose     OtpPurpose
+  channel     OtpChannel
   destination String
-  codeHash   String
-  attempts   Int        @default(0)
-  consumedAt DateTime?
-  expiresAt  DateTime
-  createdAt  DateTime   @default(now())
+  codeHash    String
+  attempts    Int        @default(0)
+  consumedAt  DateTime?
+  expiresAt   DateTime
+  createdAt   DateTime   @default(now())
 
   @@index([userId, purpose])
   @@index([destination, createdAt])
@@ -181,17 +190,17 @@ enum AgentApplicationStatus {
 }
 
 model AgentApplication {
-  id          String   @id @default(cuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  agencyName  String
-  reraNumber  String?
-  contactNote String?  @db.Text
-  status      AgentApplicationStatus @default(PENDING)
-  reviewedBy  String?
-  reviewedAt  DateTime?
+  id           String                 @id @default(cuid())
+  userId       String
+  user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  agencyName   String
+  reraNumber   String?
+  contactNote  String?                @db.Text
+  status       AgentApplicationStatus @default(PENDING)
+  reviewedBy   String?
+  reviewedAt   DateTime?
   reviewReason String?
-  createdAt   DateTime @default(now())
+  createdAt    DateTime               @default(now())
 
   @@index([status])
 }
@@ -257,21 +266,38 @@ model VerificationRequest {
   @@index([requestedById])
 }
 
+/**
+ * Phase 4: photo, video embed or uploaded floor plan.
+ */
+enum PhotoKind {
+  PHOTO
+  VIDEO
+  FLOOR_PLAN
+}
+
 /// Ordered photos. sortOrder 0 is the cover photo.
 model ListingPhoto {
-  id         String   @id @default(cuid())
-  listingId  String
-  listing    Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
-  storageKey String
-  width      Int
-  height     Int
-  sizeBytes  Int
-  /** 64-bit difference hash (hex) for cross-listing duplicate photo hints. */
+  id             String    @id @default(cuid())
+  listingId      String
+  listing        Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  kind           PhotoKind @default(PHOTO)
+  storageKey     String
+  /**
+   * For VIDEO rows only: an allowlisted YouTube or Vimeo embed URL.
+   */
+  externalUrl    String?
+  width          Int
+  height         Int
+  sizeBytes      Int
+  /**
+   * 64-bit difference hash (hex) for cross-listing duplicate photo hints.
+   */
   perceptualHash String?
-  sortOrder  Int      @default(0)
-  createdAt  DateTime @default(now())
+  sortOrder      Int       @default(0)
+  createdAt      DateTime  @default(now())
 
   @@index([listingId, sortOrder])
+  @@index([listingId, kind])
   @@index([perceptualHash])
 }
 
@@ -335,6 +361,55 @@ enum PossessionStatus {
   UNDER_CONSTRUCTION
 }
 
+// Phase 4: property depth fields
+enum OwnershipType {
+  FREEHOLD
+  COOPERATIVE
+  LEASEHOLD
+}
+
+enum SaleType {
+  RESALE
+  NEW_BOOKING
+}
+
+enum ParkingType {
+  NONE
+  OPEN
+  COVERED
+  BOTH
+}
+
+enum WaterSource {
+  MUNICIPAL
+  BOREWELL
+  BOTH
+}
+
+enum FlooringType {
+  MARBLE
+  VITRIFIED
+  TILES
+  WOODEN
+  GRANITE
+  CEMENT
+}
+
+enum OverlookingType {
+  ROAD
+  GARDEN
+  PARK
+  POOL
+  CLUBHOUSE
+}
+
+enum PreferredTenant {
+  ANY
+  FAMILY
+  BACHELOR
+  COMPANY
+}
+
 enum ListingStatus {
   DRAFT
   PENDING_REVIEW
@@ -348,71 +423,96 @@ enum ListingStatus {
 }
 
 model Listing {
-  id             String          @id @default(cuid())
-  ownerId        String
-  owner          User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  id              String           @id @default(cuid())
+  ownerId         String
+  owner           User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   transactionType TransactionType?
-  propertyTypeId String?
-  propertyType   PropertyType?   @relation(fields: [propertyTypeId], references: [id])
-  cityId         String?
-  city           City?           @relation(fields: [cityId], references: [id])
-  localityId     String?
-  locality       Locality?        @relation(fields: [localityId], references: [id])
-  society        String?
+  propertyTypeId  String?
+  propertyType    PropertyType?    @relation(fields: [propertyTypeId], references: [id])
+  cityId          String?
+  city            City?            @relation(fields: [cityId], references: [id])
+  localityId      String?
+  locality        Locality?        @relation(fields: [localityId], references: [id])
+  society         String?
 
-  title          String          @default("")
-  description    String          @default("")
-  /** RERA registration supplied by the poster; shown as supplied, not independently checked. */
-  reraNumber     String?
+  title       String  @default("")
+  description String  @default("")
+  /**
+   * RERA registration supplied by the poster; shown as supplied, not independently checked.
+   */
+  reraNumber  String?
 
-  price          Int?
-  pricePeriod    PricePeriod?
-  deposit        Int?
-  maintenance    Int?
-  maintenanceIncluded Boolean  @default(false)
-  negotiable     Boolean         @default(false)
+  price               Int?
+  pricePeriod         PricePeriod?
+  deposit             Int?
+  maintenance         Int?
+  maintenanceIncluded Boolean      @default(false)
+  negotiable          Boolean      @default(false)
 
-  areaValue      Int?
-  areaType       AreaType?
-  areaUnit       AreaUnit?
+  areaValue Int?
+  areaType  AreaType?
+  areaUnit  AreaUnit?
 
-  bedrooms       Int?
-  bathrooms      Int?
-  balconies      Int?
-  floor          Int?
-  totalFloors    Int?
+  bedrooms    Int?
+  bathrooms   Int?
+  balconies   Int?
+  floor       Int?
+  totalFloors Int?
 
-  furnishing     Furnishing?
-  availableFrom  DateTime?
+  furnishing       Furnishing?
+  availableFrom    DateTime?
   possessionStatus PossessionStatus?
-  possessionYear Int?
-  ageYears       Int?
-  facing         Facing?
-  /** Optional coarse map coordinates. Never an exact home address. */
-  lat            Float?
-  lng            Float?
+  possessionYear   Int?
+  ageYears         Int?
+  facing           Facing?
 
-  status         ListingStatus   @default(DRAFT)
-  publishedAt    DateTime?
-  expiresAt      DateTime?
-  /** Last time the owner confirmed the home is still available after a freshness check. */
+  // Phase 4: property depth (optional facts; empty values are never shown).
+  ownership       OwnershipType?
+  saleType        SaleType?
+  parking         ParkingType?
+  waterSource     WaterSource?
+  flooring        FlooringType?
+  overlooking     OverlookingType[] @default([])
+  gatedSociety    Boolean?
+  preferredTenant PreferredTenant?
+  petsAllowed     Boolean?
+  nonVegAllowed   Boolean?
+  lockInMonths    Int?
+  brokerage       Int?
+  /**
+   * Poster opted in to WhatsApp click-to-chat on this listing.
+   */
+  whatsappOptIn   Boolean           @default(false)
+  /**
+   * Optional coarse map coordinates. Never an exact home address.
+   */
+  lat             Float?
+  lng             Float?
+
+  status                  ListingStatus @default(DRAFT)
+  publishedAt             DateTime?
+  expiresAt               DateTime?
+  /**
+   * Last time the owner confirmed the home is still available after a freshness check.
+   */
   availabilityConfirmedAt DateTime?
-  featured       Boolean         @default(false)
-  featuredUntil  DateTime?
-  featuredPaymentId String?
+  featured                Boolean       @default(false)
+  featuredUntil           DateTime?
+  featuredPaymentId       String?
 
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  photos         ListingPhoto[]
-  amenities      ListingAmenity[]
-  statusHistory  ListingStatusHistory[]
-  enquiries      Enquiry[] @relation("EnquiryListing")
-  reports        Report[]   @relation("ReportListing")
-  favorites      Favorites[]
-  payments       Payment[]  @relation("PaymentListing")
-  verifications  ListingVerification[]
+  photos               ListingPhoto[]
+  amenities            ListingAmenity[]
+  statusHistory        ListingStatusHistory[]
+  enquiries            Enquiry[]              @relation("EnquiryListing")
+  reports              Report[]               @relation("ReportListing")
+  favorites            Favorites[]
+  payments             Payment[]              @relation("PaymentListing")
+  verifications        ListingVerification[]
   verificationRequests VerificationRequest[]
+  guestContactOtps     GuestContactOtp[]
 
   @@index([ownerId, status])
   @@index([status, publishedAt])
@@ -429,16 +529,16 @@ model Listing {
 // ---------------------------------------------------------------------------
 
 model ListingStatusHistory {
-  id         String        @id @default(cuid())
+  id         String         @id @default(cuid())
   listingId  String
-  listing    Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listing    Listing        @relation(fields: [listingId], references: [id], onDelete: Cascade)
   fromStatus ListingStatus?
   toStatus   ListingStatus
   actorId    String?
-  actor      User?         @relation("StatusChangeActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actor      User?          @relation("StatusChangeActor", fields: [actorId], references: [id], onDelete: SetNull)
   actorRole  String
-  reason     String?       @db.Text
-  createdAt  DateTime      @default(now())
+  reason     String?        @db.Text
+  createdAt  DateTime       @default(now())
 
   @@index([listingId, createdAt])
   @@index([actorId, createdAt])
@@ -482,7 +582,7 @@ enum ReportStatus {
 model Report {
   id           String       @id @default(cuid())
   listingId    String
-  listing      Listing  @relation("ReportListing", fields: [listingId], references: [id], onDelete: Cascade)
+  listing      Listing      @relation("ReportListing", fields: [listingId], references: [id], onDelete: Cascade)
   reporterId   String?
   reporter     User?        @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: SetNull)
   reason       ReportReason
@@ -499,22 +599,24 @@ model Report {
 }
 
 model AdminCredential {
-  id          String    @id @default(cuid())
-  userId      String    @unique
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  secret      String
-  confirmedAt DateTime?
+  id                 String    @id @default(cuid())
+  userId             String    @unique
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  secret             String
+  confirmedAt        DateTime?
   recoveryCodeHashes String[]
-  lastUsedStep Int?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  lastUsedStep       Int?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 }
 
 // ---------------------------------------------------------------------------
 // Phase 5: leads and dashboard
 // ---------------------------------------------------------------------------
 
-/** The stages a provider moves an enquiry through. */
+/**
+ * The stages a provider moves an enquiry through.
+ */
 enum LeadStatus {
   NEW
   CONTACTED
@@ -522,25 +624,43 @@ enum LeadStatus {
   CLOSED
 }
 
-model Enquiry {
-  id              String     @id @default(cuid())
-  listingId       String
-  listing         Listing  @relation("EnquiryListing", fields: [listingId], references: [id], onDelete: Cascade)
-  seekerId        String?
-  seeker          User?      @relation("EnquirySeeker", fields: [seekerId], references: [id], onDelete: SetNull)
-  providerId      String?
-  provider        User?      @relation("ProviderEnquiry", fields: [providerId], references: [id], onDelete: SetNull)
-  name            String
-  phone           String
-  message         String
-  consent         Boolean
-  status          LeadStatus @default(NEW)
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
-  /** First time the provider moved this enquiry out of NEW. Used for response-time stats. */
-  respondedAt     DateTime?
+/**
+ * Phase 4: contact intent on an enquiry: plain message, callback request or visit request.
+ */
+enum EnquiryKind {
+  ENQUIRY
+  CALLBACK
+  VISIT
+}
 
-  leadNotes  LeadNote[] @relation("LeadNoteEnquiry")
+model Enquiry {
+  id            String            @id @default(cuid())
+  listingId     String
+  listing       Listing           @relation("EnquiryListing", fields: [listingId], references: [id], onDelete: Cascade)
+  seekerId      String?
+  seeker        User?             @relation("EnquirySeeker", fields: [seekerId], references: [id], onDelete: SetNull)
+  providerId    String?
+  provider      User?             @relation("ProviderEnquiry", fields: [providerId], references: [id], onDelete: SetNull)
+  name          String
+  phone         String
+  message       String
+  consent       Boolean
+  status        LeadStatus        @default(NEW)
+  kind          EnquiryKind       @default(ENQUIRY)
+  preferredDate DateTime?
+  preferredSlot VerificationSlot?
+  /**
+   * When the provider confirms a callback or visit request.
+   */
+  confirmedAt   DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  /**
+   * First time the provider moved this enquiry out of NEW. Used for response-time stats.
+   */
+  respondedAt   DateTime?
+
+  leadNotes LeadNote[] @relation("LeadNoteEnquiry")
 
   @@index([listingId, createdAt])
   @@index([seekerId, createdAt])
@@ -548,25 +668,47 @@ model Enquiry {
   @@index([providerId, status])
 }
 
+/// Phase 4: phone-OTP-verified guest enquiry. No account is created. Rows are
+/// deleted after consumption along with the listing or by the cleanup job.
+model GuestContactOtp {
+  id            String            @id @default(cuid())
+  listingId     String
+  listing       Listing           @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  name          String
+  phone         String
+  message       String            @db.Text
+  kind          EnquiryKind       @default(ENQUIRY)
+  preferredDate DateTime?
+  preferredSlot VerificationSlot?
+  codeHash      String
+  attempts      Int               @default(0)
+  expiresAt     DateTime
+  consumedAt    DateTime?
+  createdAt     DateTime          @default(now())
+
+  @@index([listingId, phone, createdAt])
+  @@index([phone, createdAt])
+}
+
 model LeadNote {
-  id          String   @id @default(cuid())
-  enquiryId   String
-  enquiry     Enquiry    @relation("LeadNoteEnquiry", fields: [enquiryId], references: [id], onDelete: Cascade)
-  authorId    String?
-  author      User?      @relation("LeadNoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
-  note        String   @db.Text
-  createdAt   DateTime @default(now())
+  id        String   @id @default(cuid())
+  enquiryId String
+  enquiry   Enquiry  @relation("LeadNoteEnquiry", fields: [enquiryId], references: [id], onDelete: Cascade)
+  authorId  String?
+  author    User?    @relation("LeadNoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  note      String   @db.Text
+  createdAt DateTime @default(now())
 
   @@index([enquiryId])
 }
 
 model Favorites {
-  id          String   @id @default(cuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  listingId   String
-  listing     Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
-  createdAt   DateTime @default(now())
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
 
   @@unique([userId, listingId])
   @@index([userId])
@@ -574,15 +716,15 @@ model Favorites {
 }
 
 model SavedSearch {
-  id          String   @id @default(cuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name        String
-  filters     Json
-  isActive     Boolean  @default(true)
-  lastRunAt   DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  filters   Json
+  isActive  Boolean   @default(true)
+  lastRunAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   @@index([userId])
   @@index([isActive])
@@ -620,21 +762,23 @@ model EmailOutbox {
 }
 
 model Plan {
-  id          String   @id @default(cuid())
-  name        String   @unique
-  description String?
-  pricePaise  Int      // stored in paise (100 paise = 1 INR)
-  billingCycle BillingCycle @default(MONTHLY)
-  isActive     Boolean  @default(true)
-  sortOrder    Int      @default(0)
-  feature      PlanFeature @default(FEATURED_LISTING)
-  /** Units granted by one purchase of this plan (e.g. featured days or listing slots). */
-  quota        Int      @default(1)
-  payments     Payment[]  @relation("PaymentPlan")
+  id           String        @id @default(cuid())
+  name         String        @unique
+  description  String?
+  pricePaise   Int // stored in paise (100 paise = 1 INR)
+  billingCycle BillingCycle  @default(MONTHLY)
+  isActive     Boolean       @default(true)
+  sortOrder    Int           @default(0)
+  feature      PlanFeature   @default(FEATURED_LISTING)
+  /**
+   * Units granted by one purchase of this plan (e.g. featured days or listing slots).
+   */
+  quota        Int           @default(1)
+  payments     Payment[]     @relation("PaymentPlan")
   entitlements Entitlement[] @relation("EntitlementPlan")
-  invoices     Invoice[]  @relation("InvoicePlan")
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  invoices     Invoice[]     @relation("InvoicePlan")
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
   @@index([isActive])
   @@index([sortOrder])
@@ -650,25 +794,25 @@ enum PlanFeature {
 }
 
 model Payment {
-  id               String   @id @default(cuid())
-  userId           String
-  user             User     @relation("PaymentUser", fields: [userId], references: [id], onDelete: Cascade)
-  planId           String?
-  plan             Plan?    @relation("PaymentPlan", fields: [planId], references: [id], onDelete: SetNull)
-  listingId        String?
-  listing          Listing? @relation("PaymentListing", fields: [listingId], references: [id], onDelete: SetNull)
-  amountPaise      Int      // amount in paise
-  status           PaymentStatus @default(PENDING)
-  gatewayPaymentId String?  // Razorpay order id
+  id                String        @id @default(cuid())
+  userId            String
+  user              User          @relation("PaymentUser", fields: [userId], references: [id], onDelete: Cascade)
+  planId            String?
+  plan              Plan?         @relation("PaymentPlan", fields: [planId], references: [id], onDelete: SetNull)
+  listingId         String?
+  listing           Listing?      @relation("PaymentListing", fields: [listingId], references: [id], onDelete: SetNull)
+  amountPaise       Int // amount in paise
+  status            PaymentStatus @default(PENDING)
+  gatewayPaymentId  String? // Razorpay order id
   gatewayPaymentRef String? // Razorpay payment id
-  gatewayResponse  Json?    // raw gateway response
-  receiptNumber    String?  // receipt/invoice number
-  errorMessage     String?
-  failedAt         DateTime?
-  attempts         Int      @default(0)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
-  refunds          Refund[]
+  gatewayResponse   Json? // raw gateway response
+  receiptNumber     String? // receipt/invoice number
+  errorMessage      String?
+  failedAt          DateTime?
+  attempts          Int           @default(0)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  refunds           Refund[]
 
   @@index([userId])
   @@index([status])
@@ -684,21 +828,25 @@ enum PaymentStatus {
 }
 
 model Entitlement {
-  id             String   @id @default(cuid())
-  userId         String
-  user           User     @relation("EntitlementUser", fields: [userId], references: [id], onDelete: Cascade)
-  planId         String?
-  plan           Plan?    @relation("EntitlementPlan", fields: [planId], references: [id], onDelete: SetNull)
-  isActive       Boolean  @default(true)
-  /** Units available under this entitlement (null = unlimited). */
-  quota          Int?
-  /** Units already consumed from the quota. */
-  used           Int      @default(0)
-  startedAt      DateTime @default(now())
-  expiresAt      DateTime?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  invoices       Invoice[]      @relation("InvoiceEntitlement")
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation("EntitlementUser", fields: [userId], references: [id], onDelete: Cascade)
+  planId    String?
+  plan      Plan?     @relation("EntitlementPlan", fields: [planId], references: [id], onDelete: SetNull)
+  isActive  Boolean   @default(true)
+  /**
+   * Units available under this entitlement (null = unlimited).
+   */
+  quota     Int?
+  /**
+   * Units already consumed from the quota.
+   */
+  used      Int       @default(0)
+  startedAt DateTime  @default(now())
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  invoices  Invoice[] @relation("InvoiceEntitlement")
 
   @@unique([userId, planId])
   @@index([userId])
@@ -707,22 +855,22 @@ model Entitlement {
 }
 
 model Invoice {
-  id              String   @id @default(cuid())
-  entitlementId   String
-  entitlement     Entitlement @relation("InvoiceEntitlement", fields: [entitlementId], references: [id], onDelete: Cascade)
-  userId          String?
-  user            User?     @relation("InvoiceUser", fields: [userId], references: [id], onDelete: SetNull)
-  planId          String?
-  plan            Plan?     @relation("InvoicePlan", fields: [planId], references: [id], onDelete: SetNull)
-  amountPaise     Int
-  status          InvoiceStatus @default(PENDING)
+  id               String        @id @default(cuid())
+  entitlementId    String
+  entitlement      Entitlement   @relation("InvoiceEntitlement", fields: [entitlementId], references: [id], onDelete: Cascade)
+  userId           String?
+  user             User?         @relation("InvoiceUser", fields: [userId], references: [id], onDelete: SetNull)
+  planId           String?
+  plan             Plan?         @relation("InvoicePlan", fields: [planId], references: [id], onDelete: SetNull)
+  amountPaise      Int
+  status           InvoiceStatus @default(PENDING)
   gatewayPaymentId String?
-  pdfUrl          String?
-  issuedAt        DateTime @default(now())
-  dueAt           DateTime
-  paidAt          DateTime?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  pdfUrl           String?
+  issuedAt         DateTime      @default(now())
+  dueAt            DateTime
+  paidAt           DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
   @@index([userId])
   @@index([status])
