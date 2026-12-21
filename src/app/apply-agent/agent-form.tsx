@@ -30,6 +30,16 @@ export function AgentForm({ disabled }: { disabled: boolean }) {
         hint="This name appears on your listings."
         error={state.fieldErrors?.agencyName}
       />
+      <Input
+        key={`rera-${v?.reraNumber ?? ""}`}
+        label="RERA registration number (optional)"
+        name="reraNumber"
+        maxLength={30}
+        placeholder="e.g. A52100001234"
+        defaultValue={v?.reraNumber ?? ""}
+        hint="Shown as supplied after approval. Leloghar does not verify RERA registration."
+        error={state.fieldErrors?.reraNumber}
+      />
       <Textarea
         key={`note-${v?.contactNote ?? ""}`}
         label="Anything we should know? (optional)"
@@ -37,7 +47,7 @@ export function AgentForm({ disabled }: { disabled: boolean }) {
         rows={3}
         maxLength={500}
         defaultValue={v?.contactNote ?? ""}
-        hint="RERA number, areas you work in, years in business."
+        hint="Areas you work in, years in business."
         error={state.fieldErrors?.contactNote}
       />
 

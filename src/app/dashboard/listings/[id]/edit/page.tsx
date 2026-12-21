@@ -51,6 +51,7 @@ export default async function EditListingPage({ params }: PageProps<"/dashboard/
     society: text(listing.society),
     title: listing.title,
     description: listing.description,
+    reraNumber: text(listing.reraNumber),
     price: text(listing.price),
     pricePeriod: text(listing.pricePeriod),
     deposit: text(listing.deposit),

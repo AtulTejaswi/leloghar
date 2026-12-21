@@ -32,6 +32,7 @@ export type ListingFormListing = {
   society: string;
   title: string;
   description: string;
+  reraNumber: string;
   price: string;
   pricePeriod: string;
   deposit: string;
@@ -70,6 +71,7 @@ const STEP_HINTS = [
 const FIELD_STEPS: Record<string, number> = {
   transactionType: 0,
   propertyTypeId: 0,
+  reraNumber: 0,
   localityId: 1,
   society: 1,
   price: 2,
@@ -96,6 +98,7 @@ const FIELD_STEPS: Record<string, number> = {
 const FIELD_LABELS: Record<string, string> = {
   transactionType: "Sell or rent",
   propertyTypeId: "Property type",
+  reraNumber: "RERA number",
   localityId: "Locality",
   society: "Society or project",
   price: "Price",
@@ -560,6 +563,15 @@ export function ListingForm({
                 <p className="text-[13px] text-ink-soft">
                   Commercial types like office and shop arrive later. Post residential properties for now.
                 </p>
+                <Input
+                  label="RERA number (optional)"
+                  name="reraNumber"
+                  defaultValue={listing.reraNumber}
+                  maxLength={30}
+                  placeholder="e.g. A52100001234"
+                  hint="Shown as supplied. Leloghar does not verify RERA registration."
+                  error={save.fieldErrors?.reraNumber}
+                />
               </div>
 
               {/* Step 2 */}

@@ -8,6 +8,7 @@ import { getListingForPage } from "@/server/listings/queries";
 import { areaUnitLabel } from "@/server/listings/labels";
 import { photoUrl } from "@/server/storage/images";
 import { similarListings } from "@/server/listings/search";
+import { getPosterTrust } from "@/server/listings/poster-trust";
 import { getCurrentUser } from "@/server/auth/session";
 import { formatShortPrice } from "@/lib/format";
 import { Breadcrumb, ButtonLink, Notice } from "@/components/ui";
@@ -109,6 +110,7 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
   const similarHref = `/search?type=${searchType}${listing.locality ? `&locality=${listing.locality.slug}` : ""}`;
 
   const similarRows = await similarListings(listing);
+  const posterTrust = live && listing.owner ? await getPosterTrust(listing.owner.id) : null;
 
   const crumbs = [
     { label: "Home", href: "/" },
@@ -196,7 +198,7 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
 
         {live ? (
           <aside className="hidden flex-col gap-3 lg:sticky lg:top-24 lg:flex lg:self-start">
-            <ContactPanel listing={listing} user={contactUser} loginHref={loginHref} />
+            <ContactPanel listing={listing} user={contactUser} loginHref={loginHref} trust={posterTrust} />
           </aside>
         ) : (
           <aside className="hidden lg:block">
@@ -237,7 +239,7 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
           loginHref={loginHref}
           loggedIn={Boolean(user)}
         >
-          <ContactPanel listing={listing} user={contactUser} loginHref={loginHref} />
+          <ContactPanel listing={listing} user={contactUser} loginHref={loginHref} trust={posterTrust} />
         </MobileContactBar>
       ) : null}
     </div>

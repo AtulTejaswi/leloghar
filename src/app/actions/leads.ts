@@ -15,11 +15,17 @@ export async function updateEnquiryStatusAction(formData: FormData): Promise<voi
   // Ownership is part of the query: another provider's enquiry is never found.
   const enquiry = await db.enquiry.findFirst({
     where: { id: enquiryId, providerId: user.id },
-    select: { id: true },
+    select: { id: true, respondedAt: true },
   });
   if (!enquiry) return;
 
-  await db.enquiry.update({ where: { id: enquiry.id }, data: { status } });
+  await db.enquiry.update({
+    where: { id: enquiry.id },
+    data: {
+      status,
+      ...(status !== "NEW" && enquiry.respondedAt === null ? { respondedAt: new Date() } : {}),
+    },
+  });
   revalidatePath("/dashboard/leads");
   revalidatePath("/dashboard");
 }

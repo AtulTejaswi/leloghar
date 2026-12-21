@@ -39,6 +39,7 @@ export const TRANSITIONS: Rule[] = [
   { from: "PENDING_REVIEW", to: "REJECTED", actor: "ADMIN", reason: true },
   { from: "NEEDS_CHANGES", to: "PENDING_REVIEW", actor: "OWNER" },
   { from: "PUBLISHED", to: "PAUSED", actor: "OWNER" },
+  { from: "PUBLISHED", to: "PAUSED", actor: "SYSTEM" },
   { from: "PAUSED", to: "PUBLISHED", actor: "OWNER" },
   { from: "PUBLISHED", to: "PENDING_REVIEW", actor: "SYSTEM", materialChange: true },
   { from: "PUBLISHED", to: "EXPIRED", actor: "SYSTEM" },
@@ -188,6 +189,24 @@ export async function changeStatus(input: ChangeStatusInput): Promise<ChangeStat
       data,
     });
     if (updated.count === 0) return false;
+
+    if (input.materialChange) {
+      // A material edit invalidates a previous physical visit. Expire active
+      // verifications and cancel open visit requests before the listing goes
+      // back to review; the badge disappears with the state-machine move.
+      await tx.listingVerification.updateMany({
+        where: {
+          listingId: listing.id,
+          level: "PHYSICALLY",
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        },
+        data: { expiresAt: now },
+      });
+      await tx.verificationRequest.updateMany({
+        where: { listingId: listing.id, status: "REQUESTED" },
+        data: { status: "CANCELLED", adminNote: "Listing changed and is back in review." },
+      });
+    }
 
     await recordStatusHistory(tx, {
       listingId: listing.id,

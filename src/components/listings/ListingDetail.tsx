@@ -1,8 +1,9 @@
-import type { Amenity, City, Listing, ListingPhoto, Locality, PropertyType } from "@prisma/client";
+import type { Amenity, City, Listing, ListingPhoto, Locality, PropertyType, VerificationLevel } from "@prisma/client";
 import { site } from "@/config/site";
 import { formatDate, formatRupees, pricePerSqft } from "@/lib/format";
 import { isFeaturedActive } from "@/lib/featured";
 import { Badge, Icon, type IconName, PageHeader } from "@/components/ui";
+import { activePhysicalVerification } from "@/server/listings/verification";
 import {
   areaTypeLabel,
   areaUnitLabel,
@@ -26,7 +27,8 @@ export type ListingDetailData = Listing & {
   locality: Locality | null;
   city: City | null;
   propertyType: PropertyType | null;
-  owner: { name: string; role: string; agencyName: string | null } | null;
+  owner: { name: string; role: string; agencyName: string | null; reraNumber?: string | null } | null;
+  verifications?: { level: VerificationLevel; verifiedAt: Date; expiresAt: Date | null }[];
 };
 
 /**
@@ -114,7 +116,10 @@ export function ListingDetail({
       value: listing.ageYears === null ? null : listing.ageYears === 0 ? "New" : `${listing.ageYears} years`,
     },
     { label: "Society", value: listing.society || null },
+    { label: "RERA number (as supplied)", value: listing.reraNumber || null },
   ].filter((item) => item.value);
+
+  const physical = activePhysicalVerification(listing.verifications, undefined, listing.status);
 
   const photos: GalleryPhoto[] = listing.photos.map((photo) => ({
     id: photo.id,
@@ -135,6 +140,7 @@ export function ListingDetail({
         eyebrow={
           <div className="flex flex-wrap items-center gap-2">
             {isFeaturedActive(listing) ? <Badge preset="sponsored" /> : null}
+            {physical ? <Badge tone="success">Physically verified</Badge> : null}
             <Badge tone="brand">{listing.transactionType ? transactionLabel[listing.transactionType] : "Listing"}</Badge>
             <Badge preset={posterLabel === "Agent" ? "agent" : "owner"} />
             {listing.propertyType ? <Badge tone="neutral">{listing.propertyType.name}</Badge> : null}
@@ -159,6 +165,20 @@ export function ListingDetail({
           <p className="text-[13px] text-ink-faint">Posted {formatDate(listing.publishedAt)}</p>
         ) : null}
       </div>
+
+      {physical || (listing.status === "PUBLISHED" && listing.availabilityConfirmedAt) ? (
+        <div className="flex flex-col gap-1 text-[13px] text-ink-soft">
+          {physical ? (
+            <p>
+              Physically verified on {formatDate(physical.verifiedAt)}
+              {physical.expiresAt ? ` · visit check valid until ${formatDate(physical.expiresAt)}` : ""}.
+            </p>
+          ) : null}
+          {listing.status === "PUBLISHED" && listing.availabilityConfirmedAt ? (
+            <p>Confirmed available {formatDate(listing.availabilityConfirmedAt)} by the owner.</p>
+          ) : null}
+        </div>
+      ) : null}
 
       {photos.length > 0 ? (
         <Gallery photos={photos} title={title} initialIndex={photoIndex} />
@@ -243,6 +263,11 @@ export function ListingDetail({
               </div>
             ))}
           </dl>
+          {listing.reraNumber ? (
+            <p className="mt-2 text-[12px] leading-relaxed text-ink-faint">
+              RERA number shown as supplied by the poster. Leloghar does not verify RERA registration.
+            </p>
+          ) : null}
         </section>
       ) : null}
     </article>

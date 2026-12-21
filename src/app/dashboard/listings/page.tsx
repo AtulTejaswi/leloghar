@@ -21,6 +21,8 @@ import {
   TR,
 } from "@/components/ui";
 import { PhotoPlaceholder } from "@/components/listings/PhotoPlaceholder";
+import { VerificationRequestButton } from "@/components/listings/VerificationRequestButton";
+import { activePhysicalVerification } from "@/server/listings/verification";
 import { ListingActions } from "./listing-actions";
 import { photoUrl } from "@/server/storage/images";
 
@@ -65,6 +67,10 @@ export default async function MyListingsPage({ searchParams }: PageProps<"/dashb
   const listings = await listOwnerListings(user.id);
   const params = await searchParams;
   const now = new Date();
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const minVisitDate = today.toISOString().slice(0, 10);
+  const maxVisitDate = new Date(today.getTime() + 30 * DAY_MS).toISOString().slice(0, 10);
+  const defaultVisitDate = new Date(today.getTime() + DAY_MS).toISOString().slice(0, 10);
 
   const statusParam = typeof params.status === "string" ? (params.status as ListingStatus) : null;
   const activeStatus = statusParam && TAB_STATUSES.includes(statusParam) ? statusParam : null;
@@ -129,6 +135,14 @@ export default async function MyListingsPage({ searchParams }: PageProps<"/dashb
       ) : null}
       {params.saved ? <Notice tone="neutral">Listing updated.</Notice> : null}
       {params.deleted ? <Notice tone="neutral">Draft deleted.</Notice> : null}
+      {params.verify === "requested" ? (
+        <Notice tone="success">
+          Visit request sent. The team will contact you to confirm a time for the visit.
+        </Notice>
+      ) : null}
+      {typeof params.verifyError === "string" ? (
+        <Notice tone="danger">{params.verifyError.slice(0, 300)}</Notice>
+      ) : null}
 
       {listings.length === 0 ? (
         <EmptyState
@@ -174,6 +188,12 @@ export default async function MyListingsPage({ searchParams }: PageProps<"/dashb
                     {visible.map((listing) => {
                       const cover = listing.photos[0];
                       const title = titleFor(listing);
+                      const physical = activePhysicalVerification(listing.verifications, now, listing.status);
+                      const latestRequest = listing.verificationRequests[0] ?? null;
+                      const canRequestVisit =
+                        listing.status === "PUBLISHED" &&
+                        !physical &&
+                        latestRequest?.status !== "REQUESTED";
                       return (
                         <TR key={listing.id}>
                           <TD className="w-[44%]">
@@ -201,6 +221,32 @@ export default async function MyListingsPage({ searchParams }: PageProps<"/dashb
                                 <p className="mt-0.5 text-[12px] text-ink-faint">
                                   Updated {formatDate(listing.updatedAt)}
                                 </p>
+                                {physical ? (
+                                  <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] text-ink-soft">
+                                    <Badge tone="success">Physically verified</Badge>
+                                    <span>on {formatDate(physical.verifiedAt)}</span>
+                                  </p>
+                                ) : null}
+                                {latestRequest?.status === "REQUESTED" ? (
+                                  <p className="mt-1 text-[12px] text-ink-soft">
+                                    Verification visit requested for {formatDate(latestRequest.preferredDate)}
+                                  </p>
+                                ) : null}
+                                {latestRequest?.status === "DECLINED" && !physical ? (
+                                  <p className="mt-1 text-[12px] text-ink-soft">
+                                    Visit request declined. You can ask for another date.
+                                  </p>
+                                ) : null}
+                                {canRequestVisit ? (
+                                  <div className="mt-2">
+                                    <VerificationRequestButton
+                                      listingId={listing.id}
+                                      minDate={minVisitDate}
+                                      maxDate={maxVisitDate}
+                                      defaultDate={defaultVisitDate}
+                                    />
+                                  </div>
+                                ) : null}
                               </div>
                             </div>
                           </TD>
@@ -226,6 +272,12 @@ export default async function MyListingsPage({ searchParams }: PageProps<"/dashb
                 {visible.map((listing) => {
                   const cover = listing.photos[0];
                   const title = titleFor(listing);
+                  const physical = activePhysicalVerification(listing.verifications, now, listing.status);
+                  const latestRequest = listing.verificationRequests[0] ?? null;
+                  const canRequestVisit =
+                    listing.status === "PUBLISHED" &&
+                    !physical &&
+                    latestRequest?.status !== "REQUESTED";
                   return (
                     <li
                       key={listing.id}
@@ -260,6 +312,30 @@ export default async function MyListingsPage({ searchParams }: PageProps<"/dashb
                             <p className="mt-0.5 text-[13px] text-ink-soft">{factsFor(listing)}</p>
                           </div>
                         </div>
+                        {physical ? (
+                          <p className="flex flex-wrap items-center gap-1.5 text-[12px] text-ink-soft">
+                            <Badge tone="success">Physically verified</Badge>
+                            <span>on {formatDate(physical.verifiedAt)}</span>
+                          </p>
+                        ) : null}
+                        {latestRequest?.status === "REQUESTED" ? (
+                          <p className="text-[12px] text-ink-soft">
+                            Verification visit requested for {formatDate(latestRequest.preferredDate)}
+                          </p>
+                        ) : null}
+                        {latestRequest?.status === "DECLINED" && !physical ? (
+                          <p className="text-[12px] text-ink-soft">
+                            Visit request declined. You can ask for another date.
+                          </p>
+                        ) : null}
+                        {canRequestVisit ? (
+                          <VerificationRequestButton
+                            listingId={listing.id}
+                            minDate={minVisitDate}
+                            maxDate={maxVisitDate}
+                            defaultDate={defaultVisitDate}
+                          />
+                        ) : null}
                         <p className="num text-[12px] text-ink-faint">
                           {expiryText(listing.status, listing.expiresAt, now)} · Updated{" "}
                           {formatDate(listing.updatedAt)}

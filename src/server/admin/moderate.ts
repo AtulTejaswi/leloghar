@@ -2,6 +2,7 @@ import type { ListingStatus, ReportStatus } from "@prisma/client";
 import { db } from "@/server/db";
 import { site } from "@/config/site";
 import { changeStatus } from "@/server/listings/status";
+import { verificationExpiry } from "@/server/listings/verification";
 import { sendEmail } from "@/server/email";
 import { recordAudit } from "./audit";
 import { reasonLabel } from "./reasons";
@@ -310,7 +311,7 @@ export async function reviewAgentApplication(input: {
 
   const application = await db.agentApplication.findUnique({
     where: { id: input.applicationId },
-    select: { id: true, userId: true, agencyName: true, status: true },
+    select: { id: true, userId: true, agencyName: true, reraNumber: true, status: true },
   });
   if (!application) return { ok: false, error: "This application does not exist." };
   if (application.status !== "PENDING") return { ok: false, error: "This application was already reviewed." };
@@ -328,7 +329,11 @@ export async function reviewAgentApplication(input: {
     if (input.approve) {
       await tx.user.update({
         where: { id: application.userId },
-        data: { role: "AGENT", agencyName: application.agencyName },
+        data: {
+          role: "AGENT",
+          agencyName: application.agencyName,
+          ...(application.reraNumber ? { reraNumber: application.reraNumber } : {}),
+        },
       });
     }
   });
@@ -340,6 +345,190 @@ export async function reviewAgentApplication(input: {
     entityId: application.id,
     summary: `${input.approve ? "Approved" : "Rejected"} agent application for ${application.agencyName}`,
     metadata: { reason: reason || null },
+    ip: input.ip,
+  });
+  return { ok: true };
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Record a physical visit (Phase 3). The visit earns the only public
+ * "Physically verified" badge for six months; evidence keys stay in the
+ * private JSON column and are never returned by public queries.
+ */
+export async function completeVerification(input: {
+  actor: ModerateActor;
+  listingId: string;
+  requestId?: string | null;
+  verifiedAt: Date;
+  visitNotes?: string | null;
+  /** Private storage keys for visit photos or documents. */
+  evidenceKeys?: string[] | null;
+  ip?: string | null;
+}): Promise<ModerateResult> {
+  const allowed = await requireActiveAdmin(input.actor);
+  if (!allowed.ok) return allowed;
+
+  const now = new Date();
+  if (Number.isNaN(input.verifiedAt.getTime())) return { ok: false, error: "Choose the date of the visit." };
+  if (input.verifiedAt.getTime() > now.getTime() + DAY_MS) {
+    return { ok: false, error: "The visit date cannot be in the future." };
+  }
+
+  const listing = await db.listing.findUnique({
+    where: { id: input.listingId },
+    select: { id: true, title: true, status: true },
+  });
+  if (!listing) return { ok: false, error: "This listing does not exist." };
+  if (listing.status !== "PUBLISHED") {
+    return { ok: false, error: "Only a live listing can be physically verified." };
+  }
+
+  let request: { id: string; listingId: string; status: string } | null = null;
+  if (input.requestId) {
+    request = await db.verificationRequest.findUnique({
+      where: { id: input.requestId },
+      select: { id: true, listingId: true, status: true },
+    });
+    if (!request || request.listingId !== listing.id) {
+      return { ok: false, error: "That visit request does not belong to this listing." };
+    }
+    if (request.status !== "REQUESTED") {
+      return { ok: false, error: "That visit request is already closed." };
+    }
+  }
+
+  const active = await db.listingVerification.findFirst({
+    where: {
+      listingId: listing.id,
+      level: "PHYSICALLY",
+      expiresAt: { gt: now },
+    },
+    select: { id: true },
+  });
+  if (active) return { ok: false, error: "This listing already has an active physical verification." };
+
+  const keys = (input.evidenceKeys ?? [])
+    .map((key) => key.trim().slice(0, 300))
+    .filter(Boolean)
+    .slice(0, 50);
+  const notes = input.visitNotes?.trim().slice(0, 4000) || null;
+  const expiresAt = verificationExpiry(input.verifiedAt);
+
+  const created = await db.$transaction(async (tx) => {
+    const verification = await tx.listingVerification.create({
+      data: {
+        listingId: listing.id,
+        level: "PHYSICALLY",
+        verifiedAt: input.verifiedAt,
+        verifiedById: input.actor.id,
+        visitNotes: notes,
+        evidence: keys.length > 0 ? { storageKeys: keys } : undefined,
+        expiresAt,
+      },
+      select: { id: true },
+    });
+    if (request) {
+      await tx.verificationRequest.update({
+        where: { id: request.id },
+        data: { status: "COMPLETED", completedAt: now },
+      });
+    }
+    return verification;
+  });
+
+  await recordAudit({
+    actor: input.actor,
+    action: "LISTING_PHYSICALLY_VERIFIED",
+    entityType: "LISTING",
+    entityId: listing.id,
+    summary: `Recorded a physical visit for "${listing.title || "Untitled listing"}"`,
+    metadata: {
+      verificationId: created.id,
+      level: "PHYSICALLY",
+      verifiedAt: input.verifiedAt.toISOString(),
+      expiresAt: expiresAt.toISOString(),
+      requestId: request?.id ?? null,
+      evidenceCount: keys.length,
+    },
+    ip: input.ip,
+  });
+  return { ok: true };
+}
+
+export async function declineVerificationRequest(input: {
+  actor: ModerateActor;
+  requestId: string;
+  note?: string | null;
+  ip?: string | null;
+}): Promise<ModerateResult> {
+  const allowed = await requireActiveAdmin(input.actor);
+  if (!allowed.ok) return allowed;
+
+  const request = await db.verificationRequest.findUnique({
+    where: { id: input.requestId },
+    select: {
+      id: true,
+      listingId: true,
+      status: true,
+      listing: { select: { title: true } },
+    },
+  });
+  if (!request) return { ok: false, error: "This visit request does not exist." };
+  if (request.status !== "REQUESTED") return { ok: false, error: "This visit request is already closed." };
+
+  const note = input.note?.trim().slice(0, 1000) || null;
+  await db.verificationRequest.update({
+    where: { id: request.id },
+    data: { status: "DECLINED", adminNote: note },
+  });
+
+  await recordAudit({
+    actor: input.actor,
+    action: "VERIFICATION_REQUEST_DECLINED",
+    entityType: "LISTING",
+    entityId: request.listingId,
+    summary: `Declined a verification visit request for "${request.listing.title || "Untitled listing"}"`,
+    metadata: { requestId: request.id, note },
+    ip: input.ip,
+  });
+  return { ok: true };
+}
+
+export async function revokeVerification(input: {
+  actor: ModerateActor;
+  verificationId: string;
+  ip?: string | null;
+}): Promise<ModerateResult> {
+  const allowed = await requireActiveAdmin(input.actor);
+  if (!allowed.ok) return allowed;
+
+  const verification = await db.listingVerification.findUnique({
+    where: { id: input.verificationId },
+    select: {
+      id: true,
+      listingId: true,
+      level: true,
+      expiresAt: true,
+      listing: { select: { title: true } },
+    },
+  });
+  if (!verification) return { ok: false, error: "This verification does not exist." };
+
+  const now = new Date();
+  await db.listingVerification.update({
+    where: { id: verification.id },
+    data: { expiresAt: now },
+  });
+
+  await recordAudit({
+    actor: input.actor,
+    action: "LISTING_VERIFICATION_REVOKED",
+    entityType: "LISTING",
+    entityId: verification.listingId,
+    summary: `Removed the ${verification.level.toLowerCase()} verification from "${verification.listing.title || "Untitled listing"}"`,
+    metadata: { verificationId: verification.id, previousExpiresAt: verification.expiresAt?.toISOString() ?? null },
     ip: input.ip,
   });
   return { ok: true };

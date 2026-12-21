@@ -108,6 +108,7 @@ export async function closeAccountAction(
         email: null,
         phone: null,
         agencyName: null,
+        reraNumber: null,
         passwordHash: lockedHash,
         notifyEmail: false,
         notifySms: false,

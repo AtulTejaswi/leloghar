@@ -152,7 +152,6 @@ export function SearchFilters({
       {values.sort ? <input type="hidden" name="sort" value={values.sort} /> : null}
       {values.view !== "list" ? <input type="hidden" name="view" value={values.view} /> : null}
       {values.withVideo ? <input type="hidden" name="withVideo" value="1" /> : null}
-      {values.verifiedOnly ? <input type="hidden" name="verifiedOnly" value="1" /> : null}
 
       <Select
         id={`${idPrefix}-category`}
@@ -425,6 +424,14 @@ export function SearchFilters({
             name="withPhotos"
             value="1"
             defaultChecked={values.withPhotos}
+            onChange={autoSubmit}
+          />
+          <Checkbox
+            id={`${idPrefix}-verified`}
+            label="Only physically verified listings"
+            name="verifiedOnly"
+            value="1"
+            defaultChecked={values.verifiedOnly}
             onChange={autoSubmit}
           />
 

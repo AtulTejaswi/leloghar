@@ -44,6 +44,7 @@ export async function GET() {
         role: true,
         status: true,
         agencyName: true,
+        reraNumber: true,
         notifyEmail: true,
         notifySms: true,
         notifySavedSearches: true,

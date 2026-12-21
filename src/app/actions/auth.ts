@@ -397,12 +397,13 @@ export async function applyAgentAction(_prev: FormState, formData: FormData): Pr
 
   const parsed = agentApplicationSchema.safeParse({
     agencyName: formData.get("agencyName"),
+    reraNumber: formData.get("reraNumber"),
     contactNote: formData.get("contactNote") ?? "",
   });
   if (!parsed.success)
     return {
       fieldErrors: fieldErrors(parsed.error),
-      values: keepValues(formData, ["agencyName", "contactNote"]),
+      values: keepValues(formData, ["agencyName", "reraNumber", "contactNote"]),
     };
 
   const pending = await db.agentApplication.findFirst({
@@ -412,7 +413,12 @@ export async function applyAgentAction(_prev: FormState, formData: FormData): Pr
   if (pending) return { notice: "You already have an application in review." };
 
   await db.agentApplication.create({
-    data: { userId: user.id, agencyName: parsed.data.agencyName, contactNote: parsed.data.contactNote },
+    data: {
+      userId: user.id,
+      agencyName: parsed.data.agencyName,
+      reraNumber: parsed.data.reraNumber ?? null,
+      contactNote: parsed.data.contactNote,
+    },
   });
 
   return { notice: "Application sent. An admin will review it." };

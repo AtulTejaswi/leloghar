@@ -25,7 +25,7 @@ npm run build
 | 0 | Foundations & hygiene (FKs, read-path writes, enums, JSON, docs, CI drift) | ✅ Complete |
 | 1 | SEO & landing pages | ✅ Complete |
 | 2 | Search & filter parity | ✅ Complete |
-| 3 | Trust & verification | ⏳ Pending |
+| 3 | Trust & verification (tiers, visits, RERA, freshness, poster trust, photo/text hints) | ✅ Complete |
 | 4 | Property page depth | ⏳ Pending |
 | 5 | Owner & agent tools | ⏳ Pending |
 | 6 | Seeker engagement & market data | ⏳ Pending |
@@ -47,3 +47,10 @@ npm run build
 - Schema is applied with `npx prisma migrate deploy`; tests hit Postgres on port 5433.
 - Legal contact values are env-driven: `SUPPORT_EMAIL`, `GRIEVANCE_EMAIL`, `GRIEVANCE_OFFICER`.
 - Featured-placement cleanup: `npm run jobs:cleanup` (schedule every 5–15 min).
+
+## Phase notes
+
+- Phase 2: see `docs/SEARCH.md`.
+- Phase 3: see `docs/VERIFICATION.md` (physical verification badge validity,
+  owner visit requests, RERA “as supplied”, day 20/40 freshness checks,
+  poster trust, perceptual-hash duplicate hints and description screening).

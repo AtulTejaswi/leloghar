@@ -26,14 +26,16 @@ export const adminListingInclude = {
 } as const;
 
 export async function adminCounts() {
-  const [pending, openReports, agentApplications, suspendedListings, suspendedUsers] = await Promise.all([
-    db.listing.count({ where: { status: "PENDING_REVIEW" } }),
-    db.report.count({ where: { status: { in: ["OPEN", "IN_REVIEW"] } } }),
-    db.agentApplication.count({ where: { status: "PENDING" } }),
-    db.listing.count({ where: { status: "SUSPENDED" } }),
-    db.user.count({ where: { status: "SUSPENDED" } }),
-  ]);
-  return { pending, openReports, agentApplications, suspendedListings, suspendedUsers };
+  const [pending, openReports, agentApplications, verificationRequests, suspendedListings, suspendedUsers] =
+    await Promise.all([
+      db.listing.count({ where: { status: "PENDING_REVIEW" } }),
+      db.report.count({ where: { status: { in: ["OPEN", "IN_REVIEW"] } } }),
+      db.agentApplication.count({ where: { status: "PENDING" } }),
+      db.verificationRequest.count({ where: { status: "REQUESTED" } }),
+      db.listing.count({ where: { status: "SUSPENDED" } }),
+      db.user.count({ where: { status: "SUSPENDED" } }),
+    ]);
+  return { pending, openReports, agentApplications, verificationRequests, suspendedListings, suspendedUsers };
 }
 
 /** Oldest first, so nobody's listing waits behind a newer one (SRS 8: review in 24 hours). */
@@ -80,6 +82,51 @@ export function getAdminListing(id: string) {
         orderBy: { createdAt: "desc" },
         include: { reporter: { select: { name: true, email: true } } },
       },
+      verifications: {
+        orderBy: { createdAt: "desc" },
+        include: { verifiedBy: { select: { name: true, email: true } } },
+      },
+      verificationRequests: {
+        orderBy: { createdAt: "desc" },
+        include: { requestedBy: { select: { name: true, email: true, phone: true } } },
+      },
+    },
+  });
+}
+
+/** Visit requests waiting for an admin, oldest preferred date first. */
+export function verificationRequestQueue() {
+  return db.verificationRequest.findMany({
+    where: { status: "REQUESTED" },
+    orderBy: [{ preferredDate: "asc" }, { createdAt: "asc" }],
+    include: {
+      listing: {
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          publishedAt: true,
+          locality: { select: { name: true } },
+        },
+      },
+      requestedBy: { select: { id: true, name: true, email: true, phone: true } },
+    },
+  });
+}
+
+/** Recently recorded physical verifications whose badge is still active. */
+export function activePhysicalVerifications(now = new Date()) {
+  return db.listingVerification.findMany({
+    where: { level: "PHYSICALLY", expiresAt: { gt: now } },
+    orderBy: { verifiedAt: "desc" },
+    take: 25,
+    select: {
+      id: true,
+      listingId: true,
+      verifiedAt: true,
+      expiresAt: true,
+      listing: { select: { id: true, title: true, status: true } },
+      verifiedBy: { select: { name: true, email: true } },
     },
   });
 }

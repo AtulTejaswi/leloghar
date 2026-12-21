@@ -1,5 +1,6 @@
 import sharp, { type Metadata } from "sharp";
 import { PHOTO_WIDTHS, photoUrl, type PhotoSize } from "@/lib/media";
+import { computeDHash } from "./phash";
 import { putObject } from "./s3";
 
 export { PHOTO_WIDTHS, photoUrl };
@@ -19,6 +20,8 @@ export type ProcessedPhoto = {
   sizeBytes: number;
   /** Base key without a size suffix: listings/<listing>/<photo>. */
   baseKey: string;
+  /** 64-bit difference hash (16 hex chars) for duplicate-photo hints. */
+  perceptualHash: string | null;
 };
 
 export class PhotoRejected extends Error {
@@ -61,6 +64,7 @@ export async function processPhoto(input: {
 
   const baseKey = `listings/${input.listingId}/${input.photoId}`;
   let full = { width: 0, height: 0, sizeBytes: 0 };
+  const perceptualHash = await computeDHash(input.buffer).catch(() => null);
 
   for (const size of Object.keys(PHOTO_WIDTHS) as PhotoSize[]) {
     // No .withMetadata() call: EXIF, including GPS, is dropped on purpose.
@@ -78,5 +82,5 @@ export async function processPhoto(input: {
     }
   }
 
-  return { ...full, baseKey };
+  return { ...full, baseKey, perceptualHash };
 }

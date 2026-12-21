@@ -19,6 +19,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     { href: "/admin/listings", label: "Review queue", count: counts.pending },
     { href: "/admin/reports", label: "Reports", count: counts.openReports },
     { href: "/admin/agents", label: "Agent requests", count: counts.agentApplications },
+    { href: "/admin/verifications", label: "Visit verifications", count: counts.verificationRequests },
     { href: "/admin/users", label: "Users" },
     { href: "/admin/taxonomy", label: "Taxonomy" },
     { href: "/admin/audit", label: "Audit log" },

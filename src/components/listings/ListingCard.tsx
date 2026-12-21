@@ -1,9 +1,10 @@
 import Link from "next/link";
-import type { Listing, ListingPhoto, Locality, PropertyType } from "@prisma/client";
+import type { Listing, ListingPhoto, Locality, PropertyType, VerificationLevel } from "@prisma/client";
 import { formatDate, formatShortPrice, isRecent, pricePerSqft } from "@/lib/format";
 import { isFeaturedActive } from "@/lib/featured";
 import { Badge, Icon } from "@/components/ui";
 import { areaUnitLabel, bhkLabel } from "@/server/listings/labels";
+import { activePhysicalVerification } from "@/server/listings/verification";
 import { FavoriteButton } from "./FavoriteButton";
 import { PhotoCarousel } from "./PhotoCarousel";
 import { PhotoPlaceholder } from "./PhotoPlaceholder";
@@ -13,6 +14,7 @@ export type ListingWithBits = Listing & {
   locality: Locality | null;
   propertyType: PropertyType | null;
   owner?: { name: string; role: string; agencyName: string | null } | null;
+  verifications?: { level: VerificationLevel; verifiedAt: Date; expiresAt: Date | null }[];
   isFavorited?: boolean;
   _count?: { photos: number } | null;
 };
@@ -103,6 +105,7 @@ function Photo({
 }) {
   const cover = listing.photos[0];
   const count = listing._count?.photos ?? listing.photos.length;
+  const physicallyVerified = activePhysicalVerification(listing.verifications, undefined, listing.status);
   return (
     <div className={`relative overflow-hidden ${className}`}>
       {cover ? (
@@ -115,6 +118,7 @@ function Photo({
         <div className="flex flex-wrap gap-1">
           {isFeaturedActive(listing) ? <Badge preset="sponsored" /> : null}
           {isRecent(listing.publishedAt, 3) ? <Badge preset="new" /> : null}
+          {physicallyVerified ? <Badge tone="success">Physically verified</Badge> : null}
         </div>
         {showFavorite ? (
           <div className="pointer-events-auto">

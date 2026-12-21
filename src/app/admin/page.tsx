@@ -17,6 +17,7 @@ export default async function AdminHomePage({ searchParams }: PageProps<"/admin"
     { label: "Waiting for review", value: counts.pending, href: "/admin/listings" },
     { label: "Open reports", value: counts.openReports, href: "/admin/reports" },
     { label: "Agent requests", value: counts.agentApplications, href: "/admin/agents" },
+    { label: "Visit requests", value: counts.verificationRequests, href: "/admin/verifications" },
     { label: "Suspended listings", value: counts.suspendedListings, href: "/admin/listings?status=SUSPENDED" },
     { label: "Suspended users", value: counts.suspendedUsers, href: "/admin/users" },
   ];
@@ -34,7 +35,7 @@ export default async function AdminHomePage({ searchParams }: PageProps<"/admin"
         </p>
       ) : null}
 
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         {cards.map((card) => (
           <li key={card.label}>
             <Link

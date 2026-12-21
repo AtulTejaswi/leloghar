@@ -53,6 +53,42 @@ export default function ListingPolicyPage() {
       </section>
 
       <section>
+        <h2>Verification tiers</h2>
+        <p>We never show one vague &ldquo;Verified&rdquo; badge. Each label means one specific thing:</p>
+        <ul>
+          <li>
+            <strong>Phone verified</strong> is about the poster&apos;s account: the phone number on the
+            account was confirmed by OTP. It says nothing about the property.
+          </li>
+          <li>
+            <strong>Reviewed</strong> means a person checked every new listing against this policy before
+            it went live. It does not mean anyone visited the home.
+          </li>
+          <li>
+            <strong>Physically verified</strong> means a Leloghar team member visited the property in
+            person on a recorded date. The listing page shows &ldquo;Physically verified on &lt;date&gt;&rdquo;.
+            The check is valid for six months. It is removed automatically when the price, place, property
+            type or area changes, and the listing goes back for review.
+          </li>
+        </ul>
+        <p>
+          RERA numbers are shown as supplied by the poster. Leloghar does not verify RERA registration,
+          title documents or ownership papers. A badge is not a guarantee; ask for the papers before you
+          pay.
+        </p>
+      </section>
+
+      <section>
+        <h2>Freshness checks</h2>
+        <p>
+          Around day 20 and day 40 after a listing goes live, we email the owner a one-click link to confirm
+          the home is still available. The page then shows &ldquo;Confirmed available&rdquo; with the date.
+          If the second check gets no reply for 7 days, the listing pauses automatically. The owner can
+          resume it or mark it sold or rented at any time.
+        </p>
+      </section>
+
+      <section>
         <h2>Expiry</h2>
         <p>
           A listing stays live for 60 days. The owner can renew it. Mark it sold or rented as soon as

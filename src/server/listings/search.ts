@@ -12,6 +12,7 @@ import { formatShortPrice } from "@/lib/format";
 import { AREA_UNIT_KEYS, areaToSqFt, pricePerSqFtValue, type AreaUnitKey } from "@/lib/area";
 import { isFeaturedActive } from "@/lib/featured";
 import { areaUnitLabel, facingLabel, furnishingLabel } from "@/server/listings/labels";
+import { physicalVerificationWhere, publicVerificationInclude } from "./verification";
 
 /**
  * Public search (SRCH-01 to SRCH-06, Phase 2 parity).
@@ -455,7 +456,7 @@ export function activeFilterChips(query: SearchQuery, options: ChipOptions): { l
   if (query.withPhotos) chips.push({ label: "With photos", href: hrefWith(query, { withPhotos: undefined }) });
   if (query.withVideo) chips.push({ label: "With video", href: hrefWith(query, { withVideo: undefined }) });
   if (query.verifiedOnly)
-    chips.push({ label: "Verified only", href: hrefWith(query, { verifiedOnly: undefined }) });
+    chips.push({ label: "Physically verified", href: hrefWith(query, { verifiedOnly: undefined }) });
 
   for (const facing of query.facings) {
     const next = listWithout(query.facings, facing);
@@ -508,6 +509,7 @@ export const searchInclude = {
   locality: true,
   propertyType: true,
   owner: { select: { name: true, role: true, agencyName: true } },
+  verifications: publicVerificationInclude,
 } as const;
 
 /** A few live homes in the same locality and deal type, never the listing itself (SRCH-09). */
@@ -658,6 +660,7 @@ export function buildWhere(query: SearchQuery): Prisma.ListingWhereInput {
   }
 
   if (query.withPhotos) and.push({ photos: { some: {} } });
+  if (query.verifiedOnly) and.push(physicalVerificationWhere());
   if (query.bathroomsMin !== undefined) where.bathrooms = { gte: query.bathroomsMin };
   if (query.floorMin !== undefined || query.floorMax !== undefined) {
     where.floor = {

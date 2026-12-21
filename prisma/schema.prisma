@@ -89,6 +89,7 @@ model User {
   emailVerifiedAt DateTime?
   phoneVerifiedAt DateTime?
   agencyName    String?
+  reraNumber    String?
   notifyEmail   Boolean    @default(true)
   notifySms     Boolean    @default(false)
   notifySavedSearches Boolean @default(true)
@@ -117,6 +118,8 @@ model User {
   entitlements      Entitlement[]    @relation("EntitlementUser")
   invoices          Invoice[]        @relation("InvoiceUser")
   emailOutbox       EmailOutbox[]
+  verificationsGiven ListingVerification[] @relation("VerificationActor")
+  verificationRequests VerificationRequest[] @relation("VerificationRequester")
 }
 
 model Session {
@@ -182,6 +185,7 @@ model AgentApplication {
   userId      String
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   agencyName  String
+  reraNumber  String?
   contactNote String?  @db.Text
   status      AgentApplicationStatus @default(PENDING)
   reviewedBy  String?
@@ -190,6 +194,67 @@ model AgentApplication {
   createdAt   DateTime @default(now())
 
   @@index([status])
+}
+
+// ---------------------------------------------------------------------------
+// Phase 3: trust and verification
+// ---------------------------------------------------------------------------
+
+enum VerificationLevel {
+  PHONE
+  REVIEWED
+  PHYSICALLY
+}
+
+/// One verification event. Physically verified rows expire after six months.
+model ListingVerification {
+  id           String            @id @default(cuid())
+  listingId    String
+  listing      Listing           @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  level        VerificationLevel
+  verifiedAt   DateTime
+  verifiedById String?
+  verifiedBy   User?             @relation("VerificationActor", fields: [verifiedById], references: [id], onDelete: SetNull)
+  visitNotes   String?           @db.Text
+  /// Private evidence references (storage keys). Never shown publicly.
+  evidence     Json?
+  expiresAt    DateTime?
+  createdAt    DateTime          @default(now())
+
+  @@index([listingId, level, expiresAt])
+  @@index([verifiedById])
+}
+
+enum VerificationSlot {
+  MORNING
+  AFTERNOON
+  EVENING
+}
+
+enum VerificationRequestStatus {
+  REQUESTED
+  COMPLETED
+  DECLINED
+  CANCELLED
+}
+
+model VerificationRequest {
+  id            String                    @id @default(cuid())
+  listingId     String
+  listing       Listing                   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  requestedById String
+  requestedBy   User                      @relation("VerificationRequester", fields: [requestedById], references: [id], onDelete: Cascade)
+  preferredDate DateTime
+  slot          VerificationSlot
+  status        VerificationRequestStatus @default(REQUESTED)
+  adminNote     String?                   @db.Text
+  completedAt   DateTime?
+  createdAt     DateTime                  @default(now())
+  updatedAt     DateTime                  @updatedAt
+
+  @@index([listingId, status])
+  @@index([status, preferredDate])
+  @@index([requestedById])
 }
 
 /// Ordered photos. sortOrder 0 is the cover photo.
@@ -201,10 +266,13 @@ model ListingPhoto {
   width      Int
   height     Int
   sizeBytes  Int
+  /** 64-bit difference hash (hex) for cross-listing duplicate photo hints. */
+  perceptualHash String?
   sortOrder  Int      @default(0)
   createdAt  DateTime @default(now())
 
   @@index([listingId, sortOrder])
+  @@index([perceptualHash])
 }
 
 model ListingAmenity {
@@ -294,6 +362,8 @@ model Listing {
 
   title          String          @default("")
   description    String          @default("")
+  /** RERA registration supplied by the poster; shown as supplied, not independently checked. */
+  reraNumber     String?
 
   price          Int?
   pricePeriod    PricePeriod?
@@ -325,6 +395,8 @@ model Listing {
   status         ListingStatus   @default(DRAFT)
   publishedAt    DateTime?
   expiresAt      DateTime?
+  /** Last time the owner confirmed the home is still available after a freshness check. */
+  availabilityConfirmedAt DateTime?
   featured       Boolean         @default(false)
   featuredUntil  DateTime?
   featuredPaymentId String?
@@ -339,6 +411,8 @@ model Listing {
   reports        Report[]   @relation("ReportListing")
   favorites      Favorites[]
   payments       Payment[]  @relation("PaymentListing")
+  verifications  ListingVerification[]
+  verificationRequests VerificationRequest[]
 
   @@index([ownerId, status])
   @@index([status, publishedAt])
@@ -463,6 +537,8 @@ model Enquiry {
   status          LeadStatus @default(NEW)
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
+  /** First time the provider moved this enquiry out of NEW. Used for response-time stats. */
+  respondedAt     DateTime?
 
   leadNotes  LeadNote[] @relation("LeadNoteEnquiry")
 

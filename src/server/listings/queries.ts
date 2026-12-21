@@ -1,5 +1,6 @@
 import { db } from "@/server/db";
 import type { ListingStatus } from "@prisma/client";
+import { publicVerificationInclude } from "./verification";
 
 /**
  * Every read here either takes an ownerId or is clearly public.
@@ -12,7 +13,8 @@ export const listingInclude = {
   propertyType: true,
   city: true,
   locality: true,
-  owner: { select: { id: true, name: true, role: true, agencyName: true } },
+  owner: { select: { id: true, name: true, role: true, agencyName: true, reraNumber: true } },
+  verifications: publicVerificationInclude,
 } as const;
 
 export function getOwnedListing(id: string, ownerId: string) {
@@ -30,6 +32,12 @@ export function listOwnerListings(ownerId: string) {
       photos: { orderBy: { sortOrder: "asc" }, take: 1 },
       locality: true,
       propertyType: true,
+      verifications: publicVerificationInclude,
+      verificationRequests: {
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: { id: true, status: true, preferredDate: true, slot: true, createdAt: true },
+      },
     },
   });
 }

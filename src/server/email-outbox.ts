@@ -14,7 +14,7 @@ export type EnqueueEmailInput = {
   toEmail: string;
   subject: string;
   text: string;
-  kind: "ENQUIRY" | "EXPIRY_REMINDER" | "SAVED_SEARCH";
+  kind: "ENQUIRY" | "EXPIRY_REMINDER" | "SAVED_SEARCH" | "AVAILABILITY_CHECK";
   userId?: string | null;
   unsubscribeScope?: UnsubscribeScope | null;
   dedupeKey?: string | null;

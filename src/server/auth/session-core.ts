@@ -12,6 +12,7 @@ export type SessionUser = {
   phone: string | null;
   role: Role;
   agencyName: string | null;
+  reraNumber?: string | null;
   notifyEmail: boolean;
   notifySms: boolean;
   notifySavedSearches: boolean;
@@ -96,6 +97,7 @@ export async function resolveSession(token: string | undefined): Promise<Session
     phone: u.phone,
     role: u.role,
     agencyName: u.agencyName,
+    reraNumber: u.reraNumber,
     notifyEmail: u.notifyEmail,
     notifySms: u.notifySms,
     notifySavedSearches: u.notifySavedSearches,

@@ -66,16 +66,29 @@ export default async function ProfilePage({ searchParams }: PageProps<"/account/
             <dt className="text-ink-faint">Email</dt>
             <dd className="mt-0.5 flex flex-wrap items-center gap-2">
               {user.email ?? "Not added"}
-              {user.email ? emailVerified ? <Badge tone="brand">Verified</Badge> : <Badge>Not verified</Badge> : null}
+              {user.email ? emailVerified ? <Badge tone="brand">Email verified</Badge> : <Badge>Not verified</Badge> : null}
             </dd>
           </div>
           <div>
             <dt className="text-ink-faint">Mobile</dt>
             <dd className="mt-0.5 flex flex-wrap items-center gap-2">
               {user.phone ?? "Not added"}
-              {user.phone ? phoneVerified ? <Badge tone="brand">Verified</Badge> : <Badge>Not verified</Badge> : null}
+              {user.phone ? phoneVerified ? <Badge tone="brand">Phone verified</Badge> : <Badge>Not verified</Badge> : null}
             </dd>
           </div>
+          {user.role === "AGENT" ? (
+            <div className="sm:col-span-2">
+              <dt className="text-ink-faint">RERA number (as supplied)</dt>
+              <dd className="mt-0.5">
+                {user.reraNumber ?? "Not added"}
+                {user.reraNumber ? (
+                  <span className="mt-0.5 block text-[12px] text-ink-faint">
+                    Shown as supplied. Leloghar does not verify RERA registration.
+                  </span>
+                ) : null}
+              </dd>
+            </div>
+          ) : null}
         </dl>
 
         <ProfileForm

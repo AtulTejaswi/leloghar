@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { reraNumberSchema } from "@/lib/rera";
 
 /** Shared validation. The form and the server use these same schemas. */
 
@@ -90,6 +91,7 @@ export const profileSchema = z.object({
 
 export const agentApplicationSchema = z.object({
   agencyName: z.string().trim().min(2, "Enter your agency name").max(120),
+  reraNumber: reraNumberSchema,
   contactNote: z.string().trim().max(500, "Keep it under 500 characters").optional().default(""),
 });
 

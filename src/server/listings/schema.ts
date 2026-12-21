@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { AreaType, AreaUnit, ListingStatus } from "@prisma/client";
+import { reraNumberSchema } from "@/lib/rera";
 
 /**
  * One set of field rules, used by the form, the autosave route and the submit action.
@@ -32,6 +33,7 @@ export const listingDraftSchema = z.object({
   society: text(120),
   title: text(120),
   description: text(4000),
+  reraNumber: reraNumberSchema,
 
   price: int(0, 100_000_000_000, "Enter a price in rupees"),
   pricePeriod: z.preprocess(empty, z.enum(["MONTH", "YEAR"]).optional()),

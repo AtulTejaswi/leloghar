@@ -292,8 +292,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         <ol className="grid gap-4 sm:grid-cols-3">
           {[
             { n: "1", title: "You post the facts", body: "Price, area, locality and photos. The form asks for each one." },
-            { n: "2", title: "A person reviews it", body: "We check the listing before it goes live. We may ask for a change or refuse it with a reason." },
-            { n: "3", title: "Changes go back for review", body: "A live listing that changes price, place, type or area is checked again." },
+            { n: "2", title: "A person reviews it", body: "Every new listing is checked before it goes live. That is the Reviewed tier, not a visit." },
+            { n: "3", title: "A visit can add the badge", body: "A team visit can add Physically verified for six months. Material changes send it back for review." },
           ].map((step) => (
             <li key={step.n}>
               <p className="font-display text-4xl leading-none text-clay">{step.n}</p>
@@ -303,7 +303,10 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           ))}
         </ol>
         <p className="text-[13px] text-ink-soft">
-          We do not check title documents. A listing is not a guarantee. Ask for the papers before you pay.
+          Phone verified is about the poster&apos;s account, not the home. Physically verified means a
+          Leloghar team member visited on a recorded date; the badge expires after six months and drops off
+          when price, place, type or area changes. We do not check title documents or RERA registration, and
+          a listing is not a guarantee. Ask for the papers before you pay.
         </p>
       </section>
 

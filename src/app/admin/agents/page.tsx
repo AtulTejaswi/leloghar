@@ -67,6 +67,11 @@ export default async function AgentRequestsPage({ searchParams }: PageProps<"/ad
                 {application.user.email ? ` · ${application.user.email}` : ""}
                 {application.user.phone ? ` · ${application.user.phone}` : ""}
               </p>
+              {application.reraNumber ? (
+                <p className="mt-1 text-[13px] text-ink-soft">
+                  RERA (as supplied): {application.reraNumber} · copied to the user profile on approval. Not independently verified.
+                </p>
+              ) : null}
               {application.contactNote ? <p className="mt-1 text-sm text-ink">{application.contactNote}</p> : null}
               {application.reviewReason ? (
                 <p className="mt-1 text-[13px] text-ink-soft">

@@ -10,8 +10,11 @@ import { passAdminSecondFactor } from "@/server/auth/session";
 import { consumeRateLimit } from "@/server/auth/rate-limit";
 import { recordAudit } from "@/server/admin/audit";
 import {
+  completeVerification,
   decideListing,
+  declineVerificationRequest,
   restoreListing,
+  revokeVerification,
   reviewAgentApplication,
   reviewReport,
   setUserStatus,
@@ -224,6 +227,74 @@ export async function reviewAgentApplicationAction(formData: FormData): Promise<
 
   revalidatePath("/admin/agents");
   backTo("/admin/agents", result);
+}
+
+// ---------------------------------------------------------------------------
+// Verification visits (Phase 3)
+// ---------------------------------------------------------------------------
+
+function parseVisitDate(value: string | null): Date {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return new Date(NaN);
+  // Noon UTC keeps the calendar date stable across Indian and server time zones.
+  return new Date(`${value}T12:00:00.000Z`);
+}
+
+export async function completeVerificationAction(formData: FormData): Promise<void> {
+  const user = await requireAdmin();
+  const listingId = text(formData, "listingId") ?? "";
+  const requestId = text(formData, "requestId") || null;
+  const verifiedAt = parseVisitDate(text(formData, "verifiedDate"));
+  const evidenceKeys = (text(formData, "evidenceKeys") ?? "")
+    .split(/[\n,]+/)
+    .map((key) => key.trim())
+    .filter(Boolean);
+
+  const result = await completeVerification({
+    actor: { id: user.id, email: user.email },
+    listingId,
+    requestId,
+    verifiedAt,
+    visitNotes: text(formData, "visitNotes"),
+    evidenceKeys,
+    ip: await clientIp(),
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/verifications");
+  revalidatePath(`/admin/listings/${listingId}`);
+  revalidatePath("/search");
+  revalidatePath(`/property/${listingId}`);
+  backTo("/admin/verifications", result);
+}
+
+export async function declineVerificationRequestAction(formData: FormData): Promise<void> {
+  const user = await requireAdmin();
+  const requestId = text(formData, "requestId") ?? "";
+  const result = await declineVerificationRequest({
+    actor: { id: user.id, email: user.email },
+    requestId,
+    note: text(formData, "note"),
+    ip: await clientIp(),
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/verifications");
+  backTo("/admin/verifications", result);
+}
+
+export async function revokeVerificationAction(formData: FormData): Promise<void> {
+  const user = await requireAdmin();
+  const verificationId = text(formData, "verificationId") ?? "";
+  const result = await revokeVerification({
+    actor: { id: user.id, email: user.email },
+    verificationId,
+    ip: await clientIp(),
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/verifications");
+  revalidatePath("/search");
+  backTo("/admin/verifications", result);
 }
 
 // ---------------------------------------------------------------------------
