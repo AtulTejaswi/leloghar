@@ -24,7 +24,7 @@ npm run build
 |-------|-------|--------|
 | 0 | Foundations & hygiene (FKs, read-path writes, enums, JSON, docs, CI drift) | ✅ Complete |
 | 1 | SEO & landing pages | ✅ Complete |
-| 2 | Search & filter parity | ⏳ Pending |
+| 2 | Search & filter parity | ✅ Complete |
 | 3 | Trust & verification | ⏳ Pending |
 | 4 | Property page depth | ⏳ Pending |
 | 5 | Owner & agent tools | ⏳ Pending |

@@ -5,30 +5,52 @@ import { Button, EmptyState, FilterChip, Icon, Input, Notice, PageHeader, Pagina
 import { ListingCard, ListingRow } from "@/components/listings/ListingCard";
 import { MobileFilters } from "@/components/search/MobileFilters";
 import { NavSelect } from "@/components/search/NavSelect";
+import { SearchBar } from "@/components/search/SearchBar";
+import { SearchMap } from "@/components/search/SearchMap";
 import { SearchFilters, type FilterValues } from "@/components/search/SearchFilters";
 import { BUDGET_BANDS } from "@/lib/budgets";
+import { formatShortPrice } from "@/lib/format";
+import { isFeaturedActive } from "@/lib/featured";
+import { listingMapPoint } from "@/lib/geo";
 import { getCurrentUser } from "@/server/auth/session";
 import { saveSearchAction } from "@/app/actions/saved-searches";
 import {
+  ALL_FILTER_CHANGES,
   activeFilterChips,
   filterHrefs,
   hasFilters,
+  hrefWith,
   parseSearchParams,
   searchListings,
   searchOptions,
+  searchQueryToParams,
   SEARCH_PAGE_SIZE,
   type SearchQuery,
   type SortKey,
 } from "@/server/listings/search";
 
+function placeLabel(query: SearchQuery): string {
+  if (query.localities.length === 0) return site.city;
+  return query.localities.map((slug) => slug.replace(/-/g, " ")).join(", ");
+}
+
+function categoryNoun(query: SearchQuery): string {
+  if (query.category === "PLOT") return "Plots and land";
+  if (query.category === "COMMERCIAL") return "Commercial spaces";
+  return "Homes";
+}
+
 export async function generateMetadata({ searchParams }: PageProps<"/search">): Promise<Metadata> {
   const query = parseSearchParams(await searchParams);
   const word = query.type === "RENT" ? "for rent" : "for sale";
-  const place = query.locality ? query.locality.replace(/-/g, " ") : site.city;
-  const size = query.bedrooms ? `${query.bedrooms} BHK` : "homes";
+  const place = placeLabel(query);
+  const size = query.bedrooms.length
+    ? query.bedrooms.map((count) => (count >= 5 ? "5+ BHK" : `${count} BHK`)).join(", ")
+    : categoryNoun(query).toLowerCase();
+  const extra = query.q ? ` matching “${query.q}”` : "";
   return {
-    title: `${size} ${word} in ${place}`,
-    description: `Search ${word} homes in ${place} on ${site.name}. Compare price, area and locality and contact owners directly.`,
+    title: `${size} ${word} in ${place}${extra}`,
+    description: `Search ${word} ${categoryNoun(query).toLowerCase()} in ${place} on ${site.name}. Compare price, area and locality and contact owners directly.`,
     // Search result combinations are kept out of the index; curated landing pages are indexed instead.
     robots: { index: false, follow: true },
   };
@@ -36,51 +58,21 @@ export async function generateMetadata({ searchParams }: PageProps<"/search">): 
 
 const sortLabels: Record<SortKey, string> = {
   newest: "Newest",
+  relevance: "Relevance",
   price_asc: "Price: low to high",
   price_desc: "Price: high to low",
+  area_asc: "Area: small to large",
+  area_desc: "Area: large to small",
+  psf_asc: "Price per sq ft: low to high",
+  psf_desc: "Price per sq ft: high to low",
+  updated: "Recently updated",
 };
 
-/** Builds a search link from the parsed query, with the given changes. */
 function makeHref(query: SearchQuery, changes: Record<string, string | undefined> = {}, page?: number) {
-  const params = new URLSearchParams();
-  params.set("type", query.type === "RENT" ? "rent" : "buy");
-  if (query.locality) params.set("locality", query.locality);
-  if (query.propertyType) params.set("propertyType", query.propertyType);
-  if (query.minPrice !== undefined) params.set("minPrice", String(query.minPrice));
-  if (query.maxPrice !== undefined) params.set("maxPrice", String(query.maxPrice));
-  if (query.bedrooms) params.set("bedrooms", String(query.bedrooms));
-  if (query.furnishing) params.set("furnishing", query.furnishing);
-  if (query.areaMin !== undefined) params.set("areaMin", String(query.areaMin));
-  if (query.areaMax !== undefined) params.set("areaMax", String(query.areaMax));
-  if (query.areaMin !== undefined || query.areaMax !== undefined) params.set("areaUnit", query.areaUnit);
-  if (query.areaType) params.set("areaType", query.areaType);
-  if (query.ready) params.set("ready", "1");
-  if (query.postedBy) params.set("postedBy", query.postedBy);
-  if (query.sort !== "newest") params.set("sort", query.sort);
-  if (query.view === "grid") params.set("view", "grid");
-
-  for (const [key, value] of Object.entries(changes)) {
-    if (value === undefined) params.delete(key);
-    else params.set(key, value);
-  }
-  if (page && page > 1) params.set("page", String(page));
-
-  return `/search?${params.toString()}`;
+  return hrefWith(query, changes, page);
 }
 
-const CLEARED = {
-  locality: undefined,
-  propertyType: undefined,
-  minPrice: undefined,
-  maxPrice: undefined,
-  bedrooms: undefined,
-  furnishing: undefined,
-  areaMin: undefined,
-  areaMax: undefined,
-  areaType: undefined,
-  ready: undefined,
-  postedBy: undefined,
-};
+const CLEARED = ALL_FILTER_CHANGES;
 
 export default async function SearchPage({ searchParams }: PageProps<"/search">) {
   const params = await searchParams;
@@ -95,22 +87,35 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     getCurrentUser(),
   ]);
 
-  const localityName = options.localities.find((locality) => locality.slug === query.locality)?.name;
-  const place = localityName ?? site.city;
-  const heading = `Homes ${typeLabel} in ${place}`;
-  const summary = `${total} ${total === 1 ? "home" : "homes"} ${typeLabel} in ${place}`;
+  const localityNames = query.localities.map(
+    (slug) => options.localities.find((locality) => locality.slug === slug)?.name ?? slug.replace(/-/g, " "),
+  );
+  const place = localityNames.length > 0 ? localityNames.join(", ") : site.city;
+  const noun = categoryNoun(query);
+  const heading = `${noun} ${typeLabel} in ${place}`;
+  const summary = `${total} ${total === 1 ? "result" : "results"} ${typeLabel} in ${place}`;
   const grid = query.view === "grid";
+  const viewingMap = query.view === "map";
 
   const chips = activeFilterChips(query, options);
   const filtersActive = hasFilters(query);
   const clearHref = makeHref(query, CLEARED);
 
+  // Keyword bar keeps the current filters but replaces the keyword.
+  const preservedParams = searchQueryToParams(query);
+  preservedParams.delete("q");
+  preservedParams.delete("page");
+  preservedParams.delete("type");
+  const preserved = Array.from(preservedParams.entries());
+
   // Sort, view and the phone quick filters each carry their own URL.
-  const sortOptions = (Object.keys(sortLabels) as SortKey[]).map((key) => ({
-    value: key,
-    label: sortLabels[key],
-    href: makeHref(query, { sort: key === "newest" ? undefined : key }),
-  }));
+  const sortOptions = (Object.keys(sortLabels) as SortKey[])
+    .filter((key) => key !== "relevance" || Boolean(query.q))
+    .map((key) => ({
+      value: key,
+      label: sortLabels[key],
+      href: makeHref(query, { sort: key === (query.q ? "relevance" : "newest") ? undefined : key }),
+    }));
 
   const bands = BUDGET_BANDS[deal];
   const bandHref = (band: (typeof bands)[number]) =>
@@ -141,7 +146,11 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     ...bands.map((band, index) => ({ value: String(index), label: band.label, href: bandHref(band) })),
   ];
   const localityQuickOptions = [
-    { value: "", label: `All of ${site.city}`, href: makeHref(query, { locality: undefined }) },
+    {
+      value: "",
+      label: query.localities.length > 1 ? `${query.localities.length} localities` : `All of ${site.city}`,
+      href: makeHref(query, { locality: undefined }),
+    },
     ...options.localities.map((locality) => ({
       value: locality.slug,
       label: locality.name,
@@ -149,28 +158,44 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     })),
   ];
   const bhkQuickOptions = [
-    { value: "", label: "Any BHK", href: makeHref(query, { bedrooms: undefined }) },
+    {
+      value: "",
+      label: query.bedrooms.length > 1 ? `${query.bedrooms.length} BHK options` : "Any BHK",
+      href: makeHref(query, { bedrooms: undefined }),
+    },
     ...[1, 2, 3, 4, 5].map((count) => ({
       value: String(count),
-      label: count === 5 ? "5+ BHK" : `${count}+ BHK`,
+      label: count === 5 ? "5+ BHK" : `${count} BHK`,
       href: makeHref(query, { bedrooms: String(count) }),
     })),
   ];
 
   const filterValues: FilterValues = {
     type: deal,
-    locality: query.locality ?? "",
+    q: query.q ?? "",
+    category: query.category,
+    localities: query.localities,
     minPrice: query.minPrice === undefined ? "" : String(query.minPrice),
     maxPrice: query.maxPrice === undefined ? "" : String(query.maxPrice),
-    bedrooms: query.bedrooms === undefined ? "" : String(query.bedrooms),
-    propertyType: query.propertyType ?? "",
-    furnishing: query.furnishing ?? "",
+    bedrooms: query.bedrooms.map(String),
+    propertyTypes: query.propertyTypes,
+    furnishings: query.furnishings,
     areaMin: query.areaMin === undefined ? "" : String(query.areaMin),
     areaMax: query.areaMax === undefined ? "" : String(query.areaMax),
     areaUnit: query.areaUnit,
     areaType: query.areaType ?? "",
     ready: query.ready,
     postedBy: query.postedBy ?? "",
+    withPhotos: query.withPhotos,
+    withVideo: query.withVideo,
+    verifiedOnly: query.verifiedOnly,
+    facings: query.facings,
+    bathroomsMin: query.bathroomsMin === undefined ? "" : String(query.bathroomsMin),
+    floorMin: query.floorMin === undefined ? "" : String(query.floorMin),
+    floorMax: query.floorMax === undefined ? "" : String(query.floorMax),
+    maxAge: query.maxAgeYears === undefined ? "" : String(query.maxAgeYears),
+    possessionBy: query.possessionBy === undefined ? "" : String(query.possessionBy),
+    amenities: query.amenities,
     sort: query.sort,
     view: query.view,
   };
@@ -179,7 +204,10 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const currentHref = makeHref(query);
   const currentQuery = currentHref.slice(currentHref.indexOf("?") + 1);
   const defaultSearchName = [
-    query.bedrooms ? `${query.bedrooms} BHK` : null,
+    query.bedrooms.length
+      ? query.bedrooms.map((count) => (count >= 5 ? "5+ BHK" : `${count} BHK`)).join(", ")
+      : null,
+    query.category === "RESIDENTIAL" ? null : noun,
     typeLabel,
     `in ${place}`,
   ]
@@ -204,6 +232,29 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       active ? "bg-brand text-white" : "text-ink-soft hover:text-ink"
     }`;
 
+  const pins = rows.flatMap((listing) => {
+    const point = listingMapPoint(listing);
+    if (!point) return [];
+    return [
+      {
+        id: listing.id,
+        lat: point.lat,
+        lng: point.lng,
+        title: listing.title || "Home",
+        price: listing.price === null ? "Price on request" : formatShortPrice(listing.price, listing.pricePeriod),
+        meta: [
+          listing.bedrooms ? `${listing.bedrooms} BHK` : null,
+          listing.locality?.name ?? null,
+          listing.areaValue && listing.areaUnit ? `${listing.areaValue.toLocaleString("en-IN")} ${listing.areaUnit.replace("_", " ").toLowerCase()}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        href: `/property/${listing.id}`,
+        featured: isFeaturedActive(listing),
+      },
+    ];
+  });
+
   return (
     <div className="flex flex-col gap-5 py-2">
       <PageHeader
@@ -219,9 +270,9 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
             >
               <Link
                 href={makeHref(query, { view: undefined })}
-                aria-current={!grid ? "true" : undefined}
+                aria-current={!grid && !viewingMap ? "true" : undefined}
                 aria-label="List view"
-                className={viewClass(!grid)}
+                className={viewClass(!grid && !viewingMap)}
               >
                 <Icon name="list" size={16} />
               </Link>
@@ -233,10 +284,20 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
               >
                 <Icon name="grid" size={16} />
               </Link>
+              <Link
+                href={makeHref(query, { view: "map" })}
+                aria-current={viewingMap ? "true" : undefined}
+                aria-label="Map view"
+                className={viewClass(viewingMap)}
+              >
+                <Icon name="map-pin" size={16} />
+              </Link>
             </div>
           </>
         }
       />
+
+      <SearchBar type={deal} defaultQuery={query.q ?? ""} preserved={preserved} />
 
       {savedNow || savedError ? (
         <Notice tone={savedError ? "danger" : "success"}>
@@ -256,7 +317,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       {chips.length > 0 ? (
         <div className="flex flex-wrap items-center gap-1.5">
           {chips.map((chip) => (
-            <FilterChip key={chip.label} href={chip.href}>
+            <FilterChip key={`${chip.label}-${chip.href}`} href={chip.href}>
               {chip.label}
             </FilterChip>
           ))}
@@ -314,7 +375,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
                 id="quick-locality"
                 label="Locality"
                 labelHidden
-                value={query.locality ?? ""}
+                value={query.localities.length === 1 ? query.localities[0] : ""}
                 options={localityQuickOptions}
               />
               <NavSelect
@@ -328,7 +389,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
                 id="quick-bhk"
                 label="BHK"
                 labelHidden
-                value={query.bedrooms ? String(query.bedrooms) : ""}
+                value={query.bedrooms.length === 1 ? String(query.bedrooms[0]) : ""}
                 options={bhkQuickOptions}
               />
             </div>
@@ -336,7 +397,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
           {rows.length === 0 ? (
             <EmptyState
-              title={`No homes ${typeLabel} with these filters`}
+              title={`No ${noun.toLowerCase()} ${typeLabel} with these filters`}
               description="Remove one filter to see more homes. Every published listing that matches is shown."
               action={
                 <ul className="flex flex-col gap-2 text-sm sm:flex-row sm:flex-wrap sm:gap-x-4">
@@ -366,6 +427,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
                 )
               }
             />
+          ) : viewingMap ? (
+            <SearchMap pins={pins} />
           ) : grid ? (
             <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {rows.map((listing) => (
@@ -383,6 +446,15 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
               ))}
             </ul>
           )}
+
+          {viewingMap && total > 0 ? (
+            <p className="text-sm text-ink-soft">
+              Showing {rows.length} of {total} on the map for this page. Pins are rounded to protect exact addresses.{" "}
+              <Link href={makeHref(query, { view: undefined })} className="font-medium text-brand hover:underline">
+                Switch to list
+              </Link>
+            </p>
+          ) : null}
 
           <Pagination
             page={query.page}

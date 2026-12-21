@@ -26,10 +26,13 @@ export function formatShortPrice(value: number, period?: string | null): string 
   return formatRupees(value);
 }
 
-/** Price per sq ft, only when price and area are both known in sq ft. */
+import { pricePerSqFtValue } from "@/lib/area";
+
+/** Price per sq ft, converted from any area unit. */
 export function pricePerSqft(price: number | null, areaValue: number | null, areaUnit: string | null): string | null {
-  if (!price || !areaValue || areaUnit !== "SQ_FT") return null;
-  return `${formatRupees(Math.round(price / areaValue))} / sq ft`;
+  const value = pricePerSqFtValue(price, areaValue, areaUnit);
+  if (value === null) return null;
+  return `${formatRupees(Math.round(value))} / sq ft`;
 }
 
 /** 850 -> "850 sq ft" */

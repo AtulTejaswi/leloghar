@@ -33,6 +33,9 @@ export const areaUnitLabel: Record<AreaUnit, string> = {
   SQ_FT: "sq ft",
   SQ_M: "sq m",
   SQ_YD: "sq yd",
+  GUNTHA: "guntha",
+  ACRE: "acre",
+  HECTARE: "hectare",
 };
 
 export const furnishingLabel: Record<Furnishing, string> = {

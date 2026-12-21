@@ -10,7 +10,7 @@ type Deal = "buy" | "rent";
 
 const BHK_OPTIONS = [1, 2, 3, 4, 5].map((count) => ({
   value: String(count),
-  label: count === 5 ? "5+" : `${count}+`,
+  label: count === 5 ? "5+ BHK" : `${count} BHK`,
 }));
 
 const LIST_ID = "home-locality-list";
@@ -89,14 +89,15 @@ export function SearchBlock({ localities }: { localities: LocalityOption[] }) {
 
       <div ref={root} className="relative flex min-w-0 flex-1 flex-col gap-1.5">
         <label htmlFor="home-locality" className="text-small font-medium text-ink">
-          Locality
+          Locality or keyword
         </label>
         <input
           id="home-locality"
-          type="text"
+          name="q"
+          type="search"
           role="combobox"
           autoComplete="off"
-          placeholder="Start typing, for example Baner"
+          placeholder="Try Baner 2 BHK, a society or a keyword"
           value={text}
           onChange={(event) => onTextChange(event.target.value)}
           onFocus={() => setOpen(true)}

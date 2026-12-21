@@ -10,9 +10,8 @@ import {
   localityRedirectTarget,
   relatedLandingGroups,
   resolveLanding,
-  type LandingConfig,
 } from "@/server/listings/landing";
-import { parseSearchParams, searchListings, SEARCH_PAGE_SIZE } from "@/server/listings/search";
+import { parseSearchParams, searchHref as buildSearchHref, searchListings, SEARCH_PAGE_SIZE } from "@/server/listings/search";
 
 function absolute(path: string): string {
   return path.startsWith("http") ? path : `${appUrl()}${path.startsWith("/") ? "" : "/"}${path}`;
@@ -20,18 +19,6 @@ function absolute(path: string): string {
 
 function pageFrom(searchParams: Record<string, string | string[] | undefined>): number {
   return parseSearchParams(searchParams).page;
-}
-
-function searchHref(config: LandingConfig): string {
-  const query = config.query;
-  const params = new URLSearchParams();
-  params.set("type", query.type === "RENT" ? "rent" : "buy");
-  if (query.locality) params.set("locality", query.locality);
-  if (query.propertyType) params.set("propertyType", query.propertyType);
-  if (query.minPrice !== undefined) params.set("minPrice", String(query.minPrice));
-  if (query.maxPrice !== undefined) params.set("maxPrice", String(query.maxPrice));
-  if (query.bedrooms) params.set("bedrooms", String(query.bedrooms));
-  return `/search?${params.toString()}`;
 }
 
 export async function generateMetadata({ params, searchParams }: PageProps<"/[city]/[...slug]">): Promise<Metadata> {
@@ -97,7 +84,7 @@ export default async function LandingPage({ params, searchParams }: PageProps<"/
     })),
   };
   const groups = relatedLandingGroups(config, inventory);
-  const refineHref = searchHref(config);
+  const refineHref = buildSearchHref(config.query);
   const word = config.deal === "RENT" ? "for rent" : "for sale";
 
   return (

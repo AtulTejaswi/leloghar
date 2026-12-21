@@ -130,6 +130,9 @@ const areaUnitOptions = [
   { value: "SQ_FT", label: "sq ft" },
   { value: "SQ_M", label: "sq m" },
   { value: "SQ_YD", label: "sq yd" },
+  { value: "GUNTHA", label: "guntha" },
+  { value: "ACRE", label: "acre" },
+  { value: "HECTARE", label: "hectare" },
 ];
 
 const furnishingOptions = [

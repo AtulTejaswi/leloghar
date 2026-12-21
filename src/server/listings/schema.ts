@@ -42,7 +42,7 @@ export const listingDraftSchema = z.object({
 
   areaValue: int(1, 1_000_000, "Enter the area"),
   areaType: z.preprocess(empty, z.enum(["CARPET", "BUILT_UP", "SUPER_BUILT_UP", "PLOT"]).optional()),
-  areaUnit: z.preprocess(empty, z.enum(["SQ_FT", "SQ_M", "SQ_YD"]).optional()),
+  areaUnit: z.preprocess(empty, z.enum(["SQ_FT", "SQ_M", "SQ_YD", "GUNTHA", "ACRE", "HECTARE"]).optional()),
 
   bedrooms: int(0, 20),
   bathrooms: int(0, 20),
@@ -101,7 +101,7 @@ export function publishProblems(listing: PublishableListing): string[] {
     problems.push("Choose whether the rent is per month or per year.");
   if (!listing.areaValue || listing.areaValue <= 0) problems.push("Enter the area.");
   if (!listing.areaType) problems.push("Choose the area type: carpet, built-up, super built-up or plot.");
-  if (!listing.areaUnit) problems.push("Choose the area unit: sq ft, sq m or sq yd.");
+  if (!listing.areaUnit) problems.push("Choose an area unit: sq ft, sq m, sq yd, guntha, acre or hectare.");
   if (listing.photoCount === 0) problems.push("Add at least one photo.");
   if (listing.isPlot && listing.areaType && listing.areaType !== "PLOT")
     problems.push("A plot should use plot area.");

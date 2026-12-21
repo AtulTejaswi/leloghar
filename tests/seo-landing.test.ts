@@ -65,12 +65,12 @@ describe("Phase 1: SEO landing pages", () => {
       expect(localityLanding?.kind).toBe("locality");
       expect(localityLanding?.deal).toBe("RENT");
       expect(localityLanding?.intro).toBe("A quiet test neighbourhood.");
-      expect(localityLanding?.query.locality).toBe(locality.slug);
+      expect(localityLanding?.query.localities).toEqual([locality.slug]);
 
       const bhk = await resolveLanding("pune", [locality.slug, "2-bhk-flats-for-rent"]);
       expect(bhk?.kind).toBe("locality-bhk");
       expect(bhk?.bedrooms).toBe(2);
-      expect(bhk?.query.bedrooms).toBe(2);
+      expect(bhk?.query.bedrooms).toEqual([2]);
       expect(bhk?.canonicalPath).toBe(`/pune/${locality.slug}/2-bhk-flats-for-rent`);
 
       const budget = await resolveLanding("pune", ["under-50-lakh-flats-for-sale"]);
@@ -79,7 +79,7 @@ describe("Phase 1: SEO landing pages", () => {
 
       const typeLanding = await resolveLanding("pune", [`${propertyType.slug}-for-sale`]);
       expect(typeLanding?.kind).toBe("property-type");
-      expect(typeLanding?.query.propertyType).toBe(propertyType.slug);
+      expect(typeLanding?.query.propertyTypes).toEqual([propertyType.slug]);
 
       expect(await resolveLanding("pune", ["does-not-exist"])).toBeNull();
       expect(await resolveLanding("mumbai", ["flats-for-sale"])).toBeNull();

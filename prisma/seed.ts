@@ -33,14 +33,45 @@ const localities: { name: string; slug: string }[] = [
   { name: "Dhanori", slug: "dhanori" },
 ];
 
-const propertyTypes = [
-  { name: "Apartment", slug: "apartment", residential: true },
-  { name: "Independent house", slug: "independent-house", residential: true },
-  { name: "Villa", slug: "villa", residential: true },
-  { name: "Builder floor", slug: "builder-floor", residential: true },
-  { name: "Plot", slug: "plot", residential: true },
-  { name: "Office", slug: "office", residential: false },
-  { name: "Shop", slug: "shop", residential: false },
+const localityCoords: Record<string, { lat: number; lng: number }> = {
+  kothrud: { lat: 18.5074, lng: 73.8077 },
+  baner: { lat: 18.559, lng: 73.7868 },
+  aundh: { lat: 18.5595, lng: 73.8078 },
+  wakad: { lat: 18.5975, lng: 73.762 },
+  "hinjewadi-phase-1": { lat: 18.5913, lng: 73.7389 },
+  "hinjewadi-phase-2": { lat: 18.5983, lng: 73.7125 },
+  "pimple-saudagar": { lat: 18.5975, lng: 73.7997 },
+  pimpri: { lat: 18.6279, lng: 73.8009 },
+  nigdi: { lat: 18.6512, lng: 73.7697 },
+  chinchwad: { lat: 18.6417, lng: 73.7997 },
+  kharadi: { lat: 18.5515, lng: 73.943 },
+  "viman-nagar": { lat: 18.5679, lng: 73.9143 },
+  "kalyani-nagar": { lat: 18.5484, lng: 73.9033 },
+  "koregaon-park": { lat: 18.5362, lng: 73.8939 },
+  hadapsar: { lat: 18.5089, lng: 73.926 },
+  "magarpatta-city": { lat: 18.5158, lng: 73.928 },
+  "nibm-road": { lat: 18.463, lng: 73.9 },
+  kondhwa: { lat: 18.463, lng: 73.89 },
+  warje: { lat: 18.487, lng: 73.796 },
+  "karve-nagar": { lat: 18.4895, lng: 73.818 },
+  erandwane: { lat: 18.505, lng: 73.827 },
+  "deccan-gymkhana": { lat: 18.516, lng: 73.841 },
+  shivajinagar: { lat: 18.5308, lng: 73.8475 },
+  vishrantwadi: { lat: 18.587, lng: 73.881 },
+  dhanori: { lat: 18.589, lng: 73.896 },
+};
+
+const propertyTypes: { name: string; slug: string; category: "RESIDENTIAL" | "COMMERCIAL" | "PLOT" }[] = [
+  { name: "Apartment", slug: "apartment", category: "RESIDENTIAL" },
+  { name: "Independent house", slug: "independent-house", category: "RESIDENTIAL" },
+  { name: "Villa", slug: "villa", category: "RESIDENTIAL" },
+  { name: "Builder floor", slug: "builder-floor", category: "RESIDENTIAL" },
+  { name: "Plot", slug: "plot", category: "PLOT" },
+  { name: "Agricultural land", slug: "agricultural-land", category: "PLOT" },
+  { name: "Office", slug: "office", category: "COMMERCIAL" },
+  { name: "Shop", slug: "shop", category: "COMMERCIAL" },
+  { name: "Showroom", slug: "showroom", category: "COMMERCIAL" },
+  { name: "Warehouse", slug: "warehouse", category: "COMMERCIAL" },
 ];
 
 const amenities: { name: string; category: string }[] = [
@@ -87,18 +118,28 @@ async function main() {
   });
 
   for (const locality of localities) {
+    const coords = localityCoords[locality.slug];
     await db.locality.upsert({
       where: { cityId_slug: { cityId: city.id, slug: locality.slug } },
-      update: { name: locality.name },
-      create: { name: locality.name, slug: locality.slug, cityId: city.id },
+      update: { name: locality.name, ...(coords ?? {}) },
+      create: { name: locality.name, slug: locality.slug, cityId: city.id, ...(coords ?? {}) },
     });
   }
 
   for (const [index, type] of propertyTypes.entries()) {
     await db.propertyType.upsert({
       where: { slug: type.slug },
-      update: { name: type.name, sortOrder: index, residential: type.residential },
-      create: { ...type, sortOrder: index },
+      update: {
+        name: type.name,
+        sortOrder: index,
+        category: type.category,
+        residential: type.category === "RESIDENTIAL",
+      },
+      create: {
+        ...type,
+        sortOrder: index,
+        residential: type.category === "RESIDENTIAL",
+      },
     });
   }
 

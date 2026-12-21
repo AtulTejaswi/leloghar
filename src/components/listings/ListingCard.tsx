@@ -4,8 +4,8 @@ import { formatDate, formatShortPrice, isRecent, pricePerSqft } from "@/lib/form
 import { isFeaturedActive } from "@/lib/featured";
 import { Badge, Icon } from "@/components/ui";
 import { areaUnitLabel, bhkLabel } from "@/server/listings/labels";
-import { photoUrl } from "@/lib/media";
 import { FavoriteButton } from "./FavoriteButton";
+import { PhotoCarousel } from "./PhotoCarousel";
 import { PhotoPlaceholder } from "./PhotoPlaceholder";
 
 export type ListingWithBits = Listing & {
@@ -72,6 +72,7 @@ function Facts({ listing }: { listing: ListingWithBits }) {
           {floor}
         </span>
       ) : null}
+      {listing.society ? <span className="max-w-48 truncate">{listing.society}</span> : null}
       {listing.locality?.name ? <span>{listing.locality.name}</span> : null}
     </p>
   );
@@ -79,10 +80,13 @@ function Facts({ listing }: { listing: ListingWithBits }) {
 
 function Poster({ listing }: { listing: ListingWithBits }) {
   const isAgent = listing.owner?.role === "AGENT";
+  const posterName = isAgent
+    ? listing.owner?.agencyName ?? listing.owner?.name
+    : listing.owner?.name;
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5 text-caption text-ink-faint">
       <Badge preset={isAgent ? "agent" : "owner"} />
-      {isAgent && listing.owner?.agencyName ? <span className="truncate text-ink-soft">{listing.owner.agencyName}</span> : null}
+      {posterName ? <span className="truncate text-ink-soft">{posterName}</span> : null}
     </span>
   );
 }
@@ -102,15 +106,7 @@ function Photo({
   return (
     <div className={`relative overflow-hidden ${className}`}>
       {cover ? (
-        // eslint-disable-next-line @next/next/no-img-element -- sizes come from our own image service
-        <img
-          src={photoUrl(cover.storageKey, "card")}
-          alt=""
-          width={cover.width}
-          height={cover.height}
-          className="aspect-[4/3] h-full w-full object-cover"
-          loading="lazy"
-        />
+        <PhotoCarousel photos={listing.photos} />
       ) : (
         <PhotoPlaceholder className="aspect-[4/3] h-full w-full" />
       )}

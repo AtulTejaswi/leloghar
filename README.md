@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Tailwind-CSS v4-38bdf8?style=for-the-badge&logo=tailwind-css" alt="Tailwind CSS v4" />
   <img src="https://img.shields.io/badge/Prisma-PostgreSQL-2d3748?style=for-the-badge&logo=prisma" alt="Prisma + PostgreSQL" />
   <img src="https://img.shields.io/badge/Razorpay-Payments-000000?style=for-the-badge&logo=razorpay" alt="Razorpay Payments" />
-  <img src="https://img.shields.io/badge/Tests-117%2F117-brightgreen?style=for-the-badge" alt="117/117 Tests Passing" />
+  <img src="https://img.shields.io/badge/Tests-133%2F133-brightgreen?style=for-the-badge" alt="133/133 Tests Passing" />
   <img src="https://img.shields.io/badge/Accessibility-WCAG%20AA-4ade80?style=for-the-badge" alt="WCAG AA Accessible" />
   <img src="https://img.shields.io/badge/Version-v1.0.0-purple?style=for-the-badge" alt="Version v1.0.0" />
 </p>
@@ -143,7 +143,7 @@ npm run build
 | Authentication | 24 | ✅ Passing |
 | Listings (Status) | 14 | ✅ Passing |
 | Listings (Validation) | 14 | ✅ Passing |
-| Search | 12 | ✅ Passing |
+| Search | 20 | ✅ Passing |
 | TOTP | 9 | ✅ Passing |
 | Payments | 8 | ✅ Passing |
 | Enquiries | 1 | ✅ Passing |
@@ -151,7 +151,7 @@ npm run build
 | Photo Upload | 2 | ✅ Passing |
 | Security & Privacy | 4 | ✅ Passing |
 | Operations | 7 | ✅ Passing |
-| **Total** | **117/117** | ✅ **All Passing** |
+| **Total** | **133/133** | ✅ **All Passing** |
 
 ---
 

@@ -27,12 +27,22 @@ model Locality {
   city     City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
   /** Admin-written introduction shown on the locality landing page. */
   about    String?  @db.Text
+  /** Approximate centre used for map pins. Listings are fuzzed around it. */
+  lat      Float?
+  lng      Float?
   createdAt DateTime @default(now())
   isActive Boolean  @default(true)
   listings Listing[]
 
   @@unique([cityId, slug])
   @@index([cityId])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Locality_name_trgm_idx")
+}
+
+enum PropertyCategory {
+  RESIDENTIAL
+  COMMERCIAL
+  PLOT
 }
 
 model PropertyType {
@@ -40,6 +50,7 @@ model PropertyType {
   name      String   @unique
   slug      String   @unique
   residential Boolean @default(true)
+  category  PropertyCategory @default(RESIDENTIAL)
   sortOrder Int      @default(0)
   listings  Listing[]
 }
@@ -229,6 +240,9 @@ enum AreaUnit {
   SQ_FT
   SQ_M
   SQ_YD
+  GUNTHA
+  ACRE
+  HECTARE
 }
 
 enum Furnishing {
@@ -301,8 +315,12 @@ model Listing {
   furnishing     Furnishing?
   availableFrom  DateTime?
   possessionStatus PossessionStatus?
+  possessionYear Int?
   ageYears       Int?
   facing         Facing?
+  /** Optional coarse map coordinates. Never an exact home address. */
+  lat            Float?
+  lng            Float?
 
   status         ListingStatus   @default(DRAFT)
   publishedAt    DateTime?
@@ -327,6 +345,9 @@ model Listing {
   @@index([cityId, localityId])
   @@index([transactionType, propertyTypeId])
   @@index([featured, featuredUntil])
+  @@index([society(ops: raw("gin_trgm_ops"))], type: Gin, map: "Listing_society_trgm_idx")
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "Listing_title_trgm_idx")
+  @@index([description(ops: raw("gin_trgm_ops"))], type: Gin, map: "Listing_description_trgm_idx")
 }
 
 // ---------------------------------------------------------------------------
