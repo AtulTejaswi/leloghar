@@ -3,7 +3,6 @@ import { site } from "@/config/site";
 import { db } from "@/server/db";
 import { formatShortPrice } from "@/lib/format";
 import { areaUnitLabel, furnishingLabel } from "@/server/listings/labels";
-import { clearExpiredFeatures } from "@/server/payments/featured";
 
 /**
  * Public search (SRCH-01 to SRCH-06).
@@ -253,16 +252,52 @@ export async function similarListings(
 }
 
 function orderFor(sort: SortKey): Prisma.ListingOrderByWithRelationInput[] {
-  // Paid Sponsored listings come first, but every card keeps its Sponsored label.
-  const sponsored: Prisma.ListingOrderByWithRelationInput = { featured: "desc" };
   if (sort === "price_asc") {
     // Rows with no price go last, never first.
-    return [sponsored, { price: { sort: "asc", nulls: "last" } }, { publishedAt: "desc" }];
+    return [{ price: { sort: "asc", nulls: "last" } }, { publishedAt: "desc" }];
   }
   if (sort === "price_desc") {
-    return [sponsored, { price: { sort: "desc", nulls: "last" } }, { publishedAt: "desc" }];
+    return [{ price: { sort: "desc", nulls: "last" } }, { publishedAt: "desc" }];
   }
-  return [sponsored, { publishedAt: "desc" }, { createdAt: "desc" }];
+  return [{ publishedAt: "desc" }, { createdAt: "desc" }];
+}
+
+/** Rows whose paid Sponsored placement is still in the future. */
+export function activeFeaturedWhere(now = new Date()): Prisma.ListingWhereInput {
+  return { featured: true, featuredUntil: { gt: now } };
+}
+
+/**
+ * The saved-search filter map for a query, without pagination.
+ * Stored as JSON so it can be read back without guessing string formats.
+ */
+export function searchFiltersObject(query: SearchQuery): Record<string, string> {
+  const params = new URLSearchParams();
+  params.set("type", query.type === "RENT" ? "rent" : "buy");
+  if (query.locality) params.set("locality", query.locality);
+  if (query.propertyType) params.set("propertyType", query.propertyType);
+  if (query.minPrice !== undefined) params.set("minPrice", String(query.minPrice));
+  if (query.maxPrice !== undefined) params.set("maxPrice", String(query.maxPrice));
+  if (query.bedrooms) params.set("bedrooms", String(query.bedrooms));
+  if (query.furnishing) params.set("furnishing", query.furnishing);
+  if (query.areaMin !== undefined) params.set("areaMin", String(query.areaMin));
+  if (query.areaMax !== undefined) params.set("areaMax", String(query.areaMax));
+  if (query.areaMin !== undefined || query.areaMax !== undefined) params.set("areaUnit", query.areaUnit);
+  if (query.areaType) params.set("areaType", query.areaType);
+  if (query.ready) params.set("ready", "1");
+  if (query.postedBy) params.set("postedBy", query.postedBy);
+  if (query.sort !== "newest") params.set("sort", query.sort);
+  return Object.fromEntries(params);
+}
+
+/** Reads a stored JSON filter value back into a plain string map. */
+export function readStoredFilters(raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof value === "string" && value) out[key] = value;
+  }
+  return out;
 }
 
 export function buildWhere(query: SearchQuery): Prisma.ListingWhereInput {
@@ -308,25 +343,75 @@ export function buildWhere(query: SearchQuery): Prisma.ListingWhereInput {
 }
 
 export async function searchListings(query: SearchQuery) {
-  // Never let an expired paid placement sort to the top.
-  await clearExpiredFeatures();
+  // Paid placements are ordered by a read-time date check. Expired flags are
+  // cleared by the background job, never on this read path.
   const where = buildWhere(query);
-  const [rows, total] = await Promise.all([
-    db.listing.findMany({
-      where,
-      orderBy: orderFor(query.sort),
-      skip: (query.page - 1) * SEARCH_PAGE_SIZE,
-      take: SEARCH_PAGE_SIZE,
-      include: searchInclude,
-    }),
+  const now = new Date();
+  const featuredWhere: Prisma.ListingWhereInput = { AND: [where, activeFeaturedWhere(now)] };
+  const organicWhere: Prisma.ListingWhereInput = { AND: [where, { NOT: activeFeaturedWhere(now) }] };
+  const order = orderFor(query.sort);
+  const skip = (query.page - 1) * SEARCH_PAGE_SIZE;
+
+  const [featuredCount, total] = await Promise.all([
+    db.listing.count({ where: featuredWhere }),
     db.listing.count({ where }),
   ]);
+
+  type SearchRow = Prisma.ListingGetPayload<{ include: typeof searchInclude }>;
+  let rows: SearchRow[];
+  if (skip >= featuredCount) {
+    rows = await db.listing.findMany({
+      where: organicWhere,
+      orderBy: order,
+      skip: skip - featuredCount,
+      take: SEARCH_PAGE_SIZE,
+      include: searchInclude,
+    });
+  } else {
+    const featured = await db.listing.findMany({
+      where: featuredWhere,
+      orderBy: order,
+      skip,
+      take: Math.min(SEARCH_PAGE_SIZE, featuredCount - skip),
+      include: searchInclude,
+    });
+    const remaining = SEARCH_PAGE_SIZE - featured.length;
+    const organic =
+      remaining > 0
+        ? await db.listing.findMany({
+            where: organicWhere,
+            orderBy: order,
+            take: remaining,
+            include: searchInclude,
+          })
+        : [];
+    rows = [...featured, ...organic];
+  }
 
   return {
     rows,
     total,
     totalPages: Math.max(1, Math.ceil(total / SEARCH_PAGE_SIZE)),
   };
+}
+
+/** Newest published rows for the home page, active paid placements first. */
+export async function latestPublishedListings(where: Prisma.ListingWhereInput, take: number) {
+  const now = new Date();
+  const featured = await db.listing.findMany({
+    where: { AND: [where, activeFeaturedWhere(now)] },
+    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+    take,
+    include: searchInclude,
+  });
+  if (featured.length >= take) return featured;
+  const organic = await db.listing.findMany({
+    where: { AND: [where, { NOT: activeFeaturedWhere(now) }] },
+    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+    take: take - featured.length,
+    include: searchInclude,
+  });
+  return [...featured, ...organic];
 }
 
 /** The choices the filter form offers. Hidden rows never appear here. */

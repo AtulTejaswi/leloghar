@@ -5,21 +5,13 @@ import { db } from "@/server/db";
 import { Button, ButtonLink, Chip, EmptyState, Icon, Notice, PageHeader } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { deleteSavedSearchAction } from "@/app/actions/saved-searches";
-import { activeFilterChips, parseSearchParams, type SearchQuery } from "@/server/listings/search";
+import { activeFilterChips, parseSearchParams, readStoredFilters, type SearchQuery } from "@/server/listings/search";
 
 export const metadata: Metadata = { title: "Saved searches" };
 
-/** Saved searches are stored as a name plus a query string. */
-function parseFilters(filters: string): { query: SearchQuery; params: Record<string, string> } {
-  const params: Record<string, string> = {};
-  try {
-    const parsed = JSON.parse(filters) as Record<string, unknown>;
-    for (const [key, value] of Object.entries(parsed)) {
-      if (typeof value === "string" && value) params[key] = value;
-    }
-  } catch {
-    // A broken row still opens the default search.
-  }
+/** Saved searches store their filters as JSONB. Read them into a plain string map. */
+function parseFilters(filters: unknown): { query: SearchQuery; params: Record<string, string> } {
+  const params = readStoredFilters(filters);
   return { query: parseSearchParams(params), params };
 }
 

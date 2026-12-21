@@ -4,33 +4,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/server/db";
 import { requireUserOrNull } from "@/server/auth/require";
-import { parseSearchParams, type SearchQuery } from "@/server/listings/search";
+import { readStoredFilters, searchFiltersObject, parseSearchParams } from "@/server/listings/search";
 
 /**
- * Saved searches (USER-02): a name plus the filter query, stored as JSON.
+ * Saved searches (USER-02): a name plus the filter map, stored as JSONB.
  * The account page reads the JSON back into a /search link.
  */
 
 const MAX_SAVED = 50;
-
-/** The filters without pagination, as a plain string map. */
-function filtersJson(query: SearchQuery): string {
-  const params = new URLSearchParams();
-  params.set("type", query.type === "RENT" ? "rent" : "buy");
-  if (query.locality) params.set("locality", query.locality);
-  if (query.propertyType) params.set("propertyType", query.propertyType);
-  if (query.minPrice !== undefined) params.set("minPrice", String(query.minPrice));
-  if (query.maxPrice !== undefined) params.set("maxPrice", String(query.maxPrice));
-  if (query.bedrooms) params.set("bedrooms", String(query.bedrooms));
-  if (query.furnishing) params.set("furnishing", query.furnishing);
-  if (query.areaMin !== undefined) params.set("areaMin", String(query.areaMin));
-  if (query.areaMax !== undefined) params.set("areaMax", String(query.areaMax));
-  if (query.areaMin !== undefined || query.areaMax !== undefined) params.set("areaUnit", query.areaUnit);
-  if (query.ready) params.set("ready", "1");
-  if (query.postedBy) params.set("postedBy", query.postedBy);
-  if (query.sort !== "newest") params.set("sort", query.sort);
-  return JSON.stringify(Object.fromEntries(params));
-}
 
 function text(formData: FormData, name: string): string {
   const value = formData.get(name);
@@ -48,6 +29,13 @@ function backTo(back: string, key: "saved" | "savedErr", value: string): never {
   redirect(`${back}${separator}${key}=${encodeURIComponent(value)}`);
 }
 
+function sameFilters(stored: unknown, wanted: Record<string, string>): boolean {
+  const existing = readStoredFilters(stored);
+  const a = Object.keys(existing).sort();
+  const b = Object.keys(wanted).sort();
+  return a.length === b.length && a.every((key, index) => key === b[index] && existing[key] === wanted[key]);
+}
+
 export async function saveSearchAction(formData: FormData): Promise<void> {
   const back = safeBack(formData);
   const user = await requireUserOrNull();
@@ -57,13 +45,14 @@ export async function saveSearchAction(formData: FormData): Promise<void> {
   if (name.length < 2) backTo(back, "savedErr", "Give this search a name.");
 
   const raw = Object.fromEntries(new URLSearchParams(text(formData, "query")));
-  const filters = filtersJson(parseSearchParams(raw));
+  const filters = searchFiltersObject(parseSearchParams(raw));
 
   // The same filters twice is the same search: keep one row and rename it.
-  const existing = await db.savedSearch.findFirst({
-    where: { userId: user.id, filters },
-    select: { id: true },
+  const rows = await db.savedSearch.findMany({
+    where: { userId: user.id },
+    select: { id: true, filters: true },
   });
+  const existing = rows.find((row) => sameFilters(row.filters, filters));
 
   if (existing) {
     await db.savedSearch.update({ where: { id: existing.id }, data: { name } });

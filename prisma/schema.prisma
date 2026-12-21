@@ -417,19 +417,27 @@ model AdminCredential {
 // Phase 5: leads and dashboard
 // ---------------------------------------------------------------------------
 
+/** The stages a provider moves an enquiry through. */
+enum LeadStatus {
+  NEW
+  CONTACTED
+  VISIT_PLANNED
+  CLOSED
+}
+
 model Enquiry {
   id              String     @id @default(cuid())
   listingId       String
   listing         Listing  @relation("EnquiryListing", fields: [listingId], references: [id], onDelete: Cascade)
-  seekerId        String
-  seeker          User       @relation("EnquirySeeker", fields: [seekerId], references: [id], onDelete: SetNull)
-  providerId      String
+  seekerId        String?
+  seeker          User?      @relation("EnquirySeeker", fields: [seekerId], references: [id], onDelete: SetNull)
+  providerId      String?
   provider        User?      @relation("ProviderEnquiry", fields: [providerId], references: [id], onDelete: SetNull)
   name            String
   phone           String
   message         String
   consent         Boolean
-  status          String     @default("New")
+  status          LeadStatus @default(NEW)
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
@@ -437,14 +445,16 @@ model Enquiry {
 
   @@index([listingId, createdAt])
   @@index([seekerId, createdAt])
+  @@index([providerId, createdAt])
+  @@index([providerId, status])
 }
 
 model LeadNote {
   id          String   @id @default(cuid())
   enquiryId   String
   enquiry     Enquiry    @relation("LeadNoteEnquiry", fields: [enquiryId], references: [id], onDelete: Cascade)
-  authorId    String
-  author      User       @relation("LeadNoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  authorId    String?
+  author      User?      @relation("LeadNoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
   note        String   @db.Text
   createdAt   DateTime @default(now())
 
@@ -469,7 +479,7 @@ model SavedSearch {
   userId      String
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   name        String
-  filters     String
+  filters     Json
   isActive     Boolean  @default(true)
   lastRunAt   DateTime?
   createdAt   DateTime @default(now())
@@ -519,7 +529,8 @@ model Plan {
   isActive     Boolean  @default(true)
   sortOrder    Int      @default(0)
   feature      PlanFeature @default(FEATURED_LISTING)
-  planId       String?   @unique
+  /** Units granted by one purchase of this plan (e.g. featured days or listing slots). */
+  quota        Int      @default(1)
   payments     Payment[]  @relation("PaymentPlan")
   entitlements Entitlement[] @relation("EntitlementPlan")
   invoices     Invoice[]  @relation("InvoicePlan")
@@ -575,17 +586,22 @@ enum PaymentStatus {
 
 model Entitlement {
   id             String   @id @default(cuid())
-  userId         String   @unique
+  userId         String
   user           User     @relation("EntitlementUser", fields: [userId], references: [id], onDelete: Cascade)
-  planId         String
-  plan           Plan     @relation("EntitlementPlan", fields: [planId], references: [id], onDelete: SetNull)
+  planId         String?
+  plan           Plan?    @relation("EntitlementPlan", fields: [planId], references: [id], onDelete: SetNull)
   isActive       Boolean  @default(true)
+  /** Units available under this entitlement (null = unlimited). */
+  quota          Int?
+  /** Units already consumed from the quota. */
+  used           Int      @default(0)
   startedAt      DateTime @default(now())
   expiresAt      DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
   invoices       Invoice[]      @relation("InvoiceEntitlement")
 
+  @@unique([userId, planId])
   @@index([userId])
   @@index([isActive])
   @@index([expiresAt])
@@ -595,10 +611,10 @@ model Invoice {
   id              String   @id @default(cuid())
   entitlementId   String
   entitlement     Entitlement @relation("InvoiceEntitlement", fields: [entitlementId], references: [id], onDelete: Cascade)
-  userId          String
-  user            User     @relation("InvoiceUser", fields: [userId], references: [id], onDelete: SetNull)
-  planId          String
-  plan            Plan     @relation("InvoicePlan", fields: [planId], references: [id], onDelete: SetNull)
+  userId          String?
+  user            User?     @relation("InvoiceUser", fields: [userId], references: [id], onDelete: SetNull)
+  planId          String?
+  plan            Plan?     @relation("InvoicePlan", fields: [planId], references: [id], onDelete: SetNull)
   amountPaise     Int
   status          InvoiceStatus @default(PENDING)
   gatewayPaymentId String?

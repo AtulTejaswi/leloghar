@@ -53,12 +53,12 @@ export default async function DashboardPage() {
       select: { id: true, title: true, expiresAt: true },
     }),
     db.enquiry.findMany({
-      where: { providerId: user.id, status: "New" },
+      where: { providerId: user.id, status: "NEW" },
       orderBy: { createdAt: "desc" },
       take: 5,
       include: { listing: { select: { title: true } } },
     }),
-    db.enquiry.count({ where: { providerId: user.id, status: "New" } }),
+    db.enquiry.count({ where: { providerId: user.id, status: "NEW" } }),
     db.listing.findMany({
       where: { ownerId: user.id },
       orderBy: { updatedAt: "desc" },

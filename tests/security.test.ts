@@ -82,7 +82,7 @@ describe("account data export", () => {
       data: { ownerId: user.id, title: `Test export home ${stamp}`, status: "PUBLISHED" },
     });
     const search = await db.savedSearch.create({
-      data: { userId: user.id, name: `Test saved ${stamp}`, filters: JSON.stringify({ type: "rent" }) },
+      data: { userId: user.id, name: `Test saved ${stamp}`, filters: { type: "rent" } },
     });
 
     try {
@@ -132,7 +132,7 @@ describe("account closure", () => {
       },
     });
     await db.savedSearch.create({
-      data: { userId: user.id, name: "Test saved search", filters: JSON.stringify({ type: "buy" }) },
+      data: { userId: user.id, name: "Test saved search", filters: { type: "buy" } },
     });
     await db.favorites.create({ data: { userId: user.id, listingId: listing.id } });
     await db.session.create({

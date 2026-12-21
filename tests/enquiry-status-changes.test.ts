@@ -61,17 +61,17 @@ describe("enquiry status change workflow", () => {
         phone: "9876543210",
         message: "I am interested in this home.",
         consent: true,
-        status: "New",
+        status: "NEW",
       },
     });
 
     const fd = new FormData();
     fd.append("enquiryId", enquiry.id);
-    fd.append("status", "Contacted");
+    fd.append("status", "CONTACTED");
 
     await updateEnquiryStatusAction(fd);
 
     const after = await db.enquiry.findUniqueOrThrow({ where: { id: enquiry.id } });
-    expect(after.status).toBe("Contacted");
+    expect(after.status).toBe("CONTACTED");
   });
 });

@@ -218,9 +218,12 @@ describe("payment webhook workflow", () => {
       expect(after.status).toBe("SUCCESS");
       expect(after.gatewayPaymentRef).toBe(`pay_test_${stamp}`);
 
-      const entitlement = await db.entitlement.findUniqueOrThrow({ where: { userId: user.id } });
+      const entitlement = await db.entitlement.findFirstOrThrow({
+        where: { userId: user.id, planId: plan.id },
+      });
       expect(entitlement.isActive).toBe(true);
       expect(entitlement.planId).toBe(plan.id);
+      expect(entitlement.quota).toBe(plan.quota);
 
       const featured = await db.listing.findUniqueOrThrow({ where: { id: listing.id } });
       expect(featured.featured).toBe(true);

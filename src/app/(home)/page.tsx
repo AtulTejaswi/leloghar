@@ -4,8 +4,7 @@ import { db } from "@/server/db";
 import { ButtonLink, EmptyState, Icon, Notice, PageHeader } from "@/components/ui";
 import { ListingCard } from "@/components/listings/ListingCard";
 import { SearchBlock } from "@/components/home/SearchBlock";
-import { searchInclude } from "@/server/listings/search";
-import { clearExpiredFeatures } from "@/server/payments/featured";
+import { latestPublishedListings } from "@/server/listings/search";
 
 /** Home: search first, then real localities, the newest homes and how listing works. */
 export default async function HomePage({ searchParams }: PageProps<"/">) {
@@ -14,7 +13,6 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const newestLabel = newestType === "rent" ? "for rent" : "for sale";
 
   const cityWhere = { city: { name: site.city } };
-  await clearExpiredFeatures();
 
   const [localities, countRows, newest, totalPublished] = await Promise.all([
     db.locality.findMany({
@@ -27,12 +25,10 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       where: { status: "PUBLISHED", ...cityWhere, localityId: { not: null } },
       _count: { _all: true },
     }),
-    db.listing.findMany({
-      where: { status: "PUBLISHED", ...cityWhere, transactionType: newestType === "rent" ? "RENT" : "BUY" },
-      orderBy: [{ featured: "desc" }, { publishedAt: "desc" }, { createdAt: "desc" }],
-      take: 6,
-      include: searchInclude,
-    }),
+    latestPublishedListings(
+      { status: "PUBLISHED", ...cityWhere, transactionType: newestType === "rent" ? "RENT" : "BUY" },
+      6,
+    ),
     db.listing.count({ where: { status: "PUBLISHED", ...cityWhere } }),
   ]);
 

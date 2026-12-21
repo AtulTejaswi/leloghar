@@ -4,23 +4,9 @@ import { site } from "@/config/site";
 import { formatShortPrice } from "@/lib/format";
 import { db } from "@/server/db";
 import { enqueueEmail } from "@/server/email-outbox";
-import { buildWhere, parseSearchParams } from "@/server/listings/search";
+import { buildWhere, parseSearchParams, readStoredFilters } from "@/server/listings/search";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Reads the stored JSON filter map and drops non-string values. */
-function readFilters(raw: string): Record<string, string> {
-  try {
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    const out: Record<string, string> = {};
-    for (const [key, value] of Object.entries(parsed)) {
-      if (typeof value === "string" && value) out[key] = value;
-    }
-    return out;
-  } catch {
-    return {};
-  }
-}
 
 /** Queue a digest for each active saved search that has new matching homes. */
 export async function runSavedSearchJob(now = new Date()): Promise<{ searched: number; queued: number }> {
@@ -42,7 +28,7 @@ export async function runSavedSearchJob(now = new Date()): Promise<{ searched: n
   for (const search of searches) {
     if (!search.user.email) continue;
 
-    const filters = readFilters(search.filters);
+    const filters = readStoredFilters(search.filters);
     const query = parseSearchParams(filters);
     const since = search.lastRunAt ?? new Date(now.getTime() - DAY_MS);
 

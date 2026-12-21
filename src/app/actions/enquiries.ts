@@ -100,7 +100,7 @@ export async function createEnquiryAction(_prev: EnquiryState, formData: FormDat
       phone: parsed.data.phone,
       message: parsed.data.message,
       consent: true,
-      status: "New",
+      status: "NEW",
     },
   });
 

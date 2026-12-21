@@ -167,29 +167,36 @@ export async function POST(request: Request) {
         });
 
         if (plan) {
-          const existing = await tx.entitlement.findUnique({ where: { userId: payment.userId } });
+          const existing = await tx.entitlement.findFirst({
+            where: { userId: payment.userId, planId: plan.id },
+          });
           const entitlementStart =
-            existing?.isActive && existing.planId === plan.id && existing.expiresAt && existing.expiresAt > now
+            existing?.isActive && existing.expiresAt && existing.expiresAt > now
               ? existing.expiresAt
               : now;
           const expiresAt = addCycle(plan.billingCycle, entitlementStart);
+          const quota = (existing?.quota ?? 0) + plan.quota;
 
-          const entitlement = await tx.entitlement.upsert({
-            where: { userId: payment.userId },
-            create: {
-              userId: payment.userId,
-              planId: plan.id,
-              isActive: true,
-              startedAt: now,
-              expiresAt,
-            },
-            update: {
-              planId: plan.id,
-              isActive: true,
-              startedAt: now,
-              expiresAt,
-            },
-          });
+          const entitlement = existing
+            ? await tx.entitlement.update({
+                where: { id: existing.id },
+                data: {
+                  isActive: true,
+                  startedAt: existing.startedAt,
+                  expiresAt,
+                  quota,
+                },
+              })
+            : await tx.entitlement.create({
+                data: {
+                  userId: payment.userId,
+                  planId: plan.id,
+                  isActive: true,
+                  startedAt: now,
+                  expiresAt,
+                  quota,
+                },
+              });
 
           const existingInvoice = await tx.invoice.findFirst({
             where: { entitlementId: entitlement.id, gatewayPaymentId: orderId },

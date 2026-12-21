@@ -308,7 +308,7 @@ describe("scheduled email jobs", () => {
       data: {
         userId: user.id,
         name: `Test search ${stamp}`,
-        filters: JSON.stringify({ type: "rent" }),
+        filters: { type: "rent" },
         lastRunAt: new Date(now.getTime() - 60 * 1000),
       },
     });

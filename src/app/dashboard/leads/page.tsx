@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/server/auth/require";
 import { db } from "@/server/db";
-import { LEAD_STATUSES, isLeadStatus, leadTone } from "@/server/leads";
+import { LEAD_STATUSES, isLeadStatus, leadStatusLabel, leadTone } from "@/server/leads";
 import { addLeadNoteAction, updateEnquiryStatusAction } from "@/app/actions/leads";
 import {
   Badge,
@@ -80,7 +80,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/dashboard/
     { href: href({ listing: listingParam }), label: "All", count: countFor(null), active: statusParam === null },
     ...LEAD_STATUSES.map((status) => ({
       href: href({ status, listing: listingParam }),
-      label: status,
+      label: leadStatusLabel[status],
       count: countFor(status),
       active: statusParam === status,
     })),
@@ -165,7 +165,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/dashboard/
                         >
                           <span className="flex flex-wrap items-baseline justify-between gap-2">
                             <span className="font-medium text-ink">{enquiry.name}</span>
-                            <Badge tone={leadTone(enquiry.status)}>{enquiry.status}</Badge>
+                            <Badge tone={leadTone(enquiry.status)}>{leadStatusLabel[enquiry.status]}</Badge>
                           </span>
                           <span className="truncate text-[13px] text-ink-soft">
                             {enquiry.listing?.title ?? "Listing"}
@@ -212,7 +212,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/dashboard/
                           · <span className="num">{formatDate(selected.createdAt)}</span>
                         </p>
                       </div>
-                      <Badge tone={leadTone(selected.status)}>{selected.status}</Badge>
+                      <Badge tone={leadTone(selected.status)}>{leadStatusLabel[selected.status]}</Badge>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
@@ -251,7 +251,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/dashboard/
                         label="Status"
                         name="status"
                         defaultValue={selected.status}
-                        options={LEAD_STATUSES.map((status) => ({ value: status, label: status }))}
+                        options={LEAD_STATUSES.map((status) => ({ value: status, label: leadStatusLabel[status] }))}
                         size="sm"
                         className="min-w-40"
                       />

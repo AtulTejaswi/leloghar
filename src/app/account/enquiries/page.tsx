@@ -5,11 +5,11 @@ import { db } from "@/server/db";
 import { Badge, ButtonLink, EmptyState, PageHeader } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { photoUrl } from "@/server/storage/images";
+import { leadStatusLabel, leadTone } from "@/server/leads";
 
 export const metadata: Metadata = { title: "Enquiries sent" };
 
-const toneFor = (status: string) =>
-  status === "New" ? "brand" : status === "Contacted" ? "warn" : status === "Visit planned" ? "warn" : "neutral";
+const toneFor = (status: string) => leadTone(status);
 
 /** What this seeker has asked about. One list, newest first. */
 export default async function EnquiriesPage() {
@@ -76,7 +76,7 @@ export default async function EnquiriesPage() {
                     >
                       {enquiry.listing?.title ?? "Listing removed"}
                     </Link>
-                    <Badge tone={toneFor(enquiry.status)}>{enquiry.status}</Badge>
+                    <Badge tone={toneFor(enquiry.status)}>{leadStatusLabel[enquiry.status]}</Badge>
                   </div>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-ink-soft">
                     <span className="num">{formatDate(enquiry.createdAt)}</span>

@@ -28,6 +28,8 @@ jobs:
           sudo -u postgres psql -c "CREATE DATABASE leloghar OWNER lelo;"
       - run: npm ci
       - run: npx prisma migrate deploy
+      - name: Check migrations match schema.prisma
+        run: npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --exit-code
       - run: npm run lint
       - run: npm run check:kit
       - run: npm run check:secrets

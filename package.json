@@ -1,6 +1,6 @@
 {
   "name": "leloghar",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -26,6 +26,7 @@
     "db:restore-test": "bash scripts/restore-test.sh",
     "db:studio": "prisma studio",
     "jobs:daily": "tsx scripts/run-jobs.ts",
+    "jobs:cleanup": "tsx scripts/run-jobs.ts --cleanup",
     "jobs:emails": "tsx scripts/send-emails.ts"
   },
   "dependencies": {
