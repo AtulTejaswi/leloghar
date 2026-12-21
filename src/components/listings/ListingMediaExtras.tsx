@@ -155,10 +155,9 @@ export function ListingMediaExtras({
             <label htmlFor="floor-plan-upload" className="text-small font-medium text-ink">
               Add floor plan image
             </label>
-            <input
+            <input type="file"
               ref={fileInput}
               id="floor-plan-upload"
-              type="file"
               accept={ACCEPTED.join(",")}
               disabled={uploading}
               onChange={(event) => {
